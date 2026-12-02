@@ -60,7 +60,51 @@ _Hodnoty se ověří v papírovém testu (krok 1.10)._
 
 Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro všechny.
 
-## 6. Souboj _(krok 1.7)_
+## 6. Souboj
+
+### 6.1 Kdy nastane
+- Když hrdina **vstoupí na dlaždici s příšerou** (pohybem nebo průzkumem). Souboj je povinný.
+- Výjimky: Šedka může dlaždicí projít bez souboje, Vesna může bojovat na dálku (viz hrdinové).
+- **Po souboji tah končí** (bez ohledu na výsledek a zbylé AB).
+
+### 6.2 Průběh
+1. **Před hodem** může hrdina použít kouzla „před hodem“ (např. Ohnivá jiskra).
+2. **Server hodí 2 kostkami (2k6)** – ve hře 3D animace hodu, výsledek určuje server.
+3. **Po hodu** může hrdina použít kouzla „po hodu“ (Přehoz osudu).
+4. Spočítá se **útok hrdiny**:
+
+   **útok = 2k6 + síla hrdiny + bonusy zbraní + bonusy kouzel − postihy** _(postihy viz 11)_
+
+5. Porovná se se **sílou příšery**.
+
+### 6.3 Výsledek
+| Výsledek | Podmínka | Co se stane |
+|---|---|---|
+| **Výhra** | útok > síla | Příšera zmizí, hrdina získá její slávu (žeton si nechá jako trofej) a efekt „po porážce“ |
+| **Remíza** | útok = síla | Hrdina **ustoupí**, nic dalšího |
+| **Prohra** | útok < síla | Hrdina **−1 život** (nebo efekt příšery) a **ustoupí**. Příšera zůstává na dlaždici |
+
+- **Ústup** = návrat na dlaždici, ze které hrdina přišel.
+- **Dvě šestky** = vždy výhra. **Dvě jedničky** = vždy prohra.
+- Příšera, která zůstala, čeká na dlaždici – kdokoli s ní může bojovat později.
+- Proti **Houbové královně** platí její zvláštní pravidla (viz 8).
+
+### 6.4 Příklad
+Borek (síla +1) s Kamenným palcátem (+2) vstoupí na Doupě, vylosuje se **Muchomůrkový obr (síla 10)**.
+Před hodem použije Ohnivou jiskru (+3). Padne 2 + 3 = 5.
+Útok = 5 + 1 + 2 + 3 = **11 > 10** → výhra, Borek získá 3 slávy a jeho tah končí.
+
+### 6.5 Šance (pro balanc)
+Pravděpodobnost, že 2k6 + bonus **přesáhne** sílu příšery:
+
+| Bonus \ Síla | 5 | 7 | 9 | 11 | 13 |
+|---|---|---|---|---|---|
+| +0 | 72 % | 42 % | 17 % | 3 % | 3 %* |
+| +2 | 92 % | 72 % | 42 % | 17 % | 3 %* |
+| +4 | 97 % | 92 % | 72 % | 42 % | 17 % |
+| +6 | 97 % | 97 % | 92 % | 72 % | 42 % |
+
+\* jen díky dvěma šestkám (automatická výhra). Max 97 % kvůli dvěma jedničkám (automatická prohra).
 ## 7. Hrdinové
 Každý hrdina má **životy**, **sílu** (bonus k hodu v souboji) a **1 schopnost**.
 Každý hrdina je ve hře jen jednou.

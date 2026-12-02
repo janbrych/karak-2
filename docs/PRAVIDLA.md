@@ -21,7 +21,7 @@ Při shodě vyhrává hráč s více relikviemi, pak s více životy.
 ## 3. Příprava
 1. Každý hráč si vybere hrdinu _(krok 1.3)_ a dostane jeho kartu, plné životy a prázdný inventář.
 2. Na střed se položí startovní dlaždice **Brána chrámu**, všechny figurky stojí na ní.
-3. Balíček dlaždic se zamíchá, dlaždice **Srdce chrámu** (doupě královny) se vmíchá
+3. Balíček dlaždic se upraví podle počtu hráčů (viz 10.4) a zamíchá, dlaždice **Srdce chrámu** (doupě královny) se vmíchá
    do **spodní třetiny** balíčku, aby se neobjevila hned _(krok 1.6)_.
 4. Sporoměr se nastaví na **0**.
 5. Začínající hráč se vylosuje, hraje se po směru (pořadí připojení v lobby).
@@ -52,9 +52,11 @@ Nevyužité AB propadají.
 
 ## 5. Konec kola – houba roste
 Když odehrají všichni hráči, nastane **růst Mycelia**:
-1. Sporoměr **+1**.
-2. Server hodí kostkou spor – vybrané dlaždice se zamoří _(krok 1.6)_.
-3. Za každých 5 zamořených dlaždic na stole Sporoměr **+1** navíc.
+1. Server hodí **kostkou spor (k6)** – spory se rozšíří v padlém směru _(viz 10.5)_.
+2. Padne-li **5 nebo 6** → výtrysk, Sporoměr **+1**.
+3. Za každé **4 zamořené dlaždice** na stole Sporoměr **+1** (počítá se každé kolo znovu).
+
+_Hodnoty se ověří v papírovém testu (krok 1.10)._
 
 Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro všechny.
 
@@ -185,5 +187,68 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - **Zbraně a kouzla** – na dlaždici leží jako malá ikona na hexagonovém podstavci, svítí podle typu
   (zbraň = bílá, kouzlo = modrá, relikvie = zlatá)
 - **Kostky** – šestiboké kostky s ostrými hranami a zkosenými rohy, tečky jako vyřezané hexagony
-## 10. Dlaždice _(krok 1.6)_
+## 10. Dlaždice
+
+### 10.1 Tvar a napojení
+- Každá dlaždice je **šestiúhelník** (velký hex poskládaný z malých hexagonových sloupků).
+- Má **6 hran**, na některých jsou **průchody**. Hrany číslujeme **1–6 po směru hodin, 1 = nahoře**.
+- Mezi dvěma dlaždicemi se dá projít, jen když mají průchod **obě** společné hrany.
+
+### 10.2 Pokládání při průzkumu
+1. Hrdina stojí na dlaždici a vybere průchod, za kterým zatím nic není (1 AB).
+2. Server táhne vrchní dlaždici balíčku (Kamenec táhne 2 a vybírá).
+3. Hráč dlaždici **natočí** – průchod musí navazovat na hranu, odkud přišel.
+   Ostatní hrany se nemusí shodovat s okolím (nesedící hrany jsou prostě zeď).
+4. Hrdina se na dlaždici přesune a vyhodnotí se její symbol:
+   - **příšera** → vylosuje se žeton příšery a začne souboj
+   - **truhla / klíč** → položí se na dlaždici, sebrat (klíč) nebo otevřít (truhla) lze hned
+   - **zamořeno** → dlaždice se zamoří
+5. Průzkum ukončuje pohyb v tomto tahu.
+
+### 10.3 Seznam dlaždic
+
+| Dlaždice | Průchody | Počet | Symbol / efekt |
+|---|---|---|---|
+| **Brána chrámu** | 6 | 1 (start) | Bezpečné místo – nikdy se nezamoří |
+| **Chodba** | 2 | 8 | – |
+| **Rozcestí** | 3 | 6 | – |
+| **Velká síň** | 4 | 3 | – |
+| **Doupě** | 2–3 | 14 | Příšera |
+| **Pokladnice** | 1–2 | 7 | Truhla |
+| **Strážnice** | 2 | 5 | Klíč |
+| **Svatyně** | 3 | 4 | Léčení při odpočinku +1, **nikdy se nezamoří** |
+| **Kořenový průchod** | 2 | 3 | Portál – za 1 AB přesun na jiný objevený kořenový průchod |
+| **Zamořený sál** | 3 | 4 | Hned po položení zamořený |
+| **Srdce chrámu** | 1 | 1 | Doupě Houbové královny |
+
+Balíček má **55 dlaždic** + startovní Bránu.
+
+### 10.4 Velikost balíčku podle počtu hráčů
+Aby hra netrvala moc dlouho při 2 hráčích, před hrou se náhodně odeberou dlaždice
+**Chodba / Rozcestí / Doupě** (rovnoměrně):
+
+| Hráči | Dlaždic v balíčku |
+|---|---|
+| 2 | 32 |
+| 3 | 40 |
+| 4–5 | 55 |
+
+Srdce chrámu se vždy vmíchá do spodní třetiny.
+
+### 10.5 Spory a jejich šíření
+- Zamořená dlaždice má na sobě **žeton spor** (ve 3D zelená mlha a svítící houbičky).
+- **Šíření na konci kola** – server hodí **kostkou spor (k6)** = směr 1–6.
+  Každá zamořená dlaždice zamoří sousední dlaždici v tomto směru,
+  pokud jsou **propojené průchodem** a soused není Brána ani Svatyně.
+- Spálením spor (akce, kouzlo, sekera) se žeton z dlaždice odstraní.
+
+### Vzhled (podklad pro 3D, krok 4.8)
+- Kamenné hexagonové sloupky různé výšky (mírně nerovná podlaha), okraje se zdmi z kvádrů
+- **Chodby / síně** – šedozelený kámen, mech ve spárách
+- **Doupě** – tmavší kámen, kosti, škrábance
+- **Pokladnice** – zlatavé dlaždice, rozbité vázy
+- **Svatyně** – bílý kámen, svítící oltář, modré světlo
+- **Kořenový průchod** – obří kořeny tvořící oblouk, svítí tyrkysově
+- **Zamořený sál** – fialovozelené houby, mlha
+- **Srdce chrámu** – trůn z podhoubí, pulzující fialové světlo, vyšší sloupy kolem dokola
 ## 11. Zranění, léčení, kletby, smrt _(krok 1.8)_

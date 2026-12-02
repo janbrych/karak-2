@@ -129,6 +129,61 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - **Muchomůrkový obr** – velká postava s červeným tečkovaným kloboukem, ruce jako kmeny
 - **Sporová matka** – nafouklá fialová houba na pavoučích nohách, z pórů práší spory
 - **Houbová královna** – vysoká postava z prolínajících se plodnic, koruna z fialových a tyrkysových klobouků, svítí; trůn z podhoubí
-## 9. Předměty _(krok 1.5)_
+## 9. Předměty
+
+### 9.1 Inventář
+| Slot | Max | Poznámka |
+|---|---|---|
+| **Zbraně** | 2 | Bonusy obou zbraní se **sčítají** (dvě ruce) |
+| **Kouzla** | 2 | Jednorázová, po použití se odhodí |
+| **Klíč** | 1 | Na otevření truhly, po použití se odhodí |
+| **Relikvie** | neomezeně | Jen body slávy, nedají se ztratit |
+
+- **Sebrání** předmětu ze své dlaždice: **0 AB**.
+- **Zahození / přeskládání** ve svém tahu: zdarma. Zahozený předmět zůstává ležet na dlaždici.
+- Když je slot plný, musíš si vybrat, co zahodíš.
+
+### 9.2 Truhly a klíče
+- Truhly stojí na dlaždicích se symbolem truhly _(krok 1.6)_.
+- **Otevření:** 1 AB + odhodíš klíč (Šedka může bez klíče, viz hrdinové).
+- Otevřením získáš **+1 slávu** a **1 náhodný poklad** ze sáčku pokladů. Truhla zmizí.
+- **Klíče** upouští Plesnivý kostlivec a leží na dlaždicích se symbolem klíče _(krok 1.6)_.
+
+### 9.3 Sáček pokladů (31 žetonů)
+
+**Zbraně** – trvalý bonus k hodu v souboji
+
+| Zbraň | Bonus | Počet | Zvláštní |
+|---|---|---|---|
+| Bylinkářský srp | +1 | 4× | – |
+| Kamenný palcát | +2 | 3× | – |
+| Kopí strážců | +2 | 2× | Proti královně **+4** |
+| Plamenná sekera | +3 | 2× | Po vyhraném souboji zdarma vyčistí spory na tvé dlaždici |
+
+**Kouzla** – jednorázová, použití stojí 0 AB
+
+| Kouzlo | Počet | Účinek |
+|---|---|---|
+| Ohnivá jiskra | 3× | +3 k jednomu hodu v souboji (vyhlásit před hodem) |
+| Léčivý pyl | 3× | Vyléčí 3 životy a odstraní jed |
+| Přehoz osudu | 2× | Po hodu v souboji hoď znovu, platí nový hod |
+| Kořenový skok | 2× | Přesun na libovolnou objevenou svatyni |
+| Čistý vítr | 2× | Vyčistí tvou a sousední dlaždice, Sporoměr −1 |
+
+**Relikvie** – body slávy na konci hry
+
+| Relikvie | Sláva | Počet |
+|---|---|---|
+| Amulet strážců | 2 | 3× |
+| Srdeční krystal | 3 | 2× |
+| Svatá lampa | 3 | 2× |
+| Koruna prvního opata | 5 | 1× |
+
+### Vzhled (podklad pro 3D, krok 4.6)
+- **Truhla** – hranatá dřevěná truhla s kovovým kováním, víko se odklopí a vyletí zlaté úlomky
+- **Klíč** – velký kovový klíč s šestiúhelníkovým očkem
+- **Zbraně a kouzla** – na dlaždici leží jako malá ikona na hexagonovém podstavci, svítí podle typu
+  (zbraň = bílá, kouzlo = modrá, relikvie = zlatá)
+- **Kostky** – šestiboké kostky s ostrými hranami a zkosenými rohy, tečky jako vyřezané hexagony
 ## 10. Dlaždice _(krok 1.6)_
 ## 11. Zranění, léčení, kletby, smrt _(krok 1.8)_

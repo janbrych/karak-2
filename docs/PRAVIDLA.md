@@ -59,7 +59,34 @@ Když odehrají všichni hráči, nastane **růst Mycelia**:
 Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro všechny.
 
 ## 6. Souboj _(krok 1.7)_
-## 7. Hrdinové _(krok 1.3)_
+## 7. Hrdinové
+Každý hrdina má **životy**, **sílu** (bonus k hodu v souboji) a **1 schopnost**.
+Každý hrdina je ve hře jen jednou.
+
+| # | Hrdina | Životy | Síla | Schopnost |
+|---|---|---|---|---|
+| 1 | **Mirra, bylinkářka** | 5 | 0 | **Odvar** – Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici. |
+| 2 | **Borek, mechový rytíř** | 7 | +1 | **Mechová zbroj** – na zamořené dlaždici nedostává jed na konci tahu. |
+| 3 | **Vesna, sporová lovkyně** | 5 | 0 | **Foukačka** – může bojovat s příšerou na **sousední** dlaždici, aniž by na ni vstoupila. Když prohraje, nezraní se, příšera jen zůstane. |
+| 4 | **Kamenec, chrámový strážník** | 6 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. |
+| 5 | **Žár, plamenný mnich** | 5 | 0 | **Plamenná dlaň** – Spálit spory stojí jen 1 AB a může pálit i na sousední dlaždici. |
+| 6 | **Šedka, lupička** | 5 | 0 | **Stín** – může projít dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře i bez klíče, když hodí 5+. |
+
+### Vzhled (podklad pro 3D, krok 4.4)
+Všichni jsou low-poly figurky na šestibokém podstavci, výška ~1,5 hexagonu, žádné kulaté tvary.
+
+- **Mirra** – zelená kápě z hranatých listů, proutěný košík u boku, hůl zakončená malou oranžovou houbou
+- **Borek** – mohutná zbroj z kamenných plátů porostlých mechem, štít ve tvaru šestiúhelníku, krátký meč
+- **Vesna** – štíhlá, kožená zbroj, maska proti sporám s tyrkysovými skly, dlouhá foukačka přes záda
+- **Kamenec** – starý strážce v šedém plášti, kamenná maska chrámu, těžké kopí s runami
+- **Žár** – mnich v červenooranžovém rouchu, holá hlava, ruce obalené plamenem (svítící částice)
+- **Šedka** – tmavě fialový plášť s kapucí, šála přes obličej, dvě dýky, váček s paklíči
+
+### Pozn. k balancu (krok 1.10)
+- Borek je nejodolnější, ale nemá „chytrou“ schopnost.
+- Vesna a Šedka jsou silné na poklady, slabší na spory.
+- Mirra a Žár jsou týmoví – pomáhají všem proti prohře na Sporoměru.
+- Kamenec ovlivňuje mapu – může dřív najít (nebo oddálit) doupě královny.
 ## 8. Příšery a královna _(krok 1.4)_
 ## 9. Předměty _(krok 1.5)_
 ## 10. Dlaždice _(krok 1.6)_

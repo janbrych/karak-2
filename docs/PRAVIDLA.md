@@ -87,7 +87,48 @@ Všichni jsou low-poly figurky na šestibokém podstavci, výška ~1,5 hexagonu,
 - Vesna a Šedka jsou silné na poklady, slabší na spory.
 - Mirra a Žár jsou týmoví – pomáhají všem proti prohře na Sporoměru.
 - Kamenec ovlivňuje mapu – může dřív najít (nebo oddálit) doupě královny.
-## 8. Příšery a královna _(krok 1.4)_
+## 8. Příšery a královna
+Příšery leží jako **žetony v sáčku**. Když průzkum odkryje dlaždici se symbolem příšery,
+server vylosuje náhodný žeton a příšera se na dlaždici objeví _(krok 1.6)_.
+
+**Síla** příšery se porovnává s hodem hrdiny v souboji _(krok 1.7, počítáno pro hod 2 kostek ≈ průměr 7)_.
+Pokud příšera nemá jiný efekt, platí **standardní výsledek**:
+výhra → příšera zmizí a hrdina získá její **slávu**; prohra → hrdina −1 život a ustoupí, příšera zůstává.
+
+| # | Příšera | Síla | Počet | Sláva | Zvláštní efekt |
+|---|---|---|---|---|---|
+| 1 | **Plíživá bedla** | 5 | 4× | 1 | – |
+| 2 | **Sporový obláček** | 6 | 3× | 1 | Při prohře dostaneš **jed** místo zranění. Když zmizí, jeho dlaždice se **zamoří**. |
+| 3 | **Kořenový had** | 7 | 3× | 2 | Při prohře jsi **omráčený** (příští tah vynecháš). |
+| 4 | **Plesnivý kostlivec** | 8 | 3× | 2 | Padlý strážce chrámu. Po porážce vždy upustí **klíč**. |
+| 5 | **Lišejníkový mimik** | 9 | 2× | 2 | Vypadá jako truhla. Po porážce dostaneš **poklad z truhly** zdarma. |
+| 6 | **Muchomůrkový obr** | 10 | 2× | 3 | Při prohře **−2 životy**. |
+| 7 | **Sporová matka** | 11 | 1× | 4 | Dokud žije, na konci každého kola **zamoří všechny sousední dlaždice**. |
+
+Celkem **18 žetonů**.
+
+### Houbová královna (boss)
+Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině balíčku.
+
+| Síla | Životy | Sláva |
+|---|---|---|
+| 13 | 3 | +2 za každý zásah, **+5** za poslední zásah |
+
+- Každý **vyhraný** souboj jí sebere 1 život. Bojovat s ní může postupně více hráčů – vzniká závod o poslední úder.
+- **Prohra:** hrdina −2 životy, ustoupí a **Sporoměr +1**.
+- **Remíza:** hrdina ustoupí, nic dalšího.
+- **Hněv královny:** po každém zásahu se zamoří všechny dlaždice sousedící se Srdcem chrámu.
+- Když přijde o poslední život, hra končí _(viz 2. Cíl hry)_.
+
+### Vzhled (podklad pro 3D, krok 4.5)
+- **Plíživá bedla** – malá hnědá houba s hranatým kloboukem a dvěma nožkami, kolébavá chůze
+- **Sporový obláček** – vznášející se shluk zelených krystalků, uvnitř svítí
+- **Kořenový had** – článkované tělo z kořenů, hlava jako dřevěný klín
+- **Plesnivý kostlivec** – hranatý kostlivec v rezavé zbroji strážců, z očí mu raší houbičky
+- **Lišejníkový mimik** – truhla porostlá lišejníkem, víko se otevře jako tlama se zuby
+- **Muchomůrkový obr** – velká postava s červeným tečkovaným kloboukem, ruce jako kmeny
+- **Sporová matka** – nafouklá fialová houba na pavoučích nohách, z pórů práší spory
+- **Houbová královna** – vysoká postava z prolínajících se plodnic, koruna z fialových a tyrkysových klobouků, svítí; trůn z podhoubí
 ## 9. Předměty _(krok 1.5)_
 ## 10. Dlaždice _(krok 1.6)_
 ## 11. Zranění, léčení, kletby, smrt _(krok 1.8)_

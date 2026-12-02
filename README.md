@@ -1,7 +1,7 @@
-# karak-2
+# karak-2 – Sežeru háže jako jerky
 
 Online multiplayer dungeon-crawler s low-poly 3D grafikou (hexagonové plošiny, hranaté figurky).
-Vlastní svět, postavy a pravidla.
+Vlastní svět (zarostlé chrámy hub), postavy a pravidla – viz [docs/SVET.md](docs/SVET.md).
 
 ## Stack (plán)
 - Klient: Vite + TypeScript + React Three Fiber (Three.js)

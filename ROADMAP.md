@@ -71,7 +71,7 @@ mindmap
 Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový krok = `[x]`.
 
 ### 1 Návrh hry
-- [ ] 1.1 Vybrat téma světa a pracovní jméno hry
+- [x] 1.1 Vybrat téma světa a pracovní jméno hry
 - [ ] 1.2 Sepsat základní pravidla: cíl hry, počet hráčů (2–5), průběh tahu
 - [ ] 1.3 Navrhnout 6 hrdinů: jméno, vzhled, speciální schopnost
 - [ ] 1.4 Navrhnout příšery (6–8 druhů) a finálního bosse: síla, odměna

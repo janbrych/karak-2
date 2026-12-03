@@ -63,7 +63,7 @@ Tah hráče má 3 fáze:
 - Platí kletby, které hrdina nese _(viz 11.3)_.
 - Pokud je hrdina **omráčený**, tah končí a omráčení zmizí.
 
-### 4.2 Akce – hráč má **3 akční body (AB)**
+### 4.2 Akce – hráč má **3 akční body (AB)** _(ve hře 2 hráčů **4 AB**)_
 | Akce | Cena | Popis |
 |---|---|---|
 | **Pohyb** | 1 AB | Posun na sousední propojenou dlaždici |
@@ -83,10 +83,10 @@ Nevyužité AB propadají.
 ## 5. Konec kola – houba roste
 Když odehrají všichni hráči, nastane **růst Mycelia**:
 1. Server hodí **kostkou spor (k6)** – spory se rozšíří v padlém směru _(viz 10.5)_.
-2. Padne-li **5 nebo 6** → výtrysk, Sporoměr **+1**.
-3. Za každé **4 zamořené dlaždice** na stole Sporoměr **+1** (počítá se každé kolo znovu).
+2. Padne-li **6** → výtrysk, Sporoměr **+1**.
+3. Za každých **5 zamořených dlaždic** na stole Sporoměr **+1** (počítá se každé kolo znovu).
 
-_Hodnoty se ověří v papírovém testu (krok 1.10)._
+_Hodnoty ověřeny simulací (krok 1.10, viz [BALANC.md](BALANC.md))._
 
 Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro všechny.
 
@@ -141,12 +141,12 @@ Každý hrdina je ve hře jen jednou.
 
 | # | Hrdina | Životy | Síla | Schopnost |
 |---|---|---|---|---|
-| 1 | **Mirra, bylinkářka** | 5 | 0 | **Odvar** – Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici. |
-| 2 | **Borek, mechový rytíř** | 7 | +1 | **Mechová zbroj** – na zamořené dlaždici nedostává jed na konci tahu. |
+| 1 | **Mirra, bylinkářka** | 6 | 0 | **Odvar** – Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici. **Začíná s kouzlem Léčivý pyl.** |
+| 2 | **Borek, mechový rytíř** | 7 | 0 | **Mechová zbroj** – na zamořené dlaždici nedostává jed na konci tahu. |
 | 3 | **Vesna, sporová lovkyně** | 5 | 0 | **Foukačka** – může bojovat s příšerou na **sousední** dlaždici, aniž by na ni vstoupila. Když prohraje, nezraní se, příšera jen zůstane. |
-| 4 | **Kamenec, chrámový strážník** | 6 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. |
-| 5 | **Žár, plamenný mnich** | 5 | 0 | **Plamenná dlaň** – Spálit spory stojí jen 1 AB a může pálit i na sousední dlaždici. |
-| 6 | **Šedka, lupička** | 5 | 0 | **Stín** – může projít dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře i bez klíče, když hodí 5+. |
+| 4 | **Kamenec, chrámový strážník** | 7 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. |
+| 5 | **Žár, plamenný mnich** | 6 | 0 | **Plamenná dlaň** – Spálit spory stojí jen 1 AB a může pálit i na sousední dlaždici. |
+| 6 | **Šedka, lupička** | 5 | 0 | **Stín** – může projít dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře i bez klíče, když hodí **6** (max. 1 pokus za tah, stojí 1 AB). |
 
 ### Vzhled (podklad pro 3D, krok 4.4)
 Všichni jsou low-poly figurky na šestibokém podstavci, výška ~1,5 hexagonu, žádné kulaté tvary.
@@ -159,10 +159,10 @@ Všichni jsou low-poly figurky na šestibokém podstavci, výška ~1,5 hexagonu,
 - **Šedka** – tmavě fialový plášť s kapucí, šála přes obličej, dvě dýky, váček s paklíči
 
 ### Pozn. k balancu (krok 1.10)
-- Borek je nejodolnější, ale nemá „chytrou“ schopnost.
-- Vesna a Šedka jsou silné na poklady, slabší na spory.
-- Mirra a Žár jsou týmoví – pomáhají všem proti prohře na Sporoměru.
-- Kamenec ovlivňuje mapu – může dřív najít (nebo oddálit) doupě královny.
+Po simulaci 4000 her vyhrává každý hrdina v **18–23 %** her (férový podíl ≈ 19 %).
+Změny oproti první verzi: Borek ztratil sílu +1 (byl moc silný), Šedka otevírá truhly jen na 6
+a max. 1× za tah (byla nejsilnější), Mirra, Kamenec a Žár dostali víc životů, Mirra startovní kouzlo.
+Detaily v [BALANC.md](BALANC.md).
 ## 8. Příšery a královna
 Příšery leží jako **žetony v sáčku**. Když průzkum odkryje dlaždici se symbolem příšery,
 server vylosuje náhodný žeton a příšera se na dlaždici objeví _(krok 1.6)_.
@@ -175,7 +175,7 @@ výhra → příšera zmizí a hrdina získá její **slávu**; prohra → hrdin
 |---|---|---|---|---|---|
 | 1 | **Plíživá bedla** | 5 | 4× | 1 | – |
 | 2 | **Sporový obláček** | 6 | 3× | 1 | Při prohře dostaneš **jed** místo zranění. Když zmizí, jeho dlaždice se **zamoří**. |
-| 3 | **Kořenový had** | 7 | 3× | 2 | Při prohře jsi **omráčený** (příští tah vynecháš). |
+| 3 | **Kořenový had** | 7 | 3× | 2 | Při prohře **−1 život a omráčení** (příští tah vynecháš). |
 | 4 | **Plesnivý kostlivec** | 8 | 3× | 2 | Padlý strážce chrámu. Po porážce vždy upustí **klíč**. |
 | 5 | **Lišejníkový mimik** | 9 | 2× | 2 | Vypadá jako truhla. Po porážce dostaneš **poklad z truhly** zdarma. |
 | 6 | **Muchomůrkový obr** | 10 | 2× | 3 | Při prohře **−2 životy**. |
@@ -188,7 +188,9 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 
 | Síla | Životy | Sláva |
 |---|---|---|
-| 13 | 3 | +2 za každý zásah, **+5** za poslední zásah |
+| 10 → 9 → 8 | 3 | +2 za každý zásah, **+5** za poslední zásah |
+
+- **Raněná královna slábne:** každý zásah jí sníží sílu o 1 (10, pak 9, pak 8).
 
 - Každý **vyhraný** souboj jí sebere 1 život. Bojovat s ní může postupně více hráčů – vzniká závod o poslední úder.
 - **Prohra:** hrdina −2 životy, ustoupí a **Sporoměr +1**.
@@ -295,17 +297,18 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 | **Zamořený sál** | 3 | 4 | Hned po položení zamořený |
 | **Srdce chrámu** | 1 | 1 | Doupě Houbové královny |
 
-Balíček má **55 dlaždic** + startovní Bránu.
+Plná sada má **55 dlaždic** + startovní Bránu.
 
 ### 10.4 Velikost balíčku podle počtu hráčů
-Aby hra netrvala moc dlouho při 2 hráčích, před hrou se náhodně odeberou dlaždice
-**Chodba / Rozcestí / Doupě** (rovnoměrně):
+Aby hra netrvala moc dlouho, před hrou se náhodně odeberou dlaždice
+ze všech typů **kromě Svatyní a Kořenových průchodů**:
 
 | Hráči | Dlaždic v balíčku |
 |---|---|
-| 2 | 32 |
-| 3 | 40 |
-| 4–5 | 55 |
+| 2 | 24 |
+| 3 | 30 |
+| 4 | 38 |
+| 5 | 44 |
 
 Srdce chrámu se vždy vmíchá do spodní třetiny.
 

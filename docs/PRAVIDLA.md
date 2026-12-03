@@ -30,7 +30,8 @@ Při shodě vyhrává hráč s více relikviemi, pak s více životy.
 Tah hráče má 3 fáze:
 
 ### 4.1 Začátek tahu
-- Vyhodnotí se trvalé efekty na hrdinovi (jed, kletby) _(krok 1.8)_.
+- Má-li hrdina **jed**, server hodí k6: na 1–2 ztrácí 1 život _(viz 11.2)_.
+- Platí kletby, které hrdina nese _(viz 11.3)_.
 - Pokud je hrdina **omráčený**, tah končí a omráčení zmizí.
 
 ### 4.2 Akce – hráč má **3 akční body (AB)**
@@ -41,7 +42,7 @@ Tah hráče má 3 fáze:
 | **Souboj** | – | Povinný, když vstoupíš na dlaždici s příšerou. Po souboji tah končí _(krok 1.7)_ |
 | **Otevřít truhlu** | 1 AB | Potřebuješ klíč _(krok 1.5)_ |
 | **Výměna předmětů** | 1 AB | S hráčem na stejné dlaždici, pokud oba souhlasí |
-| **Odpočinek** | 2 AB | Na svatyni: vyléčíš 2 životy; jinde: 1 život |
+| **Odpočinek** | 2 AB | Na svatyni: vyléčíš 2 životy, odstraníš všechen jed a kletbu; jinde: 1 život a 1 jed |
 | **Spálit spory** | 2 AB | Odstraní zamoření z tvé dlaždice, Sporoměr −1 |
 
 Nevyužité AB propadají.
@@ -295,4 +296,48 @@ Srdce chrámu se vždy vmíchá do spodní třetiny.
 - **Kořenový průchod** – obří kořeny tvořící oblouk, svítí tyrkysově
 - **Zamořený sál** – fialovozelené houby, mlha
 - **Srdce chrámu** – trůn z podhoubí, pulzující fialové světlo, vyšší sloupy kolem dokola
-## 11. Zranění, léčení, kletby, smrt _(krok 1.8)_
+## 11. Zranění, léčení, kletby, smrt
+
+### 11.1 Životy
+- Každý hrdina má **maximum životů** podle své karty. Léčením nelze maximum překročit.
+- Životy se ztrácejí prohrou v souboji, jedem a efekty příšer.
+
+### 11.2 Jed
+- Hrdina může mít **max. 3 žetony jedu**.
+- Každý žeton = **−1 k útoku** v souboji.
+- **Na začátku tahu**, má-li hrdina aspoň 1 jed, server hodí k6: na **1–2 ztrácí 1 život**.
+- Jed se dostává: koncem tahu na zamořené dlaždici, prohrou se Sporovým obláčkem.
+- Když by hrdina dostal **4. jed**, místo toho dostane **kletbu**.
+
+### 11.3 Kletby
+Hrdina může nést **jen 1 kletbu**. Nová kletba nahradí starou. Server ji losuje:
+
+| Kletba | Účinek |
+|---|---|
+| **Kořeny v nohou** | Pohyb stojí 2 AB místo 1 |
+| **Plesnivé ruce** | Nemůžeš používat kouzla |
+| **Mlha v hlavě** | Nemůžeš provést průzkum |
+
+### 11.4 Léčení – přehled
+| Zdroj | Životy | Jed | Kletba |
+|---|---|---|---|
+| Odpočinek mimo svatyni (2 AB) | +1 | −1 | – |
+| Odpočinek na svatyni (2 AB) | +2 | všechen | ano |
+| Mirra – Odvar (1 AB, jiný hrdina) | +1 | – | – |
+| Mirra – vlastní odpočinek | +1 navíc | – | – |
+| Léčivý pyl (kouzlo) | +3 | všechen | ano |
+
+### 11.5 Omráčení
+- Omráčený hrdina **vynechá příští tah**, pak omráčení zmizí.
+- Způsobuje ho Kořenový had a pád v boji _(11.6)_.
+
+### 11.6 Pád (0 životů)
+Když hrdina klesne na **0 životů**, **padne do podhoubí**:
+1. Jeho **kouzla a klíč** zůstanou ležet na dlaždici, kde padl (kdokoli je může sebrat).
+   **Zbraně a relikvie** si nechá.
+2. Figurka se přesune na **nejbližší objevenou Svatyni** (nebo Bránu chrámu).
+3. Jed a kletba zmizí, životy se nastaví na **polovinu maxima** (zaokrouhleno nahoru).
+4. Hrdina je **omráčený** – vynechá příští tah.
+5. **Sporoměr +1** – houba se nasytila.
+
+Hrdina tedy nikdy nevypadne ze hry, ale pád ho stojí čas, předměty a zhorší situaci všem.

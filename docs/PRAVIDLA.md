@@ -8,15 +8,44 @@
 - **Typ:** soutěživý průzkum dungeonu se společnou hrozbou – hráči si konkurují o poklady,
   ale pokud nechají houbu přerůst, **prohrají všichni**
 
-## 2. Cíl hry
-Hra končí, když nastane jedna z událostí:
+## 2. Cíl a konec hry
 
-1. **Houbová královna je poražena** → vyhrává hráč s **nejvíc body slávy**.
-   Kdo královnu porazil, dostane bonus +5 slávy.
-2. **Sporoměr dosáhne maxima (12)** → Mycelium ovládlo chrám, **prohrávají všichni**.
+### 2.1 Jak hra končí
+Hra končí **okamžitě** (zbytek kola se nedohrává), když nastane jedna z událostí:
 
-**Sláva** se získává za poražené příšery, otevřené truhly a nalezené relikvie _(hodnoty v krocích 1.4, 1.5)_.
-Při shodě vyhrává hráč s více relikviemi, pak s více životy.
+| Událost | Výsledek |
+|---|---|
+| **Houbová královna přijde o poslední život** | Vyhrává hráč s **nejvíc slávy** |
+| **Sporoměr dosáhne 12** (kdykoli během kola) | Mycelium ovládlo chrám – **prohrávají všichni** |
+
+Balíček dlaždic nemůže dojít dřív než královna – Srdce chrámu je v něm vždy.
+
+### 2.2 Body slávy
+| Zdroj | Sláva |
+|---|---|
+| Poražená příšera (trofej) | 1–4 podle příšery _(viz 8)_ |
+| Otevřená truhla | +1 |
+| Relikvie | 2–5 podle relikvie _(viz 9.3)_ |
+| Zásah královny | +2 za každý |
+| **Poslední úder** královně | +5 |
+| **Spálení spor** (akcí, kouzlem nebo sekerou) | +1, **max. 1× za tah** |
+
+Sláva za spálení spor odměňuje hráče, kteří chrání všechny před prohrou.
+
+### 2.3 Remíza
+Při shodě slávy rozhoduje postupně:
+1. víc relikvií,
+2. víc zbývajících životů,
+3. jinak **sdílené vítězství**.
+
+### 2.4 Konec při prohře
+Při prohře nikdo nevyhrává. Na obrazovce konce hry se přesto ukáže pořadí slávy
+s titulem **„Poslední, kdo ještě dýchal“** pro hráče s nejvíc slávou.
+
+### 2.5 Obrazovka konce hry (podklad pro UI, krok 5.10)
+- Pořadí hráčů a rozpis slávy po zdrojích (trofeje, truhly, relikvie, královna, spory)
+- Statistiky: poražené příšery, prozkoumané dlaždice, pády, spálené spory
+- Tlačítka **Hrát znovu** (stejná místnost) a **Do lobby**
 
 ## 3. Příprava
 1. Každý hráč si vybere hrdinu _(krok 1.3)_ a dostane jeho kartu, plné životy a prázdný inventář.

@@ -79,7 +79,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 1.6 Navrhnout dlaždice: typy (chodba, křižovatka, komnata, portál, léčivé místo), počty v balíčku
 - [x] 1.7 Pravidla souboje: kostky + bonusy vs. síla příšery, výhra / remíza / prohra
 - [x] 1.8 Zranění, léčení, kletby, smrt a oživení
-- [ ] 1.9 Konec hry a určení vítěze
+- [x] 1.9 Konec hry a určení vítěze
 - [ ] 1.10 Tabulka čísel a první balanc (papírový test)
 - [ ] 1.11 Sepsat vše do `docs/PRAVIDLA.md`
 

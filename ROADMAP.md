@@ -81,7 +81,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 1.8 Zranění, léčení, kletby, smrt a oživení
 - [x] 1.9 Konec hry a určení vítěze
 - [x] 1.10 Tabulka čísel a první balanc (papírový test)
-- [ ] 1.11 Sepsat vše do `docs/PRAVIDLA.md`
+- [x] 1.11 Sepsat vše do `docs/PRAVIDLA.md`
 
 ### 2 Herní logika
 - [ ] 2.1 Založit monorepo: `client/`, `server/`, `shared/` (TypeScript)

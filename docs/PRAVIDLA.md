@@ -1,6 +1,14 @@
 # Pravidla – Sežeru háže jako jerky
 
-> Pracovní verze. Sekce označené _(krok X.Y)_ se doplní v dalších krocích roadmapy.
+> **Verze 1.0** – kompletní pravidla po balancu simulací ([BALANC.md](BALANC.md)).
+> Odkazy _(krok X.Y)_ ukazují na kroky v [ROADMAP.md](../ROADMAP.md), které z pravidel vycházejí.
+
+## Obsah
+1. [Přehled](#1-přehled) · 2. [Cíl a konec hry](#2-cíl-a-konec-hry) · 3. [Příprava](#3-příprava) ·
+4. [Průběh tahu](#4-průběh-tahu) · 5. [Konec kola](#5-konec-kola--houba-roste) · 6. [Souboj](#6-souboj) ·
+7. [Hrdinové](#7-hrdinové) · 8. [Příšery a královna](#8-příšery-a-královna) · 9. [Předměty](#9-předměty) ·
+10. [Dlaždice](#10-dlaždice) · 11. [Zranění, léčení, kletby, smrt](#11-zranění-léčení-kletby-smrt) ·
+12. [Tahák](#12-tahák) · 13. [Slovníček](#13-slovníček)
 
 ## 1. Přehled
 - **Hráči:** 2–5, online, každý ovládá jednoho hrdinu
@@ -48,10 +56,11 @@ s titulem **„Poslední, kdo ještě dýchal“** pro hráče s nejvíc slávou
 - Tlačítka **Hrát znovu** (stejná místnost) a **Do lobby**
 
 ## 3. Příprava
-1. Každý hráč si vybere hrdinu _(krok 1.3)_ a dostane jeho kartu, plné životy a prázdný inventář.
+1. Každý hráč si vybere hrdinu _(viz 7)_ a dostane jeho kartu, plné životy a prázdný inventář
+   (Mirra navíc kouzlo Léčivý pyl).
 2. Na střed se položí startovní dlaždice **Brána chrámu**, všechny figurky stojí na ní.
 3. Balíček dlaždic se upraví podle počtu hráčů (viz 10.4) a zamíchá, dlaždice **Srdce chrámu** (doupě královny) se vmíchá
-   do **spodní třetiny** balíčku, aby se neobjevila hned _(krok 1.6)_.
+   do **spodní třetiny** balíčku, aby se neobjevila hned _(viz 10)_.
 4. Sporoměr se nastaví na **0**.
 5. Začínající hráč se vylosuje, hraje se po směru (pořadí připojení v lobby).
 
@@ -68,13 +77,17 @@ Tah hráče má 3 fáze:
 |---|---|---|
 | **Pohyb** | 1 AB | Posun na sousední propojenou dlaždici |
 | **Průzkum** | 1 AB | Pohyb chodbou, za kterou ještě nic není → táhne se nová dlaždice a položí se. **Po průzkumu se už nesmíš hýbat.** |
-| **Souboj** | – | Povinný, když vstoupíš na dlaždici s příšerou. Po souboji tah končí _(krok 1.7)_ |
-| **Otevřít truhlu** | 1 AB | Potřebuješ klíč _(krok 1.5)_ |
+| **Souboj** | – | Povinný, když vstoupíš na dlaždici s příšerou. Po souboji tah končí _(viz 6)_ |
+| **Otevřít truhlu** | 1 AB | Potřebuješ klíč _(viz 9.2)_ |
+| **Kořenový průchod** | 1 AB | Z kořenového průchodu na jiný objevený kořenový průchod |
+| **Použít kouzlo** | 0 AB | Kdykoli ve svém tahu, bojová kouzla během souboje _(viz 9.3)_ |
 | **Výměna předmětů** | 1 AB | S hráčem na stejné dlaždici, pokud oba souhlasí |
 | **Odpočinek** | 2 AB | Na svatyni: vyléčíš 2 životy, odstraníš všechen jed a kletbu; jinde: 1 život a 1 jed |
 | **Spálit spory** | 2 AB | Odstraní zamoření z tvé dlaždice, Sporoměr −1 |
+| **Schopnost hrdiny** | dle karty | Např. Mirra – Odvar 1 AB, Vesna – Foukačka 1 AB _(viz 7)_ |
+| **Prorazit zeď** | 2 AB | **Jen když na stole není žádný volný průchod** a Srdce chrámu ještě nebylo objeveno: průzkum přes libovolnou hranu tvé dlaždice |
 
-Nevyužité AB propadají.
+Akce lze libovolně kombinovat a opakovat, dokud máš AB. Nevyužité AB propadají.
 
 ### 4.3 Konec tahu
 - Stojíš-li na **zamořené dlaždici**, dostaneš 1 žeton jedu.
@@ -120,31 +133,34 @@ Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro vše
 - Proti **Houbové královně** platí její zvláštní pravidla (viz 8).
 
 ### 6.4 Příklad
-Borek (síla +1) s Kamenným palcátem (+2) vstoupí na Doupě, vylosuje se **Muchomůrkový obr (síla 10)**.
-Před hodem použije Ohnivou jiskru (+3). Padne 2 + 3 = 5.
-Útok = 5 + 1 + 2 + 3 = **11 > 10** → výhra, Borek získá 3 slávy a jeho tah končí.
+Borek s Kamenným palcátem (+2) vstoupí na Doupě, vylosuje se **Muchomůrkový obr (síla 10)**.
+Před hodem použije Ohnivou jiskru (+3). Padne 4 + 2 = 6.
+Útok = 6 + 0 + 2 + 3 = **11 > 10** → výhra, Borek získá 3 slávy a jeho tah končí.
 
 ### 6.5 Šance (pro balanc)
 Pravděpodobnost, že 2k6 + bonus **přesáhne** sílu příšery:
 
-| Bonus \ Síla | 5 | 7 | 9 | 11 | 13 |
-|---|---|---|---|---|---|
-| +0 | 72 % | 42 % | 17 % | 3 % | 3 %* |
-| +2 | 92 % | 72 % | 42 % | 17 % | 3 %* |
-| +4 | 97 % | 92 % | 72 % | 42 % | 17 % |
-| +6 | 97 % | 97 % | 92 % | 72 % | 42 % |
+| Bonus \ Síla | 5 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|
+| +0 | 72 % | 42 % | 28 % | 17 % | 8 % | 3 % |
+| +1 | 83 % | 58 % | 42 % | 28 % | 17 % | 8 % |
+| +2 | 92 % | 72 % | 58 % | 42 % | 28 % | 17 % |
+| +3 | 97 % | 83 % | 72 % | 58 % | 42 % | 28 % |
+| +4 | 97 % | 92 % | 83 % | 72 % | 58 % | 42 % |
+| +6 | 97 % | 97 % | 97 % | 92 % | 83 % | 72 % |
 
-\* jen díky dvěma šestkám (automatická výhra). Max 97 % kvůli dvěma jedničkám (automatická prohra).
+Max 97 % kvůli dvěma jedničkám (automatická prohra), min 3 % díky dvěma šestkám (automatická výhra).
+
 ## 7. Hrdinové
 Každý hrdina má **životy**, **sílu** (bonus k hodu v souboji) a **1 schopnost**.
-Každý hrdina je ve hře jen jednou.
+Každý hrdina je ve hře jen jednou. Po balancu mají všichni sílu 0 – bonusy v souboji dávají zbraně a kouzla.
 
 | # | Hrdina | Životy | Síla | Schopnost |
 |---|---|---|---|---|
 | 1 | **Mirra, bylinkářka** | 6 | 0 | **Odvar** – Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici. **Začíná s kouzlem Léčivý pyl.** |
 | 2 | **Borek, mechový rytíř** | 7 | 0 | **Mechová zbroj** – na zamořené dlaždici nedostává jed na konci tahu. |
-| 3 | **Vesna, sporová lovkyně** | 5 | 0 | **Foukačka** – může bojovat s příšerou na **sousední** dlaždici, aniž by na ni vstoupila. Když prohraje, nezraní se, příšera jen zůstane. |
-| 4 | **Kamenec, chrámový strážník** | 7 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. |
+| 3 | **Vesna, sporová lovkyně** | 5 | 0 | **Foukačka** – může bojovat s příšerou na **sousední** dlaždici, aniž by na ni vstoupila. Střelba stojí 1 AB a ukončí tah. Když prohraje, nezraní se, příšera jen zůstane. |
+| 4 | **Kamenec, chrámový strážník** | 7 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. **Srdce chrámu vrátit nesmí.** |
 | 5 | **Žár, plamenný mnich** | 6 | 0 | **Plamenná dlaň** – Spálit spory stojí jen 1 AB a může pálit i na sousední dlaždici. |
 | 6 | **Šedka, lupička** | 5 | 0 | **Stín** – může projít dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře i bez klíče, když hodí **6** (max. 1 pokus za tah, stojí 1 AB). |
 
@@ -163,11 +179,13 @@ Po simulaci 4000 her vyhrává každý hrdina v **18–23 %** her (férový pod�
 Změny oproti první verzi: Borek ztratil sílu +1 (byl moc silný), Šedka otevírá truhly jen na 6
 a max. 1× za tah (byla nejsilnější), Mirra, Kamenec a Žár dostali víc životů, Mirra startovní kouzlo.
 Detaily v [BALANC.md](BALANC.md).
+
 ## 8. Příšery a královna
 Příšery leží jako **žetony v sáčku**. Když průzkum odkryje dlaždici se symbolem příšery,
-server vylosuje náhodný žeton a příšera se na dlaždici objeví _(krok 1.6)_.
+server vylosuje náhodný žeton a příšera se na dlaždici objeví _(viz 10.2)_.
+Když je sáček prázdný, dlaždice zůstane bez příšery.
 
-**Síla** příšery se porovnává s hodem hrdiny v souboji _(krok 1.7, počítáno pro hod 2 kostek ≈ průměr 7)_.
+**Síla** příšery se porovnává s útokem hrdiny v souboji _(viz 6, hod 2 kostek má průměr 7)_.
 Pokud příšera nemá jiný efekt, platí **standardní výsledek**:
 výhra → příšera zmizí a hrdina získá její **slávu**; prohra → hrdina −1 život a ustoupí, příšera zůstává.
 
@@ -191,12 +209,12 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 | 10 → 9 → 8 | 3 | +2 za každý zásah, **+5** za poslední zásah |
 
 - **Raněná královna slábne:** každý zásah jí sníží sílu o 1 (10, pak 9, pak 8).
-
-- Každý **vyhraný** souboj jí sebere 1 život. Bojovat s ní může postupně více hráčů – vzniká závod o poslední úder.
+- Každý **vyhraný** souboj jí sebere 1 život a hrdina **ustoupí** (královna zůstává na trůnu, dokud žije).
+  Bojovat s ní může postupně více hráčů – vzniká závod o poslední úder.
 - **Prohra:** hrdina −2 životy, ustoupí a **Sporoměr +1**.
 - **Remíza:** hrdina ustoupí, nic dalšího.
 - **Hněv královny:** po každém zásahu se zamoří všechny dlaždice sousedící se Srdcem chrámu.
-- Když přijde o poslední život, hra končí _(viz 2. Cíl hry)_.
+- Když přijde o poslední život, hra končí _(viz 2)_.
 
 ### Vzhled (podklad pro 3D, krok 4.5)
 - **Plíživá bedla** – malá hnědá houba s hranatým kloboukem a dvěma nožkami, kolébavá chůze
@@ -207,6 +225,7 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - **Muchomůrkový obr** – velká postava s červeným tečkovaným kloboukem, ruce jako kmeny
 - **Sporová matka** – nafouklá fialová houba na pavoučích nohách, z pórů práší spory
 - **Houbová královna** – vysoká postava z prolínajících se plodnic, koruna z fialových a tyrkysových klobouků, svítí; trůn z podhoubí
+
 ## 9. Předměty
 
 ### 9.1 Inventář
@@ -222,10 +241,11 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - Když je slot plný, musíš si vybrat, co zahodíš.
 
 ### 9.2 Truhly a klíče
-- Truhly stojí na dlaždicích se symbolem truhly _(krok 1.6)_.
+- Truhly stojí na dlaždicích se symbolem truhly _(viz 10.3)_.
 - **Otevření:** 1 AB + odhodíš klíč (Šedka může bez klíče, viz hrdinové).
 - Otevřením získáš **+1 slávu** a **1 náhodný poklad** ze sáčku pokladů. Truhla zmizí.
-- **Klíče** upouští Plesnivý kostlivec a leží na dlaždicích se symbolem klíče _(krok 1.6)_.
+  Když je sáček prázdný, dostaneš jen slávu.
+- **Klíče** upouští Plesnivý kostlivec a leží na dlaždicích se symbolem klíče _(viz 10.3)_.
 
 ### 9.3 Sáček pokladů (31 žetonů)
 
@@ -243,7 +263,7 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 | Kouzlo | Počet | Účinek |
 |---|---|---|
 | Ohnivá jiskra | 3× | +3 k jednomu hodu v souboji (vyhlásit před hodem) |
-| Léčivý pyl | 3× | Vyléčí 3 životy a odstraní jed |
+| Léčivý pyl | 3× | Vyléčí 3 životy, odstraní všechen jed a kletbu |
 | Přehoz osudu | 2× | Po hodu v souboji hoď znovu, platí nový hod |
 | Kořenový skok | 2× | Přesun na libovolnou objevenou svatyni |
 | Čistý vítr | 2× | Vyčistí tvou a sousední dlaždice, Sporoměr −1 |
@@ -263,6 +283,7 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - **Zbraně a kouzla** – na dlaždici leží jako malá ikona na hexagonovém podstavci, svítí podle typu
   (zbraň = bílá, kouzlo = modrá, relikvie = zlatá)
 - **Kostky** – šestiboké kostky s ostrými hranami a zkosenými rohy, tečky jako vyřezané hexagony
+
 ## 10. Dlaždice
 
 ### 10.1 Tvar a napojení
@@ -273,7 +294,7 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 ### 10.2 Pokládání při průzkumu
 1. Hrdina stojí na dlaždici a vybere průchod, za kterým zatím nic není (1 AB).
 2. Server táhne vrchní dlaždici balíčku (Kamenec táhne 2 a vybírá).
-3. Hráč dlaždici **natočí** – průchod musí navazovat na hranu, odkud přišel.
+3. Hráč dlaždici **natočí** (v UI otáčí šipkami, server hlídá platnost) – průchod musí navazovat na hranu, odkud přišel.
    Ostatní hrany se nemusí shodovat s okolím (nesedící hrany jsou prostě zeď).
 4. Hrdina se na dlaždici přesune a vyhodnotí se její symbol:
    - **příšera** → vylosuje se žeton příšery a začne souboj
@@ -328,6 +349,7 @@ Srdce chrámu se vždy vmíchá do spodní třetiny.
 - **Kořenový průchod** – obří kořeny tvořící oblouk, svítí tyrkysově
 - **Zamořený sál** – fialovozelené houby, mlha
 - **Srdce chrámu** – trůn z podhoubí, pulzující fialové světlo, vyšší sloupy kolem dokola
+
 ## 11. Zranění, léčení, kletby, smrt
 
 ### 11.1 Životy
@@ -361,7 +383,7 @@ Hrdina může nést **jen 1 kletbu**. Nová kletba nahradí starou. Server ji lo
 
 ### 11.5 Omráčení
 - Omráčený hrdina **vynechá příští tah**, pak omráčení zmizí.
-- Způsobuje ho Kořenový had a pád v boji _(11.6)_.
+- Způsobuje ho prohra s Kořenovým hadem a pád na 0 životů _(viz 11.6)_.
 
 ### 11.6 Pád (0 životů)
 Když hrdina klesne na **0 životů**, **padne do podhoubí**:
@@ -373,3 +395,31 @@ Když hrdina klesne na **0 životů**, **padne do podhoubí**:
 5. **Sporoměr +1** – houba se nasytila.
 
 Hrdina tedy nikdy nevypadne ze hry, ale pád ho stojí čas, předměty a zhorší situaci všem.
+
+## 12. Tahák
+
+**Tah:** jed (k6: 1–2 = −1 život) → omráčení? konec → **3 AB** (2 hráči: 4 AB) → zamořená dlaždice = +1 jed
+
+| Akce | AB |
+|---|---|
+| Pohyb / průzkum / kořenový průchod | 1 |
+| Otevřít truhlu (s klíčem) | 1 |
+| Výměna předmětů | 1 |
+| Odpočinek | 2 |
+| Spálit spory (Žár 1) | 2 |
+| Prorazit zeď (jen bez volného průchodu) | 2 |
+| Kouzlo, sebrat / zahodit předmět | 0 |
+
+**Souboj:** 2k6 + zbraně + kouzla − jed **>** síla příšery = výhra · rovnost = ústup · méně = −1 život a ústup · po souboji konec tahu
+**Konec kola:** k6 směr šíření spor · 6 = Sporoměr +1 · každých 5 zamořených = Sporoměr +1
+**Konec hry:** královna 0 životů → nejvíc slávy vyhrává · Sporoměr 12 → prohrávají všichni
+
+## 13. Slovníček
+- **AB** – akční body, které hráč v tahu utrácí za akce
+- **k6 / 2k6** – jedna / dvě šestistěnné kostky (hází vždy server)
+- **Sporoměr** – společné počítadlo hrozby 0–12, na 12 všichni prohrají
+- **Zamořená dlaždice** – dlaždice se žetonem spor, dává jed a šíří se
+- **Sláva** – vítězné body
+- **Ústup** – návrat na dlaždici, ze které hrdina přišel
+- **Pád** – hrdina na 0 životech, vrací se na svatyni _(viz 11.6)_
+- **Trofej** – žeton poražené příšery, počítá se do slávy

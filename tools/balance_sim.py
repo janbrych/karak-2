@@ -559,10 +559,8 @@ class Game:
             other = self.deck.pop(0)
             pref = {"chest": 3, "key": 2 if not p.key else 0, "shrine": 1}
             a, b = tile, other
-            if a[0] == "srdce" and p.bonus(True) < 4:
-                tile, back = b, a
-            elif b[0] == "srdce" and p.bonus(True) >= 4:
-                tile, back = b, a
+            if a[0] == "srdce" or b[0] == "srdce":   # Srdce chrámu vrátit nesmí
+                tile, back = (a, b) if a[0] == "srdce" else (b, a)
             else:
                 tile, back = (a, b) if pref.get(a[2], 0) >= pref.get(b[2], 0) else (b, a)
             self.deck.append(back)

@@ -24,3 +24,5 @@ export * from "./content/items.ts";
 export * from "./content/tiles.ts";
 export * from "./logic/board.ts";
 export * from "./logic/state.ts";
+export * from "./logic/common.ts";
+export * from "./logic/movement.ts";

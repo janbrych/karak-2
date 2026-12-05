@@ -87,7 +87,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 2.1 Založit monorepo: `client/`, `server/`, `shared/` (TypeScript)
 - [x] 2.2 Datový model ve `shared/`: hráč, hrdina, dlaždice, příšera, předmět, stav hry
 - [x] 2.3 Generátor dlaždic: losování, natočení, napojení chodeb
-- [ ] 2.4 Pohyb: povolená pole, počet kroků, průchodnost
+- [x] 2.4 Pohyb: povolená pole, počet kroků, průchodnost
 - [ ] 2.5 Průzkum: položení nové dlaždice, spawn příšery / truhly
 - [ ] 2.6 Souboj: hod, výpočet, odměna, zranění
 - [ ] 2.7 Inventář: sebrat, vyměnit, zahodit, použít kouzlo

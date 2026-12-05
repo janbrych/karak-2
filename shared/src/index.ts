@@ -2,7 +2,7 @@
  * Sdílený kód mezi klientem a serverem: hex mřížka, obsah hry, pravidla a datový model.
  * Klient i server počítají ze stejných definic.
  */
-export const GAME_NAME = "Sežeru haze jako jerk";
+export const GAME_NAME = "Sežeru haze jako jerky";
 export const PROTOCOL_VERSION = 1;
 
 /** Jméno Colyseus místnosti, do které se hráči připojují. */

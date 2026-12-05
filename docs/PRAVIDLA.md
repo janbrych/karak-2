@@ -1,4 +1,4 @@
-# Pravidla – Sežeru haze jako jerk
+# Pravidla – Sežeru haze jako jerky
 
 > **Verze 1.0** – kompletní pravidla po balancu simulací ([BALANC.md](BALANC.md)).
 > Odkazy _(krok X.Y)_ ukazují na kroky v [ROADMAP.md](../ROADMAP.md), které z pravidel vycházejí.

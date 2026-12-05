@@ -1,4 +1,4 @@
-# karak-2 – Sežeru haze jako jerk
+# karak-2 – Sežeru haze jako jerky
 
 Online multiplayer dungeon-crawler s low-poly 3D grafikou (hexagonové plošiny, hranaté figurky).
 Vlastní svět (zarostlé chrámy hub), postavy a pravidla – viz [docs/SVET.md](docs/SVET.md).

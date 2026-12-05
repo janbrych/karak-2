@@ -33,3 +33,4 @@ export * from "./logic/items.ts";
 export * from "./logic/endgame.ts";
 export * from "./logic/combat.ts";
 export * from "./logic/inventory.ts";
+export * from "./logic/abilities.ts";

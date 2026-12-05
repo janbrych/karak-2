@@ -1,0 +1,6 @@
+html, body, #root { margin: 0; height: 100%; background: #12160f; color: #e8eadf; font-family: system-ui, sans-serif; }
+.hud { position: absolute; top: 16px; left: 16px; padding: 12px 16px; background: rgba(18, 22, 15, 0.8);
+  border: 1px solid #3b4a2c; border-radius: 8px; max-width: 320px; }
+.hud h1 { margin: 0 0 6px; font-size: 18px; }
+.hud p { margin: 4px 0; font-size: 14px; }
+.ok { color: #9be36b; } .err { color: #ff8a6b; } .wait { color: #e3c76b; }

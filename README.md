@@ -3,7 +3,33 @@
 Online multiplayer dungeon-crawler s low-poly 3D grafikou (hexagonové plošiny, hranaté figurky).
 Vlastní svět (zarostlé chrámy hub), postavy a pravidla – viz [docs/SVET.md](docs/SVET.md).
 
-## Stack (plán)
+## Spuštění lokálně
+Potřebuješ Node.js 22+.
+
+```bash
+npm install
+npm run dev        # server (ws://localhost:2567) + klient (http://localhost:5173)
+npm test           # testy pravidel
+npm run typecheck  # kontrola typů ve všech balíčcích
+```
+
+Pro test multiplayeru otevři http://localhost:5173 ve více oknech.
+
+![První scéna](docs/img/2.1-prvni-scena.jpg)
+
+## Struktura
+| Složka | Co obsahuje |
+|---|---|
+| `shared/` | Kód společný pro klienta i server – datový model a pravidla |
+| `server/` | Colyseus server – místnosti, stav hry, validace tahů |
+| `client/` | Vite + React + React Three Fiber – 3D hra v prohlížeči |
+| `tools/` | Pomocné skripty (balanční simulátor) |
+| `docs/` | Pravidla, svět, balanc |
+
+## Dokumentace
+- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Roadmapa](ROADMAP.md)
+
+## Stack
 - Klient: Vite + TypeScript + React Three Fiber (Three.js)
 - Server: Node + Colyseus (autoritativní – místnosti, tahy, kostky)
 - Modely: Blender (Python skripty → .glb), dlaždice procedurálně v kódu

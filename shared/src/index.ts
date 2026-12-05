@@ -1,7 +1,6 @@
 /**
- * Sdílený kód mezi klientem a serverem.
- * Zatím jen konstanty – datový model (krok 2.2) a pravidla (2.3–2.10) přibudou sem,
- * aby klient i server počítali úplně stejně.
+ * Sdílený kód mezi klientem a serverem: hex mřížka, obsah hry, pravidla a datový model.
+ * Klient i server počítají ze stejných definic.
  */
 export const GAME_NAME = "Sežeru háže jako jerky";
 export const PROTOCOL_VERSION = 1;
@@ -12,5 +11,14 @@ export const ROOM_NAME = "game";
 /** Výchozí port serveru (lokálně). */
 export const SERVER_PORT = 2567;
 
+export { RULES } from "./config.ts";
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 5;
+
+export * from "./hex.ts";
+export * from "./rng.ts";
+export * from "./types.ts";
+export * from "./content/heroes.ts";
+export * from "./content/monsters.ts";
+export * from "./content/items.ts";
+export * from "./content/tiles.ts";

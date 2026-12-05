@@ -85,7 +85,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 
 ### 2 Herní logika
 - [x] 2.1 Založit monorepo: `client/`, `server/`, `shared/` (TypeScript)
-- [ ] 2.2 Datový model ve `shared/`: hráč, hrdina, dlaždice, příšera, předmět, stav hry
+- [x] 2.2 Datový model ve `shared/`: hráč, hrdina, dlaždice, příšera, předmět, stav hry
 - [ ] 2.3 Generátor dlaždic: losování, natočení, napojení chodeb
 - [ ] 2.4 Pohyb: povolená pole, počet kroků, průchodnost
 - [ ] 2.5 Průzkum: položení nové dlaždice, spawn příšery / truhly

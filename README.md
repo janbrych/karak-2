@@ -27,7 +27,7 @@ Pro test multiplayeru otevři http://localhost:5173 ve více oknech.
 | `docs/` | Pravidla, svět, balanc |
 
 ## Dokumentace
-- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Roadmapa](ROADMAP.md)
+- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Roadmapa](ROADMAP.md)
 
 ## Stack
 - Klient: Vite + TypeScript + React Three Fiber (Three.js)

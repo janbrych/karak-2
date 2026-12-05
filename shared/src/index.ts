@@ -27,3 +27,8 @@ export * from "./logic/state.ts";
 export * from "./logic/common.ts";
 export * from "./logic/movement.ts";
 export * from "./logic/explore.ts";
+export * from "./logic/spores.ts";
+export * from "./logic/health.ts";
+export * from "./logic/items.ts";
+export * from "./logic/endgame.ts";
+export * from "./logic/combat.ts";

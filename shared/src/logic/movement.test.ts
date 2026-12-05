@@ -90,7 +90,7 @@ describe("akce pohyb", () => {
   it("vstup na příšeru = čeká se na souboj, další pohyb nejde", () => {
     const s = map(["borek", "mirra", "zar"]);
     expect(move(s, "p1", K(1, 0)).ok).toBe(true);
-    expect(s.turn!.pending).toEqual({ kind: "combat", target: K(1, 0), ranged: false, spellsBefore: true });
+    expect(s.turn!.pending).toEqual({ kind: "combat", target: K(1, 0), ranged: false, stage: "before", dice: null, jiskra: false });
     expect(s.turn!.cameFrom).toBe(START_KEY);
     const again = move(s, "p1", START_KEY);
     expect(again.ok).toBe(false);

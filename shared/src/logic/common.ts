@@ -4,7 +4,7 @@
 import { RULES } from "../config.ts";
 import { HEROES, type HeroId } from "../content/heroes.ts";
 import type { HexKey } from "../hex.ts";
-import { emptyFame, type GameEvent, type GameState, type PlayerId, type PlayerState } from "../types.ts";
+import { emptyFame, type CombatPending, type GameEvent, type GameState, type PlayerId, type PlayerState } from "../types.ts";
 import { START_KEY } from "./board.ts";
 
 /** Výsledek akce – server ho pošle klientovi, chybu ukáže jako hlášku. */
@@ -46,7 +46,7 @@ export function abPerTurn(state: GameState): number {
 export function beginTurn(state: GameState, player: PlayerId): void {
   state.turn = {
     player, ab: abPerTurn(state), explored: false, burnFameGiven: false,
-    lockpickUsed: false, cameFrom: null, pending: null,
+    lockpickUsed: false, cameFrom: null, pending: null, over: false,
   };
 }
 
@@ -58,6 +58,7 @@ export function checkActor(state: GameState, player: PlayerId): string | null {
   if (state.phase !== "playing") return "Hra neběží.";
   if (!state.turn || state.turn.player !== player) return "Teď nejsi na tahu.";
   if (state.turn.pending) return "Nejdřív dokonči rozhodnutí (natočení dlaždice / souboj).";
+  if (state.turn.over) return "Tvůj tah už skončil.";
   if (!state.players[player]) return "Neznámý hráč.";
   return null;
 }
@@ -68,4 +69,9 @@ export function heroOf(p: PlayerState): HeroId | null {
 
 export function tileAt(state: GameState, key: HexKey) {
   return state.board[key];
+}
+
+/** Čekání na souboj po vstupu na dlaždici s příšerou. */
+export function combatPending(target: HexKey, ranged = false): CombatPending {
+  return { kind: "combat", target, ranged, stage: "before", dice: null, jiskra: false };
 }

@@ -12,7 +12,7 @@ import { RULES } from "../config.ts";
 import type { HexKey } from "../hex.ts";
 import type { GameState, PlayerId, PlayerState } from "../types.ts";
 import { adjacentConnected, portalTargets } from "./board.ts";
-import { checkActor, fail, ok, pushLog, type ActionResult } from "./common.ts";
+import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
 
 export type StepKind = "walk" | "portal";
 
@@ -103,7 +103,7 @@ export function move(state: GameState, playerId: PlayerId, target: HexKey): Acti
   p.pos = target;
 
   if (r.combat) {
-    turn.pending = { kind: "combat", target, ranged: false, spellsBefore: true };
+    turn.pending = combatPending(target);
   }
   pushLog(state, events);
   return ok(events);

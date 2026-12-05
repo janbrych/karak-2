@@ -18,7 +18,7 @@ import type { ExploreInfo, GameEvent, GameState, PlayerId } from "../types.ts";
 import {
   allowedRotations, anyFrontier, drawTile, frontierEdges, placeTile, returnTileToBottom, wallEdges,
 } from "./board.ts";
-import { checkActor, fail, ok, pushLog, type ActionResult } from "./common.ts";
+import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
 import { walkCost } from "./movement.ts";
 
 /** Může hráč teď prorazit zeď? */
@@ -117,7 +117,7 @@ function finishExplore(state: GameState, playerId: PlayerId, card: TileCard, rot
   p.stats.explored++;
   turn.explored = true;
   turn.cameFrom = info.from;
-  if (tile.monster) turn.pending = { kind: "combat", target: info.pos, ranged: false, spellsBefore: true };
+  if (tile.monster) turn.pending = combatPending(info.pos);
   pushLog(state, all);
   return ok(all);
 }

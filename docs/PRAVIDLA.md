@@ -387,7 +387,8 @@ Hrdina může nést **jen 1 kletbu**. Nová kletba nahradí starou. Server ji lo
 
 ### 11.6 Pád (0 životů)
 Když hrdina klesne na **0 životů**, **padne do podhoubí**:
-1. Jeho **kouzla a klíč** zůstanou ležet na dlaždici, kde padl (kdokoli je může sebrat).
+1. Jeho **kouzla a klíč** zůstanou ležet na dlaždici, kde padl – při pádu v souboji je to dlaždice,
+   kam ustoupil, ne doupě příšery (kdokoli je může sebrat).
    **Zbraně a relikvie** si nechá.
 2. Figurka se přesune na **nejbližší objevenou Svatyni** (nebo Bránu chrámu).
 3. Jed a kletba zmizí, životy se nastaví na **polovinu maxima** (zaokrouhleno nahoru).

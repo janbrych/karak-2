@@ -60,7 +60,7 @@ describe("průzkum", () => {
     s.monsterBag = ["had"];
     explore(s, "p1", 2);
     expect(s.board[K(1, 0)].monster).toBe("had");
-    expect(s.turn!.pending).toEqual({ kind: "combat", target: K(1, 0), ranged: false, spellsBefore: true });
+    expect(s.turn!.pending).toEqual({ kind: "combat", target: K(1, 0), ranged: false, stage: "before", dice: null, jiskra: false });
   });
 
   it("královna se objeví na Srdci chrámu", () => {

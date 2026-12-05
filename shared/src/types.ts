@@ -89,6 +89,8 @@ export type TurnState = {
   cameFrom: HexKey | null;
   /** Čeká se na rozhodnutí hráče (natočení dlaždice / volba Kamence / souboj). */
   pending: PendingChoice | null;
+  /** Tah skončil (po souboji) – zbývá jen ukončit tah. */
+  over: boolean;
 };
 
 /** Rozhodnutí, na které server čeká, než tah může pokračovat. */
@@ -106,7 +108,21 @@ export type ExploreInfo = {
 export type PendingChoice =
   | ({ kind: "rotateTile"; card: TileCard; allowedRotations: number[] } & ExploreInfo)
   | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & ExploreInfo)
-  | { kind: "combat"; target: HexKey; ranged: boolean; spellsBefore: boolean };
+  | CombatPending;
+
+/**
+ * Probíhající souboj.
+ * - `before`: hráč může použít Ohnivou jiskru a pak hodit (`combatRoll`).
+ * - `after`: hod padl, hráč prohrává / remízuje a má Přehoz osudu – rozhodne `combatReroll`.
+ */
+export type CombatPending = {
+  kind: "combat";
+  target: HexKey;
+  ranged: boolean;
+  stage: "before" | "after";
+  dice: [number, number] | null;
+  jiskra: boolean;
+};
 
 export type QueenState = {
   hp: number;

@@ -13,6 +13,7 @@ const COLORS = ["#5d6b4a", "#66744f", "#53603f", "#707c57"];
 export function HexPlatform() {
   const group = useRef<THREE.Group>(null);
 
+  // Rozložení "špička ve směru Z" – sedí na CylinderGeometry(…, 6), jejíž vrchol míří do +Z.
   const columns = useMemo(() => {
     const out: { x: number; z: number; h: number; color: string }[] = [];
     const w = Math.sqrt(3) * HEX;
@@ -37,7 +38,7 @@ export function HexPlatform() {
   return (
     <group ref={group}>
       {columns.map((c, i) => (
-        <mesh key={i} geometry={geometry} position={[c.x, c.h / 2, c.z]} scale={[1, c.h, 1]} rotation={[0, Math.PI / 6, 0]} castShadow receiveShadow>
+        <mesh key={i} geometry={geometry} position={[c.x, c.h / 2, c.z]} scale={[1, c.h, 1]} castShadow receiveShadow>
           <meshStandardMaterial color={c.color} flatShading roughness={0.9} />
         </mesh>
       ))}

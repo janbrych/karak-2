@@ -15,7 +15,7 @@ npm run typecheck  # kontrola typů ve všech balíčcích
 
 Pro test multiplayeru otevři http://localhost:5173 ve více oknech.
 
-![První scéna](docs/img/2.1-prvni-scena.jpg)
+![První scéna](docs/img/2.1-prvni-scena.png)
 
 ## Struktura
 | Složka | Co obsahuje |

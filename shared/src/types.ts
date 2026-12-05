@@ -91,6 +91,8 @@ export type TurnState = {
   pending: PendingChoice | null;
   /** Tah skončil (po souboji) – zbývá jen ukončit tah. */
   over: boolean;
+  /** Nabídka výměny čekající na odpověď druhého hráče. */
+  trade: TradeOffer | null;
 };
 
 /** Rozhodnutí, na které server čeká, než tah může pokračovat. */
@@ -122,6 +124,16 @@ export type CombatPending = {
   stage: "before" | "after";
   dice: [number, number] | null;
   jiskra: boolean;
+};
+
+/** Výměna předmětů mezi hráči na stejné dlaždici (oba musí souhlasit). */
+export type TradeOffer = {
+  from: PlayerId;
+  to: PlayerId;
+  /** Co dává hráč na tahu. */
+  give: ItemId[];
+  /** Co chce od druhého hráče. */
+  take: ItemId[];
 };
 
 export type QueenState = {

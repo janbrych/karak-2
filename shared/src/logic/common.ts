@@ -46,7 +46,7 @@ export function abPerTurn(state: GameState): number {
 export function beginTurn(state: GameState, player: PlayerId): void {
   state.turn = {
     player, ab: abPerTurn(state), explored: false, burnFameGiven: false,
-    lockpickUsed: false, cameFrom: null, pending: null, over: false,
+    lockpickUsed: false, cameFrom: null, pending: null, over: false, trade: null,
   };
 }
 

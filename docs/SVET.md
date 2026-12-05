@@ -1,6 +1,6 @@
 # Svět hry
 
-**Pracovní jméno:** Sežeru háže jako jerky _(může se později změnit)_
+**Pracovní jméno:** Sežeru haze jako jerk _(může se později změnit)_
 
 **Téma:** Zarostlé chrámy hub
 

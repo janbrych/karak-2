@@ -392,7 +392,8 @@ Když hrdina klesne na **0 životů**, **padne do podhoubí**:
    **Zbraně a relikvie** si nechá.
 2. Figurka se přesune na **nejbližší objevenou Svatyni** (nebo Bránu chrámu).
 3. Jed a kletba zmizí, životy se nastaví na **polovinu maxima** (zaokrouhleno nahoru).
-4. Hrdina je **omráčený** – vynechá příští tah.
+4. Hrdina je **omráčený** – vynechá příští tah. Když padne na jed na začátku svého tahu,
+   vynechá rovnou tento tah.
 5. **Sporoměr +1** – houba se nasytila.
 
 Hrdina tedy nikdy nevypadne ze hry, ale pád ho stojí čas, předměty a zhorší situaci všem.

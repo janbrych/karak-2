@@ -5,7 +5,7 @@
  * (stav, akce) → nový stav. Server stav drží a synchronizuje na klienty (krok 3.4),
  * klient z něj jen kreslí 3D scénu.
  */
-import type { EdgeMask, HexKey } from "./hex.ts";
+import type { Edge, EdgeMask, HexKey } from "./hex.ts";
 import type { HeroId } from "./content/heroes.ts";
 import type { MonsterId } from "./content/monsters.ts";
 import type { ItemId, RelicId, SpellId, TreasureId, WeaponId } from "./content/items.ts";
@@ -92,9 +92,20 @@ export type TurnState = {
 };
 
 /** Rozhodnutí, na které server čeká, než tah může pokračovat. */
+export type ExploreInfo = {
+  /** Dlaždice, ze které se prozkoumává. */
+  from: HexKey;
+  /** Hrana dlaždice `from`, přes kterou se jde. */
+  edge: Edge;
+  /** Nové místo. */
+  pos: HexKey;
+  /** Prorazit zeď (otevře i hranu na `from`). */
+  breakWall: boolean;
+};
+
 export type PendingChoice =
-  | { kind: "rotateTile"; pos: HexKey; card: TileCard; allowedRotations: number[] }
-  | { kind: "chooseTile"; pos: HexKey; cards: [TileCard, TileCard] }
+  | ({ kind: "rotateTile"; card: TileCard; allowedRotations: number[] } & ExploreInfo)
+  | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & ExploreInfo)
   | { kind: "combat"; target: HexKey; ranged: boolean; spellsBefore: boolean };
 
 export type QueenState = {

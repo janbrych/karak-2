@@ -26,3 +26,4 @@ export * from "./logic/board.ts";
 export * from "./logic/state.ts";
 export * from "./logic/common.ts";
 export * from "./logic/movement.ts";
+export * from "./logic/explore.ts";

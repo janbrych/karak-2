@@ -128,7 +128,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 5.7 HUD: hráči, životy, čí je tah, log událostí
 - [x] 5.8 Karta hrdiny a inventář
 - [x] 5.9 Souboj: 3D hod kostkami, přiblížení kamery, výsledek
-- [ ] 5.10 Obrazovka konce hry
+- [x] 5.10 Obrazovka konce hry
 - [ ] 5.11 Zvuky a hudba
 - [ ] 5.12 Mobil: dotykové ovládání, výkon
 

@@ -172,3 +172,17 @@ Přehoz osudu, kostky ukážou padlá čísla a panel nabídne hodit znovu.
 Testy: `dice.test.ts` (každé číslo skončí nahoře, hod končí přesně v cílové poloze) a `diceModel.test.ts`,
 který čte **skutečný model** `kostka.glb` a po natočení počítá tečky na horní stěně – 1 až 6 sedí.
 Ukázka: `?kostky`.
+
+## Konec hry (krok 5.10)
+
+Když server přepne hru do fáze `ended`, přes desku se ukáže `ui/EndScreen.tsx`:
+
+- **výhra** (královna padla): kdo vyhrál a kdo zasadil poslední ránu; zlatý rámeček,
+- **prohra** (Sporoměr 12): „Houba pohltila chrám“; fialový rámeček,
+- pořadí podle `ranking()` ze `shared/` (sláva → relikvie → životy), u každého rozpis slávy
+  (trofeje, truhly, relikvie, královna, spory) a statistiky ⚔ příšery · ⬡ dlaždice · ♨ spory · ✝ pády,
+- „Nová hra“ vrátí do menu, „Prohlédnout desku“ panel schová a kamera pomalu krouží nad celým chrámem.
+
+Ukázka bez dohrání hry: `?konec` a `?konec=prohra`.
+
+![Konec hry – výhra](img/5.10-konec.jpg)

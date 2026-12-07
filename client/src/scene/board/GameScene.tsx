@@ -52,7 +52,7 @@ export function GameScene({ game, me, events, legal, onAction, follow, onPanned 
       <Targets targets={targets} game={game} onAction={onAction} />
       {placing && <TilePreview pending={placing} mine={game.turn?.player === me} onAction={onAction} />}
       {roll && <Suspense fallback={null}><CombatDice key={roll.n} roll={roll} floorY={FLOOR_Y} /></Suspense>}
-      <CameraRig focus={focus} follow={follow || !!fighting} onPanned={onPanned} leftInset={180} closeUp={!!fighting} />{/* HUD vlevo, karta hrdiny vpravo dole → střed jen mírně doprava */}
+      <CameraRig focus={focus} follow={follow || !!fighting} onPanned={onPanned} leftInset={180} closeUp={!!fighting} spin={game.phase === "ended"} />{/* HUD vlevo, karta hrdiny vpravo dole → střed jen mírně doprava */}
     </>
   );
 }

@@ -18,11 +18,13 @@ type Props = {
   leftInset?: number;
   /** Souboj: kamera se přiblíží k ohnisku (krok 5.9) a pak se vrátí na původní vzdálenost. */
   closeUp?: boolean;
+  /** Konec hry: kamera pomalu krouží kolem desky. */
+  spin?: boolean;
 };
 
 const CLOSE_DIST = 8.5;
 
-export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false }: Props) {
+export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false, spin = false }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
 
@@ -63,7 +65,7 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
   return (
     <>
     <ViewShift px={leftInset / 2} />
-    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12}
+    <OrbitControls ref={controls} makeDefault autoRotate={spin} autoRotateSpeed={0.5} enableDamping dampingFactor={0.12}
       minDistance={4.5} maxDistance={28} minPolarAngle={0.25} maxPolarAngle={1.2}
       screenSpacePanning={false} panSpeed={0.8}
       onStart={() => { dragStart.current = controls.current?.target.clone() ?? null; }}

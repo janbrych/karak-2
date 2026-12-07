@@ -15,6 +15,7 @@ import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
 import { Hud } from "./ui/Hud.tsx";
 import { HeroCard } from "./ui/HeroCard.tsx";
 import { CombatPanel } from "./ui/CombatPanel.tsx";
+import { EndScreen } from "./ui/EndScreen.tsx";
 
 const NAME_KEY = "sezeru.name";
 /** Šířka panelu vpravo i s okrajem (px) – o polovinu se posune obraz, aby Brána byla ve volné ploše. */
@@ -153,6 +154,7 @@ export function App() {
             <HeroCard game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
             <CombatPanel game={game} me={view.me} legal={legal} events={events}
               onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
+            {game.phase === "ended" && <EndScreen game={game} me={view.me} onLeave={leave} />}
           </>
         )}
         {!view && (

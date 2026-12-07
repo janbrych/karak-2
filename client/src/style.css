@@ -175,3 +175,22 @@ button.chip.on { background: #2b3a1f; border-color: #9be36b; color: #e8eadf; }
 .combat-result.draw { border-color: #a8742e; } .combat-result.draw .result-title { color: #e3c76b; }
 .combat-result.loss { border-color: #a8442e; } .combat-result.loss .result-title { color: #ff8a6b; }
 @keyframes pop { from { transform: translateX(-50%) scale(0.85); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* konec hry (krok 5.10) */
+.end-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8;
+  background: radial-gradient(circle at 50% 40%, rgba(18, 22, 15, 0.35), rgba(8, 10, 6, 0.8)); padding: 16px; box-sizing: border-box; }
+.panel.end-panel { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; animation: rise 0.5s ease-out; }
+.end-panel.win { border-color: #c9a83e; box-shadow: 0 0 60px rgba(227, 199, 107, 0.25); }
+.end-panel.loss { border-color: #7a5fb0; box-shadow: 0 0 60px rgba(185, 138, 224, 0.25); }
+.end-panel h1 { font-size: 28px; }
+.end-panel.win h1 { color: #f0d98a; } .end-panel.loss h1 { color: #d4b0ff; }
+.end-kicker { text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: #7f8b6c; }
+.ranking { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.ranking li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #1c2316; border-radius: 6px; }
+.ranking li.winner { background: #2e2a16; outline: 1px solid #c9a83e; }
+.ranking li.me { box-shadow: 0 0 0 1px #4a5c38 inset; }
+.place { width: 26px; text-align: center; font-weight: 800; color: #b9c4a4; }
+.fame-parts { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: #e3c76b; }
+.end-stats { font-size: 12px; }
+.end-mini { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 8; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }

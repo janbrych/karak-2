@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
 import {
-  GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, fromWire, isRoomCode, publicView, type GameState, type WireGame,
+  GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, fromWire, isRoomCode, publicView, type Action, type GameEvent, type GameState, type WireGame,
 } from "@game/shared";
 import { createGameServer } from "./app.ts";
 
@@ -207,6 +207,85 @@ describe("synchronizace hry na klienty", () => {
       expect(view).toEqual(expected);
       expect(view.players[c.sessionId].hero).toBeTruthy();
       expect(view.board["0,0"].def).toBe("brana");
+    }
+  });
+});
+
+describe("akce hráčů přes zprávy", () => {
+  type SDKRoom = Awaited<ReturnType<typeof create>>;
+
+  /** Rozehraná hra se 3 hráči; ke každému klientovi poslední přijaté povolené akce. */
+  async function playing() {
+    const a = await create("Ana");
+    const b = await joinCode(a.roomId, "Bob");
+    const c = await joinCode(a.roomId, "Cyril");
+    const legal = new Map<string, Action[]>();
+    for (const r of [a, b, c]) r.onMessage("legal", (acts: Action[]) => legal.set(r.sessionId, acts));
+    await tick();
+    a.send("pickHero", { hero: "borek" });
+    b.send("pickHero", { hero: "mirra" });
+    c.send("pickHero", { hero: "zar" });
+    await tick();
+    a.send("start");
+    await tick();
+    const server = colyseus.getRoomById(a.roomId) as unknown as { game: GameState };
+    const byId = new Map<string, SDKRoom>([[a.sessionId, a], [b.sessionId, b], [c.sessionId, c]]);
+    return { a, b, c, legal, server, byId };
+  }
+
+  it("hráč na tahu dostane povolené akce, ostatní jen čekají", async () => {
+    const { legal, server } = await playing();
+    const active = server.game.turn!.player;
+    expect(legal.get(active)?.length).toBeGreaterThan(1);
+    expect(legal.get(active)).toContainEqual({ type: "endTurn" });
+    for (const [id, acts] of legal) if (id !== active) expect(acts).toEqual([]);
+  });
+
+  it("konec tahu předá tah dalšímu, všichni dostanou události", async () => {
+    const { server, byId } = await playing();
+    const active = server.game.turn!.player;
+    const next = server.game.order[(server.game.order.indexOf(active) + 1) % 3];
+    const got: GameEvent[][] = [];
+    for (const r of byId.values()) r.onMessage("events", (ev: GameEvent[]) => got.push(ev));
+    byId.get(active)!.send("action", { type: "endTurn" });
+    await tick();
+    expect(server.game.turn!.player).toBe(next);
+    expect(got).toHaveLength(3);
+    expect(got[0]).toContainEqual(expect.objectContaining({ type: "turnStart", player: next }));
+    for (const r of byId.values()) expect((r.state as unknown as { game: { turn: { player: string } } }).game.turn.player).toBe(next);
+  });
+
+  it("hráč mimo tah nic neudělá, neplatná zpráva je odmítnuta", async () => {
+    const { server, byId } = await playing();
+    const active = server.game.turn!.player;
+    const other = [...byId.keys()].find((id) => id !== active)!;
+    let err = nextError(byId.get(other)!);
+    byId.get(other)!.send("action", { type: "endTurn" });
+    expect(await err).toMatch(/nejsi na tahu/i);
+
+    err = nextError(byId.get(active)!);
+    byId.get(active)!.send("action", { type: "move", to: "99,99", ab: 100 });
+    expect(await err).toBeTruthy();
+    err = nextError(byId.get(active)!);
+    byId.get(active)!.send("action", { type: "teleport" });
+    expect(await err).toMatch(/Neplatná/);
+    expect(server.game.turn!.player).toBe(active);
+  });
+
+  it("40 náhodných povolených akcí přes síť: klienti mají pořád stejný stav jako server", async () => {
+    const { legal, server, byId } = await playing();
+    let seed = 7;
+    const rand = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n; };
+    for (let i = 0; i < 40 && server.game.phase === "playing"; i++) {
+      const actor = server.game.turn?.player ?? server.game.order.find((id) => server.game.turn?.trade?.to === id)!;
+      const acts = legal.get(actor)!;
+      byId.get(actor)!.send("action", acts[rand(acts.length)]);
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    await tick();
+    const expected = publicView(server.game);
+    for (const r of byId.values()) {
+      expect(fromWire((r.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON())).toEqual(expected);
     }
   });
 });

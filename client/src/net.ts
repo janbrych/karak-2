@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, fromWire, type HeroId, type PublicGame, type WireGame } from "@game/shared";
+import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, fromWire, type Action, type HeroId, type PublicGame, type WireGame } from "@game/shared";
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:${SERVER_PORT}`;
 
@@ -51,6 +51,7 @@ export function lobbyView(room: Room): LobbyView {
 export const send = {
   pickHero: (room: Room, hero: HeroId | "") => room.send("pickHero", { hero }),
   start: (room: Room) => room.send("start"),
+  action: (room: Room, action: Action) => room.send("action", action),
 };
 
 /** Veřejný stav rozehrané hry ze Schema (null v lobby). */

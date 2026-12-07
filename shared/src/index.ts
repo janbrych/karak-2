@@ -17,6 +17,7 @@ export const MAX_PLAYERS = 5;
 
 export * from "./lobby.ts";
 export * from "./view.ts";
+export * from "./protocol.ts";
 export * from "./hex.ts";
 export * from "./rng.ts";
 export * from "./types.ts";

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
   CODE_LENGTH, GAME_NAME, HERO_IDS, HEROES, MAX_PLAYERS, NAME_MAX, cleanName, isRoomCode, normalizeRoomCode, startProblem,
-  RULES, type HeroId, type PublicGame,
+  RULES, type Action, type HeroId, type PublicGame,
 } from "@game/shared";
+import { actionLabel, eventText } from "./text.ts";
 import type { LobbyView } from "../net.ts";
 
 /** Úvodní obrazovka: přezdívka + založit hru / připojit se kódem. */
@@ -150,9 +151,12 @@ export function LobbyRoom(props: {
   );
 }
 
-/** Rozehraná hra – zatím přehled stavu ze serveru; 3D deska přijde v krocích 5.x. */
-export function GameStarted(props: { view: LobbyView; game: PublicGame; onLeave: () => void }) {
-  const { view, game } = props;
+/** Rozehraná hra – přehled stavu a dočasný textový panel akcí (3D deska a ovládání přijdou v 5.x). */
+export function GameStarted(props: {
+  view: LobbyView; game: PublicGame; legal: Action[]; notice: string | null;
+  onAction: (a: Action) => void; onLeave: () => void;
+}) {
+  const { view, game, legal } = props;
   const turn = game.turn;
   const onTurn = turn ? game.players[turn.player] : null;
   return (
@@ -176,10 +180,24 @@ export function GameStarted(props: { view: LobbyView; game: PublicGame; onLeave:
           );
         })}
       </ul>
-      <p className="hint center">
-        {onTurn ? (turn!.player === view.me ? "Jsi na tahu." : `Na tahu je ${onTurn.name}.`) : ""}
-        {" "}Deska a ovládání přijdou v dalších krocích.
-      </p>
+      {game.phase === "ended" ? (
+        <p className="hint center"><b>{game.log.length ? eventText(game.log[game.log.length - 1], game) : "Konec hry."}</b></p>
+      ) : (
+        <p className="hint center">{onTurn ? (turn!.player === view.me ? "Jsi na tahu." : `Na tahu je ${onTurn.name}.`) : ""}</p>
+      )}
+      {legal.length > 0 && (
+        <div className="actions" data-testid="actions">
+          {legal.map((a, i) => (
+            <button key={i} className={a.type === "endTurn" ? "secondary small" : "small"} onClick={() => props.onAction(a)}>
+              {actionLabel(a, game)}
+            </button>
+          ))}
+        </div>
+      )}
+      {props.notice && <p className="err">{props.notice}</p>}
+      <ol className="log" data-testid="log">
+        {game.log.slice(-8).reverse().map((e, i) => <li key={game.log.length - i}>{eventText(e, game)}</li>)}
+      </ol>
       <button className="secondary" onClick={props.onLeave}>Odejít</button>
     </div>
   );

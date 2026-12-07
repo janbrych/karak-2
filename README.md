@@ -16,6 +16,7 @@ npm run typecheck  # kontrola typů ve všech balíčcích
 
 Pro test multiplayeru otevři http://localhost:5173 ve více oknech: v jednom založ hru,
 v dalších zadej kód místnosti (nebo otevři odkaz `?kod=XXXX`).
+Bez kamarádů pomůžou testovací boti: `npx tsx tools/bots.ts KOD 2` (připojí 2 boty, kteří hrají náhodně).
 Že server žije, ukáže http://localhost:2567/health.
 
 ![První scéna](docs/img/2.1-prvni-scena.png)

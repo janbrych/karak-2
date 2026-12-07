@@ -3,7 +3,8 @@ import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { GameSchema, syncGame } from "../sync.ts";
 import {
-  HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, cleanName, makeRoomCode, startGame, startProblem, uniqueName,
+  HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, legalActions, makeRoomCode, parseAction, startGame,
+  startProblem, uniqueName,
   type GameState as Game, type HeroId, type LobbyPlayer,
 } from "@game/shared";
 
@@ -49,6 +50,8 @@ function freshCode(): string {
  */
 export class GameRoom extends Room<{ state: GameStateType }> {
   maxClients = MAX_PLAYERS;
+  /** Ochrana proti zahlcení: víc zpráv za sekundu = odpojení. */
+  maxMessagesPerSecond = 30;
   /** Úplný stav hry podle pravidel (shared). Rozhoduje jen server. */
   game: Game | null = null;
 
@@ -68,6 +71,9 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       me.hero = hero;
     },
 
+    /** Herní akce – viz handleAction. */
+    action: (client: Client, raw: unknown) => this.handleAction(client, raw),
+
     /** Hostitel spustí hru. */
     start: (client: Client) => {
       if (this.state.phase !== "lobby") return this.reject(client, "Hra už běží.");
@@ -83,6 +89,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       this.sync();
       this.state.phase = "playing";
       this.lock(); // nikdo nový se už nepřipojí
+      this.pushLegal();
       console.log(`[${this.roomId}] hra začala: ${seats.map((s) => `${s.name}=${s.hero}`).join(", ")}`);
     },
   };
@@ -90,6 +97,28 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   /** Po každé změně úplného stavu – přenese veřejnou část klientům. */
   sync() {
     if (this.game && this.state.game) syncGame(this.state.game, this.game);
+  }
+
+  /**
+   * Akce hráče ve hře (pohyb, průzkum, souboj…). Server ověří tvar zprávy, pak pravidla.
+   * Při úspěchu: synchronizace stavu, události pro animace všem, nové povolené akce.
+   */
+  handleAction(client: Client, raw: unknown) {
+    if (!this.game || this.state.phase !== "playing") return this.reject(client, "Hra neběží.");
+    const action = parseAction(raw);
+    if (!action) return this.reject(client, "Neplatná akce.");
+    const result = applyAction(this.game, client.sessionId, action);
+    if (!result.ok) return this.reject(client, result.error);
+    if (this.game.phase === "ended") this.state.phase = "ended";
+    this.sync();
+    if (result.events.length) this.broadcast("events", result.events);
+    this.pushLegal();
+  }
+
+  /** Každému hráči pošle, co teď smí (jen jemu – UI podle toho ukáže tlačítka). */
+  pushLegal() {
+    if (!this.game) return;
+    for (const c of this.clients) c.send("legal", legalActions(this.game, c.sessionId));
   }
 
   private reject(client: Client, message: string) {

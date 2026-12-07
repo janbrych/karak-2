@@ -5,7 +5,7 @@ import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { HexPlatform } from "./scene/HexPlatform.tsx";
 import { createGame, errorText, gameView, joinByCode, lobbyView, send, type LobbyView } from "./net.ts";
-import type { PublicGame } from "@game/shared";
+import type { Action, PublicGame } from "@game/shared";
 import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
 const NAME_KEY = "sezeru.name";
@@ -26,6 +26,7 @@ export function App() {
   const roomRef = useRef<Room | null>(null);
   const [view, setView] = useState<LobbyView | null>(null);
   const [game, setGame] = useState<PublicGame | null>(null);
+  const [legal, setLegal] = useState<Action[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,6 +41,8 @@ export function App() {
       roomRef.current = room;
       const update = () => { setView(lobbyView(room)); setGame(gameView(room)); };
       room.onStateChange(update);
+      room.onMessage("legal", (acts: Action[]) => setLegal(acts));
+      room.onMessage("events", () => { /* animace přijdou v 5.x; text je v logu stavu */ });
       // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
       room.onMessage("error", (m: { message: string }) => {
         setNotice(m.message);
@@ -81,7 +84,8 @@ export function App() {
             onPick={(hero) => roomRef.current && send.pickHero(roomRef.current, hero)}
             onStart={() => roomRef.current && send.start(roomRef.current)} />
         )}
-        {view && view.phase !== "lobby" && game && <GameStarted view={view} game={game} onLeave={leave} />}
+        {view && view.phase !== "lobby" && game && <GameStarted view={view} game={game} legal={legal} notice={notice} onLeave={leave}
+          onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />}
         {!view && (
           <Menu
             initialName={localStorage.getItem(NAME_KEY) ?? ""}

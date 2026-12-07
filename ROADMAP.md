@@ -97,7 +97,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 2.11 Unit testy pravidel (Vitest)
 
 ### 3 Online server
-- [ ] 3.1 Rozjet Colyseus server lokálně
+- [x] 3.1 Rozjet Colyseus server lokálně
 - [ ] 3.2 Lobby: vytvořit místnost, kód místnosti, připojit se přezdívkou
 - [ ] 3.3 Výběr hrdiny v lobby, start hry hostitelem
 - [ ] 3.4 Schema stavu hry a synchronizace na klienty

@@ -9,12 +9,13 @@ Potřebuješ Node.js 22+.
 ```bash
 npm install
 npm run dev        # server (ws://localhost:2567) + klient (http://localhost:5173)
-npm test           # testy pravidel
+npm test           # testy pravidel a serveru
 npm run coverage   # testy + pokrytí kódu
 npm run typecheck  # kontrola typů ve všech balíčcích
 ```
 
 Pro test multiplayeru otevři http://localhost:5173 ve více oknech.
+Že server žije, ukáže http://localhost:2567/health.
 
 ![První scéna](docs/img/2.1-prvni-scena.png)
 

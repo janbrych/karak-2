@@ -29,4 +29,4 @@ def build():
     chest("mimik_chest", C["main"], "#7a7c76", open_angle=1.0, parent=root,
           body_extra=teeth_lo + [tongue] + moss_side, lid_extra=teeth_up + eyes + moss)
     platform(rings=1, seed=25)
-    return {"root": root, "height": 0.8}
+    return {"root": root, "height": 0.8, "animate": True}

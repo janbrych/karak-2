@@ -176,6 +176,7 @@ def export_glb(name: str, objects: list[bpy.types.Object] | None = None) -> path
     bpy.ops.export_scene.gltf(
         filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
         export_yup=True, export_animations=True, export_animation_mode="ACTIONS",
+        export_merge_animation="NLA_TRACK", export_anim_slide_to_zero=True,  # stopa „walk“ na všech částech = 1 animace
         export_force_sampling=True, export_lights=False, export_cameras=False,
     )
     return path
@@ -385,3 +386,144 @@ def strut(name: str, p0, p1, r0: float, r1: float | None = None, mat=None, sides
     o = prism(name, sides, r0, r0 if r1 is None else r1, length, mat, loc=Vector(p0) - d.normalized() * overlap / 2)
     o.rotation_euler = (0, math.acos(max(-1, min(1, d.z / d.length))), math.atan2(d.y, d.x))  # XYZ: náklon, pak otočení
     return o
+
+
+
+# ------------------------------------------------------------------ animace (krok 4.7)
+FPS = 30
+CLIPS = ("idle", "walk", "attack", "hit", "death")
+
+
+def _parts(root) -> dict:
+    by = {o.name: o for o in root.children_recursive}
+    legs = sorted([o for n, o in by.items() if n.startswith("leg_")], key=lambda o: o.name)
+    return {
+        "body": by.get("body") or by.get("chest_body"), "head": by.get("head"),
+        "arm_l": by.get("arm_l"), "arm_r": by.get("arm_r"), "legs": legs,
+        "segs": sorted([o for n, o in by.items() if n.startswith("seg_")], key=lambda o: o.name),
+        "lid": by.get("lid"),
+    }
+
+
+def _clip_keys(clip: str, p: dict) -> tuple[int, dict]:
+    """Vrátí (délka ve snímcích, {objekt: [(snímek, Δpozice, Δrotace, měřítko)]}). Rotace v radiánech kolem os X, Y, Z."""
+    K: dict = {}
+
+    def key(obj, f, loc=(0, 0, 0), rot=(0, 0, 0), sc=(1, 1, 1)):
+        if obj is not None:
+            K.setdefault(obj, []).append((f, loc, rot, sc))
+
+    body, head, al, ar, legs, segs, lid = (p[k] for k in ("body", "head", "arm_l", "arm_r", "legs", "segs", "lid"))
+    walker = bool(legs) and legs[0].name in ("leg_l", "leg_r")
+    humanoid = walker and al is not None
+    if clip == "idle":  # dýchání, smyčka 1,6 s
+        n = 48
+        for f, t in ((0, 0), (24, 1), (48, 0)):
+            key(body, f, loc=(0, 0, 0.012 * t), rot=(0, 0, 0.04 * t if not walker else 0))
+            key(head, f, rot=(0.06 * t, 0, 0.08 * t))
+            key(al, f, rot=(0.06 * t, -0.04 * t, 0))
+            key(ar, f, rot=(-0.06 * t, 0.04 * t, 0))
+            key(lid, f, rot=(-0.15 * t, 0, 0))
+            for i, s in enumerate(segs):
+                key(s, f, rot=(0, 0, 0.12 * (t - 0.5) * (-1) ** i))
+    elif clip == "walk":  # chůze (nohy) nebo poskok (bez nohou), smyčka
+        n = 20
+        for f, t in ((0, 1), (5, 0), (10, -1), (15, 0), (20, 1)):
+            up = 1 - abs(t)
+            if walker:
+                key(body, f, loc=(0, 0, 0.03 * up))
+                for leg in legs:
+                    key(leg, f, rot=(0.5 * t * (1 if leg.name.endswith("l") else -1), 0, 0))
+                key(al, f, rot=(-0.4 * t, 0, 0))
+                key(ar, f, rot=(0.4 * t, 0, 0))
+            else:
+                key(body, f, loc=(0, 0, 0.12 * up), sc=(1 + 0.06 * (1 - up), 1 + 0.06 * (1 - up), 1 - 0.1 * (1 - up)))
+                for i, leg in enumerate(legs):  # pavoučí nohy kmitají střídavě
+                    key(leg, f, rot=(0, 0, 0.25 * t * (-1) ** i))
+                for i, s in enumerate(segs):
+                    key(s, f, rot=(0, 0, 0.3 * t * (-1) ** i))
+            key(head, f, rot=(0.05 * up, 0, 0))
+    elif clip == "attack":  # nápřah a úder (hrdinové), výpad / kousnutí (příšery)
+        n = 24
+        if humanoid:
+            for f, arm, lean in ((0, 0, 0), (8, -2.3, -0.08), (13, -1.1, 0.18), (24, 0, 0)):
+                key(ar, f, rot=(arm, 0, 0))
+                key(al, f, rot=(-0.3 * lean / 0.18 if lean > 0 else 0, 0, 0))
+                key(body, f, rot=(lean, 0, 0.25 * lean / 0.18 if lean > 0 else 0))
+        else:
+            for f, t in ((0, 0), (8, -0.3), (13, 1), (24, 0)):
+                key(body, f, loc=(0, -0.15 * max(t, 0), 0.04 * max(t, 0)), rot=(0.25 * t, 0, 0))
+                key(head, f, rot=(0.3 * t, 0, 0))
+                key(lid, f, rot=(-0.5 * max(-t, 0) * 3 + 0.9 * max(t, 0), 0, 0))
+                for i, s in enumerate(segs):
+                    key(s, f, rot=(0.15 * t * (i / max(len(segs) - 1, 1)), 0, 0))
+    elif clip == "hit":  # zásah: ucuknutí dozadu
+        n = 15
+        for f, t in ((0, 0), (3, 1), (15, 0)):
+            key(body, f, loc=(0, 0.05 * t, 0), rot=(-0.3 * t, 0, 0), sc=(1 + 0.06 * t, 1 + 0.06 * t, 1 - 0.08 * t))
+            key(head, f, rot=(-0.3 * t, 0, 0))
+            key(al, f, rot=(-0.5 * t, 0, 0.3 * t))
+            key(ar, f, rot=(-0.5 * t, 0, -0.3 * t))
+            key(lid, f, rot=(0.6 * t, 0, 0))
+    elif clip == "death":  # hrdina padne na záda, příšera se sesune a zmenší
+        n = 36
+        for f, t in ((0, 0), (8, -0.15), (24, 1), (36, 1)):
+            if humanoid:
+                key(body, f, loc=(0, 0.08 * t, -0.3 * max(t, 0)), rot=(-1.45 * t, 0, 0))
+                key(head, f, rot=(-0.4 * t, 0, 0.3 * t))
+                key(al, f, rot=(-1.2 * t, 0, 0.5 * t))
+                key(ar, f, rot=(-1.2 * t, 0, -0.5 * t))
+                for leg in legs:
+                    key(leg, f, rot=(0.6 * t, 0, 0))
+            else:
+                s = 1 - 0.55 * max(t, 0)
+                key(body, f, loc=(0, 0, -0.25 * max(t, 0)), rot=(0, 0, 1.2 * t), sc=(s, s, s * (1 - 0.2 * max(t, 0))))
+                key(lid, f, rot=(1.0 * max(t, 0), 0, 0))
+                for i, leg in enumerate(legs):
+                    key(leg, f, rot=(0, -0.9 * max(t, 0), 0), sc=(s, s, s))
+                for i, sg in enumerate(segs):
+                    key(sg, f, rot=(0, 0.4 * max(t, 0), 0.3 * t * (-1) ** i))
+    elif clip == "open":  # truhla: víko se odklopí a lehce dopruží
+        n = 20
+        for f, t in ((0, 0), (12, 1.15), (20, 1.0)):
+            key(lid, f, rot=(-1.5 * t, 0, 0))
+    else:
+        raise KeyError(clip)
+    return n, K
+
+
+def animate(root, clips=CLIPS) -> list[str]:
+    """
+    Přidá animace na části s klouby (body, head, arm_*, leg_*, seg_*, lid). Každý klip = NLA stopa se stejným
+    jménem na všech animovaných částech → v glTF jedna animace „idle“, „walk“…
+    """
+    p = _parts(root)
+    for clip in clips:
+        n, K = _clip_keys(clip, p)
+        for obj, keys in K.items():
+            rest = (obj.location.copy(), obj.rotation_euler.copy(), obj.scale.copy())
+            obj.animation_data_create()
+            act = bpy.data.actions.new(f"{clip}_{obj.name}")
+            obj.animation_data.action = act
+            for f, dl, dr, sc in keys:
+                obj.location = rest[0] + Vector(dl)
+                obj.rotation_euler = Euler([rest[1][i] + dr[i] for i in range(3)])
+                obj.scale = Vector([rest[2][i] * sc[i] for i in range(3)])
+                for path in ("location", "rotation_euler", "scale"):
+                    obj.keyframe_insert(path, frame=f)
+            obj.animation_data.action = None
+            track = obj.animation_data.nla_tracks.new()
+            track.name = clip
+            strip = track.strips.new(clip, 0, act)
+            if hasattr(strip, "action_slot") and act.slots:
+                strip.action_slot = act.slots[0]
+            obj.location, obj.rotation_euler, obj.scale = rest
+    return list(clips)
+
+
+def mute_animations(root) -> None:
+    """Po exportu: náhled se renderuje v klidové póze (bez vlivu NLA stop)."""
+    for o in [root, *root.children_recursive]:
+        if o.animation_data:
+            for t in o.animation_data.nla_tracks:
+                t.mute = True

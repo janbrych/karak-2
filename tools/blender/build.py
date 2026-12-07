@@ -5,7 +5,8 @@ Postaví modely z tools/blender/models/*.py → client/public/models/<jméno>.gl
   npm run models -- borek bedla  # jen vybrané
 
 Každý soubor v models/ má funkci build() → dict:
-  { "root": objekt, "height": výška pro kameru náhledu, "preview_frame": snímek animace pro náhled }
+  { "root": objekt, "height": výška pro kameru náhledu, "distance": vzdálenost kamery,
+    "animate": True (idle/walk/attack/hit/death) nebo seznam klipů }
 """
 import importlib.util
 import pathlib
@@ -28,7 +29,10 @@ for name in names:
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         info = mod.build()
+        if info.get("animate"):
+            lib.animate(info["root"], *([info["animate"]] if isinstance(info["animate"], (list, tuple)) else []))
         glb = lib.export_glb(name, [info["root"]])
+        lib.mute_animations(info["root"])
         png = lib.render_preview(name, height=info.get("height", 1.4), distance=info.get("distance"),
                                  frame=info.get("preview_frame"))
         kb = glb.stat().st_size / 1024

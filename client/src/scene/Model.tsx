@@ -1,17 +1,29 @@
-import { useMemo, type ComponentProps } from "react";
-import { useGLTF } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type ComponentProps } from "react";
+import { useAnimations, useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import * as THREE from "three";
 
 /** Adresa modelu z Blender pipeline (respektuje base path při nasazení na GitHub Pages). */
 export const modelUrl = (id: string) => `${import.meta.env.BASE_URL}models/${id}.glb`;
 
+/** Animace z Blenderu (krok 4.7). Smyčky běží pořád, ostatní jednou a zůstanou na posledním snímku. */
+export type Clip = "idle" | "walk" | "attack" | "hit" | "death" | "open";
+export const LOOPING: ReadonlySet<string> = new Set(["idle", "walk"]);
+
+type Props = {
+  id: string;
+  /** Klip, který má hrát; jednorázový klip po doběhnutí zavolá `onFinished`. */
+  animation?: Clip;
+  onFinished?: (clip: Clip) => void;
+} & Omit<ComponentProps<"group">, "id">;
+
 /**
  * Model z `client/public/models/<id>.glb`. Každé použití dostane vlastní kopii
  * (víc stejných příšer na desce), materiály přepne na ploché stínování a stíny.
  */
-export function Model({ id, ...props }: { id: string } & Omit<ComponentProps<"group">, "id">) {
-  const { scene } = useGLTF(modelUrl(id));
+export function Model({ id, animation, onFinished, ...props }: Props) {
+  const { scene, animations } = useGLTF(modelUrl(id));
+  const group = useRef<THREE.Group>(null);
   const copy = useMemo(() => {
     const c = clone(scene);
     c.traverse((o) => {
@@ -25,5 +37,29 @@ export function Model({ id, ...props }: { id: string } & Omit<ComponentProps<"gr
     });
     return c;
   }, [scene]);
-  return <primitive object={copy} {...props} />;
+  const { actions, mixer } = useAnimations(animations, group);
+
+  useEffect(() => {
+    const action = animation && actions[animation];
+    if (!action) return;
+    const loop = LOOPING.has(animation);
+    action.reset();
+    action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    action.clampWhenFinished = !loop;
+    action.fadeIn(0.15).play();
+    const done = (e: { action: THREE.AnimationAction }) => {
+      if (e.action === action) onFinished?.(animation);
+    };
+    mixer.addEventListener("finished", done);
+    return () => {
+      mixer.removeEventListener("finished", done);
+      action.fadeOut(0.15);
+    };
+  }, [animation, actions, mixer, onFinished]);
+
+  return (
+    <group ref={group} {...props}>
+      <primitive object={copy} />
+    </group>
+  );
 }

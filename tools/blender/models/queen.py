@@ -54,4 +54,4 @@ def build():
                gem("orb", 0.08, glow, loc=(x * 1.15, -0.2, sz + 0.05), seed=7)] if side == "r" else []),
         ], pivot=(x, 0, sz), parent=body)
     platform(rings=1, seed=28)
-    return {"root": root, "height": 2.0}
+    return {"root": root, "height": 2.0, "animate": True}

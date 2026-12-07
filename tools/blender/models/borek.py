@@ -70,4 +70,4 @@ def build():
 
     # náhled na kousku dlaždice (plošina se nevyváží)
     platform(rings=1, seed=4)
-    return {"root": root, "height": 1.3, "parts": [base, *legs, body, head, arm_l, arm_r]}
+    return {"root": root, "height": 1.3, "parts": [base, *legs, body, head, arm_l, arm_r], "animate": True}

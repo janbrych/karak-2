@@ -32,4 +32,4 @@ def build():
     )
     fig["root"].scale = (SCALE,) * 3
     platform(rings=1, seed=26)
-    return {"root": fig["root"], "height": 1.4 * SCALE}
+    return {"root": fig["root"], "height": 1.4 * SCALE, "animate": True}

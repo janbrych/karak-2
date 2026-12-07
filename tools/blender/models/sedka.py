@@ -33,4 +33,4 @@ def build():
         hand_r=[dagger("dagger_r", -0.22)],
     )
     platform(rings=1, seed=15)
-    return {"root": fig["root"], "height": 1.4}
+    return {"root": fig["root"], "height": 1.4, "animate": True}

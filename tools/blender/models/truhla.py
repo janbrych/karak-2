@@ -14,4 +14,4 @@ def build():
     root = empty("truhla")
     chest("truhla", I["wood"], I["metal"], parent=root, body_extra=shards)
     platform(rings=1, seed=31)
-    return {"root": root, "height": 0.6}
+    return {"root": root, "height": 0.6, "animate": ["open"]}

@@ -29,4 +29,4 @@ def build():
         gem("eye_r", 0.03, eye, loc=(hx - 0.07, hy - 0.1, hz + 0.08), seed=4),
     ], pivot=(hx, hy, hz), parent=prev)
     platform(rings=1, seed=23)
-    return {"root": root, "height": 0.8}
+    return {"root": root, "height": 0.8, "animate": True}

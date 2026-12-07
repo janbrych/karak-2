@@ -24,4 +24,4 @@ def build():
     part("head", [gem("eye_l", 0.04, core, loc=(0.07, -0.25, 0.8), seed=40),
                   gem("eye_r", 0.04, core, loc=(-0.07, -0.25, 0.8), seed=41)], pivot=(0, -0.2, 0.8), parent=body)
     platform(rings=1, seed=22)
-    return {"root": root, "height": 1.0}
+    return {"root": root, "height": 1.0, "animate": True}

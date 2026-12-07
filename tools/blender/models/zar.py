@@ -34,4 +34,4 @@ def build():
         hand_r=flame("flame_r", -0.26, hand_z),
     )
     platform(rings=1, seed=14)
-    return {"root": fig["root"], "height": 1.4}
+    return {"root": fig["root"], "height": 1.4, "animate": True}

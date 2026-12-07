@@ -133,3 +133,24 @@ jsou připravené pro animace. Truhla mimika je stejná funkce `chest()` jako ob
 ![předměty](img/models/items.png)
 
 Test `tools/models.test.ts` hlídá, že **každý hrdina, příšera i předmět z pravidel má svůj model**.
+
+## Animace (krok 4.7)
+
+Figurky nemají kostru s vahami (skinning). Jsou z **tuhých částí s klouby**, takže animace jen otáčí a posouvá
+části kolem jejich kloubů. Pro low-poly styl to stačí, soubory zůstanou malé a stejné animace sedí na všechny
+hrdiny i příšery. Klipy generuje `animate()` v `tools/blender/lib.py` podle jmen částí:
+
+| Klip | Délka | Hrdinové | Příšery |
+|---|---|---|---|
+| `idle` ↻ | 1,6 s | dýchání, pohyb hlavy a rukou | pohupování, had se vlní, mimik pootvírá víko |
+| `walk` ↻ | 0,67 s | střídání nohou a rukou | poskok (bedla, obláček, mimik…), pavoučí nohy kmitají, had se vlní |
+| `attack` | 0,8 s | nápřah a úder pravou rukou | výpad a kousnutí, mimik sklapne víko |
+| `hit` | 0,5 s | ucuknutí dozadu | ucuknutí, smrštění |
+| `death` | 1,2 s | pád na záda (zůstane ležet) | sesunutí a zmenšení (rozpad dodělá efekt v 4.10) |
+| `open` | 0,7 s | – | jen truhla: víko se odklopí a dopruží |
+
+V Blenderu je každý klip NLA stopa se stejným jménem na všech částech. Exportér je spojí do jedné
+glTF animace. Ve hře klip přehraje `<Model animation="attack" />` (three.js `AnimationMixer`). Galerie
+(`?galerie`) má tlačítka pro všechny klipy. Test kontroluje, že každá figurka má všech pět klipů.
+
+![útok kostlivce v galerii](img/4.7-kostlivec-utok.jpg)

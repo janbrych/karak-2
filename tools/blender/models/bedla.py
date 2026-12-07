@@ -23,4 +23,4 @@ def build():
         hexa("eye_r", 0.035, 0.03, eye, loc=(-0.055, -0.115, 0.4), rot=(math.pi / 2, 0, 0)),
     ], pivot=(0, 0, 0.46), parent=body)
     platform(rings=1, seed=21)
-    return {"root": root, "height": 0.8}
+    return {"root": root, "height": 0.8, "animate": True}

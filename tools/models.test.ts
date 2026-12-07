@@ -60,3 +60,14 @@ describe("každá věc ze hry má model", () => {
     }
   });
 });
+
+describe("animace (krok 4.7)", () => {
+  const clips = (f: string) => new Set(readGlb(new URL(f, DIR)).animations?.map((a) => a.name));
+  it("každá figurka má idle, walk, attack, hit, death", () => {
+    for (const id of [...Object.keys(HEROES), ...Object.keys(MONSTERS), "queen"]) {
+      const c = clips(`${id}.glb`);
+      for (const clip of ["idle", "walk", "attack", "hit", "death"]) expect(c.has(clip), `${id}: ${clip}`).toBe(true);
+    }
+  });
+  it("truhla se umí otevřít", () => expect(clips("truhla.glb").has("open")).toBe(true));
+});

@@ -38,4 +38,4 @@ def build():
                   gem("eye_c", 0.035, pore, loc=(0, -0.31, BODY_Z + 0.15), seed=13)],
          pivot=(0, -0.28, BODY_Z + 0.1), parent=body)
     platform(rings=1, seed=27)
-    return {"root": root, "height": 1.1}
+    return {"root": root, "height": 1.1, "animate": True}

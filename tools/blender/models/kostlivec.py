@@ -32,4 +32,4 @@ def build():
         ], loc=(-0.22, -0.07, SHOULDER_Z - 0.37), rot=(0.45, 0, 0))],
     )
     platform(rings=1, seed=24)
-    return {"root": fig["root"], "height": 1.3}
+    return {"root": fig["root"], "height": 1.3, "animate": True}

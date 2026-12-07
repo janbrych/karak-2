@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import * as THREE from "three";
+import { makeDissolvable, type DissolveUniforms } from "./effects/dissolve.ts";
+import { SporeBurst } from "./effects/Spores.tsx";
 
 /** Adresa modelu z Blender pipeline (respektuje base path při nasazení na GitHub Pages). */
 export const modelUrl = (id: string) => `${import.meta.env.BASE_URL}models/${id}.glb`;
@@ -15,13 +18,16 @@ type Props = {
   /** Klip, který má hrát; jednorázový klip po doběhnutí zavolá `onFinished`. */
   animation?: Clip;
   onFinished?: (clip: Clip) => void;
+  /** Rozpad (poražená příšera, krok 4.10): model se rozpadne na kostičky a vybuchne spory. */
+  dissolve?: boolean;
+  onDissolved?: () => void;
 } & Omit<ComponentProps<"group">, "id">;
 
 /**
  * Model z `client/public/models/<id>.glb`. Každé použití dostane vlastní kopii
  * (víc stejných příšer na desce), materiály přepne na ploché stínování a stíny.
  */
-export function Model({ id, animation, onFinished, ...props }: Props) {
+export function Model({ id, animation, onFinished, dissolve = false, onDissolved, ...props }: Props) {
   const { scene, animations } = useGLTF(modelUrl(id));
   const group = useRef<THREE.Group>(null);
   const copy = useMemo(() => {
@@ -57,9 +63,28 @@ export function Model({ id, animation, onFinished, ...props }: Props) {
     };
   }, [animation, actions, mixer, onFinished]);
 
+  // rozpad: vlastní kopie materiálů s uniformou uDissolve, 1,3 s
+  const dis = useRef<DissolveUniforms | null>(null);
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    if (!dissolve) return;
+    dis.current = makeDissolvable(copy);
+    setBurst(true);
+  }, [dissolve, copy]);
+  useFrame((_, dt) => {
+    const u = dis.current;
+    if (!u || u.uDissolve.value >= 1) return;
+    u.uDissolve.value = Math.min(1, u.uDissolve.value + Math.min(dt, 0.05) / 1.3); // dlouhý snímek (kompilace shaderu) nepřeskočí efekt
+    if (u.uDissolve.value >= 1) {
+      copy.visible = false;
+      onDissolved?.();
+    }
+  });
+
   return (
     <group ref={group} {...props}>
       <primitive object={copy} />
+      {burst && <SporeBurst onDone={() => setBurst(false)} />}
     </group>
   );
 }

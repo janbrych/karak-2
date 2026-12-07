@@ -9,6 +9,8 @@ import { edgesOf, type Edge, type EdgeMask, type TileDefId } from "@game/shared"
 import { COLUMN_GEOMETRY, flatMaterial, noise, palette } from "./style.ts";
 import { edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, tilePalette, tileColumns } from "./tileLayout.ts";
 import { Model } from "./Model.tsx";
+import { Spores } from "./effects/Spores.tsx";
+import { Mist } from "./effects/Mist.tsx";
 
 export type TileProps = {
   def: TileDefId;
@@ -89,7 +91,7 @@ export function Tile({ def, openings, seed, infected = false, reveal, ...group }
       <instancedMesh ref={mesh} args={[COLUMN_GEOMETRY, columnMaterial, cols.length]} castShadow receiveShadow />
       {settled && pal.glow && (
         <mesh geometry={GLOW_GEOMETRY} position={[0, FLOOR_Y + 0.02, 0]}
-          material={flatMaterial(pal.glow, { emissive: pal.glow, emissiveIntensity: 1.6 })} />
+          material={flatMaterial(pal.glow, { emissive: pal.glow, emissiveIntensity: 2.6 })} />
       )}
       {settled && caps.map((c, i) => (
         <group key={i} position={[c.x + 0.1, c.h, c.z - 0.05]} rotation={[0, i, 0]} scale={0.8 + noise(c.r, c.q, 2) * 0.6}>
@@ -98,6 +100,13 @@ export function Tile({ def, openings, seed, infected = false, reveal, ...group }
             material={flatMaterial(palette.spore.infected, { emissive: palette.spore.infected, emissiveIntensity: 0.9 })} />
         </group>
       ))}
+      {settled && infected && (
+        <>
+          <Spores seed={seed.length * 7 + cols.length} />
+          <Mist color={palette.spore.infected} />
+        </>
+      )}
+      {settled && def === "srdce" && <Mist color={pal.glow} opacity={0.09} />}
       {settled && feature && (
         <Suspense fallback={null}>
           <Model id={feature} position={[0, FLOOR_Y, 0]} rotation={[0, Math.atan2(dir.x, dir.z), 0]}

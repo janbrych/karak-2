@@ -7,6 +7,8 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { hexKey, maskOf, TILES, type Edge, type Hex, type TileDefId } from "@game/shared";
 import { Atmosphere } from "../scene/Lights.tsx";
+import { Bloom, EFFECTS_ON } from "../scene/effects/Bloom.tsx";
+import { Dust } from "../scene/effects/Spores.tsx";
 import { Tile } from "../scene/Tile.tsx";
 import { tileCenter } from "../scene/style.ts";
 
@@ -32,6 +34,8 @@ export function TileDemo() {
     <>
       <Canvas shadows camera={{ position: [1, 21, 13], fov: 42 }}>
         <Atmosphere />
+        {EFFECTS_ON && <Bloom />}
+        <Dust />
         {LAYOUT.map(({ hex, def, open }, i) => {
           const key = hexKey(hex);
           return <Tile key={`${key}-${round}`} def={def} reveal={{ from: open[0] === undefined ? null : open[0], delay: 0.3 + i * 0.35 }} openings={maskOf(open)} seed={key} position={tileCenter(key)}

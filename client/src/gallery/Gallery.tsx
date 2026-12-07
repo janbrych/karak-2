@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Atmosphere } from "../scene/Lights.tsx";
+import { Bloom, EFFECTS_ON } from "../scene/effects/Bloom.tsx";
 import { HexPlatform } from "../scene/HexPlatform.tsx";
 import { LOOPING, Model, type Clip } from "../scene/Model.tsx";
 import { useGLTF } from "@react-three/drei";
@@ -16,6 +17,7 @@ export function Gallery() {
   const [current, setCurrent] = useState<string>(new URLSearchParams(location.search).get("model") ?? "");
   const [clip, setClip] = useState<Clip | undefined>();
   const [clips, setClips] = useState<Clip[]>([]);
+  const [dissolve, setDissolve] = useState(false);
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}models/index.json`)
@@ -31,9 +33,11 @@ export function Gallery() {
     <>
       <Canvas shadows camera={{ position: [2.6, 2.4, 4.2], fov: 40 }}>
         <Atmosphere />
+        {EFFECTS_ON && <Bloom />}
         <HexPlatform spin={false} />
         <Suspense fallback={null}>
-          {current && <Model key={current} id={current} position={[0, 0.62, 0]} animation={clip}
+          {current && <Model key={`${current}-${String(dissolve)}`} id={current} position={[0, 0.62, 0]} animation={clip}
+            dissolve={dissolve} onDissolved={() => setTimeout(() => setDissolve(false), 900)}
             onFinished={(c) => c !== "death" && c !== "open" && setClip("idle")} />}
           {current && <ClipList id={current} onClips={(list) => {
             setClips(list);
@@ -62,6 +66,7 @@ export function Gallery() {
                 {c}{LOOPING.has(c) ? " ↻" : ""}
               </button>
             ))}
+            <button className="secondary small" disabled={dissolve} onClick={() => setDissolve(true)}>rozpad</button>
           </div>
         )}
         <p className="hint">Táhni myší pro otočení, kolečkem přiblížíš.</p>

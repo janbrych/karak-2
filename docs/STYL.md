@@ -198,3 +198,22 @@ poloze a že sloupky u hrany příchodu vyjedou dřív než na protější stran
 „Odkrýt znovu“.
 
 ![odkrytí Brány – severní řady už stojí, jižní vyjíždějí](img/4.9-odkryti.jpg)
+
+## Efekty (krok 4.10)
+
+| Efekt | Jak | Kde |
+|---|---|---|
+| **Záře (bloom)** | `EffectComposer` + `UnrealBloomPass` z three.js, HDR buffer, práh 1,05 → září jen svítící materiály | houby, oči příšer, runy, oltář, plameny |
+| **Spory** | částice tvaru šestiúhelníku (nic kulatého), stoupají a vlní se, aditivní barva | nad zamořenými dlaždicemi |
+| **Prach** | řídké světlé částice ve vzduchu nad celou deskou | celá scéna |
+| **Mlha** | mlha scény (tmavě zelená, 14–34 m) + **přízemní mlha** ze tří průsvitných šestiúhelníků, které se pomalu otáčejí proti sobě | zamořené dlaždice, Srdce chrámu |
+| **Rozpad příšery** | shader vykousává model po malých kostičkách (blokový šum) shora dolů, okraj svítí fialově, k tomu výbuch spor; 1,3 s | `<Model dissolve />` – poražená příšera |
+
+Efekty jdou vypnout parametrem `?efekty=0` (pro slabá zařízení, ladí se v kroku 5.12). Dlouhý snímek
+(např. kompilace shaderu na začátku rozpadu) efekt nepřeskočí, krok času je omezený na 1/20 s.
+
+| Dlaždice s efekty | Rozpad obra |
+|---|---|
+| ![efekty](img/4.10-efekty.jpg) | ![rozpad](img/4.10-rozpad.jpg) |
+
+Vyzkoušet: `?dlazdice` (spory, mlha, záře) a `?galerie` → příšera → tlačítko **rozpad**.

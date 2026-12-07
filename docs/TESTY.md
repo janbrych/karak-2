@@ -15,7 +15,7 @@ npm run coverage    # testy + měření, kolik kódu testy projdou (HTML report 
 
 | | |
 |---|---|
-| Počet testů | **201**, všechny prochází (pravidla + server) |
+| Počet testů | **237**, všechny prochází (pravidla + server + modely + dlaždice) |
 | Pokrytí řádků | **99,3 %** |
 | Pokrytí funkcí | **100 %** |
 | Pokrytí větví (`if`/`else`) | **89 %** |
@@ -86,6 +86,13 @@ Dvě okna prohlížeče (Jan a Ema) + dva testovací boti (`npx tsx tools/bots.t
 | Lobby se 4 hráči | Rozehraná hra (pohled Emy) |
 |---|---|
 | ![lobby](img/3.8-lobby-4-hraci.jpg) | ![hra](img/3.8-hra-4-hraci.jpg) |
+
+## Testy grafiky (větev 4)
+
+| Soubor | Co hlídá |
+|---|---|
+| `tools/models.test.ts` | každý `.glb` je platné glTF 2.0, menší než 400 kB, má náhled; **každý hrdina, příšera i předmět z pravidel má model**; figurky mají animace idle / walk / attack / hit / death, truhla `open` |
+| `client/src/scene/tileLayout.test.ts` | dlaždice: 37 sloupků, na každé hraně 2 okrajové ve správném směru, otevřená hrana = průchod, zavřená = zeď, stejné pole = stejný vzhled; odkrytí končí přesně v cílové poloze a jde od hrany příchodu |
 
 ## Balanc
 

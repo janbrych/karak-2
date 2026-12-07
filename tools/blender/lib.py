@@ -1,0 +1,237 @@
+"""
+Knihovna pro stavbu low-poly modelů v Blenderu (krok 4.2).
+
+Všechno se skládá z hranatých tvarů (šestiboké hranoly, kužely, kvádry, klíny), barvy jsou
+z client/src/scene/palette.json. Model se exportuje do .glb (pro hru) a vyrenderuje se náhled.
+Spouští se přes build.py:  blender -b --factory-startup -P tools/blender/build.py -- [jména]
+"""
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import random
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+PALETTE = json.loads((ROOT / "client/src/scene/palette.json").read_text())
+MODELS_OUT = ROOT / "client/public/models"
+PREVIEW_OUT = ROOT / "docs/img/models"
+
+
+# ------------------------------------------------------------------ scéna
+def reset() -> None:
+    """Prázdná scéna (bez výchozí krychle, světla a kamery)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.objects, bpy.data.armatures, bpy.data.actions):
+        for block in list(coll):
+            coll.remove(block)
+    bpy.context.scene.render.fps = 30
+
+
+def hex_color(h: str) -> tuple[float, float, float, float]:
+    """'#rrggbb' → lineární RGBA (Blender pracuje v lineárním prostoru)."""
+    h = h.lstrip("#")
+    srgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+    return (lin[0], lin[1], lin[2], 1.0)
+
+
+_materials: dict[str, bpy.types.Material] = {}
+
+
+def material(color: str, emission: float = 0.0, roughness: float = 0.88, name: str | None = None) -> bpy.types.Material:
+    """Matný materiál jedné barvy; `emission` > 0 = svítí (houby, oči, magie)."""
+    key = f"{color}|{emission}|{roughness}"
+    if key in _materials and _materials[key].name in bpy.data.materials:
+        return _materials[key]
+    m = bpy.data.materials.new(name or f"c{color.lstrip('#')}{'_glow' if emission else ''}")
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = hex_color(color)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if emission > 0:
+        bsdf.inputs["Emission Color"].default_value = hex_color(color)
+        bsdf.inputs["Emission Strength"].default_value = emission
+    _materials[key] = m
+    return m
+
+
+# ------------------------------------------------------------------ tvary
+def _object(name: str, bm: bmesh.types.BMesh, mat: bpy.types.Material | None) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = False  # ploché stěny
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
+def prism(name: str, sides: int, r_bottom: float, r_top: float, height: float, mat=None,
+          loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), twist: float = 0.0) -> bpy.types.Object:
+    """Hranol / komolý kužel s `sides` stěnami, základna v z=0 (vrchol r_top=0 → jehlan)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides,
+                          radius1=r_bottom, radius2=max(r_top, 0.0001), depth=height)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, height / 2))
+    if twist:
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(twist, 3, "Z"))
+    if r_top <= 0.0001:
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+    obj = _object(name, bm, mat)
+    obj.location, obj.rotation_euler, obj.scale = loc, Euler(rot), scale
+    return obj
+
+
+def hexa(name: str, radius: float, height: float, mat=None, **kw) -> bpy.types.Object:
+    """Šestiboký hranol (základní stavební kámen celého stylu)."""
+    return prism(name, 6, radius, radius, height, mat, **kw)
+
+
+def box(name: str, size=(1, 1, 1), mat=None, loc=(0, 0, 0), rot=(0, 0, 0), bevel: float = 0.0) -> bpy.types.Object:
+    """Kvádr se základnou v z=0; `bevel` zkosí hrany (jedna úroveň – zůstane hranatý)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, verts=bm.verts, vec=size)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, size[2] / 2))
+    if bevel:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=1, affect="EDGES")
+    obj = _object(name, bm, mat)
+    obj.location, obj.rotation_euler = loc, Euler(rot)
+    return obj
+
+
+def gem(name: str, radius: float, mat=None, loc=(0, 0, 0), seed: int = 0, jitter: float = 0.18) -> bpy.types.Object:
+    """Hranatý „kamínek“ (ikosaedr bez dělení, trochu pokřivený) – náhrada koule."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=radius)
+    rnd = random.Random(seed)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-jitter, jitter)
+    obj = _object(name, bm, mat)
+    obj.location = loc
+    return obj
+
+
+def wedge(name: str, w: float, d: float, h: float, mat=None, loc=(0, 0, 0), rot=(0, 0, 0)) -> bpy.types.Object:
+    """Klín (trojboký hranol) – čepele, hlavy hadů, střechy."""
+    bm = bmesh.new()
+    pts = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (0, -d / 2, h), (-w / 2, d / 2, 0), (w / 2, d / 2, 0), (0, d / 2, h)]
+    v = [bm.verts.new(p) for p in pts]
+    for f in [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]:
+        bm.faces.new([v[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _object(name, bm, mat)
+    obj.location, obj.rotation_euler = loc, Euler(rot)
+    return obj
+
+
+def join(name: str, objs: list[bpy.types.Object]) -> bpy.types.Object:
+    """Spojí části do jednoho objektu (méně draw callů ve hře)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active
+    obj.name = name
+    obj.data.name = name
+    return obj
+
+
+def apply_transforms(obj: bpy.types.Object) -> None:
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+
+def figure_base(color: str, name: str = "base") -> bpy.types.Object:
+    """Šestiboký podstavec figurky (jako u deskové hry)."""
+    r = PALETTE["size"]["figureBase"]
+    return join(name, [
+        hexa(f"{name}_a", r, 0.06, material("#2a3022")),
+        hexa(f"{name}_b", r * 0.9, 0.05, material(color), loc=(0, 0, 0.06)),
+    ])
+
+
+# ------------------------------------------------------------------ export a náhled
+def export_glb(name: str, objects: list[bpy.types.Object] | None = None) -> pathlib.Path:
+    MODELS_OUT.mkdir(parents=True, exist_ok=True)
+    path = MODELS_OUT / f"{name}.glb"
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects or bpy.context.scene.objects:
+        o.select_set(True)
+        for c in o.children_recursive:
+            c.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
+        export_yup=True, export_animations=True, export_animation_mode="ACTIONS",
+        export_force_sampling=True, export_lights=False, export_cameras=False,
+    )
+    return path
+
+
+def _look_at(obj: bpy.types.Object, target: Vector) -> None:
+    obj.rotation_euler = (target - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def render_preview(name: str, height: float = 1.4, distance: float | None = None, frame: int | None = None) -> pathlib.Path:
+    """Náhled 3/4 shora se světlem podle palety (pro dokumentaci a schválení stylu)."""
+    PREVIEW_OUT.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    for engine in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+        try:
+            scene.render.engine = engine
+            break
+        except TypeError:
+            continue
+    scene.render.resolution_x = scene.render.resolution_y = 512
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "Standard"
+    if frame is not None:
+        scene.frame_set(frame)
+
+    world = bpy.data.worlds.new("world")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = hex_color(PALETTE["background"])
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    scene.world = world
+
+    L = PALETTE["light"]
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 3.2
+    sun.data.color = hex_color(L["sun"])[:3]
+    sun.data.angle = math.radians(8)
+    sun.location = (L["sunPosition"][0], -L["sunPosition"][2], L["sunPosition"][1])
+    _look_at(sun, Vector((0, 0, 0)))
+    fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
+    fill.data.energy = 0.9
+    fill.data.color = hex_color(L["sky"])[:3]
+    fill.location = (-6, 4, 5)
+    _look_at(fill, Vector((0, 0, 0)))
+    scene.collection.objects.link(sun)
+    scene.collection.objects.link(fill)
+
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.lens = 50
+    d = distance or height * 2.6 + 1.2
+    cam.location = (d * 0.62, -d * 0.78, height * 0.55 + d * 0.42)
+    _look_at(cam, Vector((0, 0, height * 0.45)))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+
+    path = PREVIEW_OUT / f"{name}.png"
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    for o in (sun, fill, cam):
+        bpy.data.objects.remove(o, do_unlink=True)
+    return path

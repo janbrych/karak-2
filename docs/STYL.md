@@ -53,3 +53,25 @@ přesně jako herní mřížka (`hexToWorld` ve `shared/src/hex.ts`).
 | Srdce chrámu | tmavě fialová, pulzující fialové světlo |
 
 Paletu jako obrázek vygeneruje `python3 tools/palette_svg.py`.
+
+## Blender pipeline (krok 4.2)
+
+Figurky, příšery a rekvizity se **nemodelují ručně** – každý model je krátký Python skript, který ho
+postaví z hranatých tvarů. Díky tomu jde celý styl kdykoli přegenerovat (např. změnit barvu v paletě).
+
+```bash
+npm run models                 # postaví všechny modely
+npm run models -- borek bedla  # jen vybrané
+```
+
+| Soubor | Co dělá |
+|---|---|
+| `tools/blender/lib.py` | stavební kostky: šestiboký hranol `hexa`, hranol / jehlan `prism`, kvádr `box`, klín `wedge`, hranatý kamínek `gem`, podstavec figurky, materiály z palety, export `.glb`, render náhledu |
+| `tools/blender/models/*.py` | jeden model = jeden soubor s funkcí `build()` |
+| `tools/blender/build.py` | projde modely → `client/public/models/<jméno>.glb` + náhled `docs/img/models/<jméno>.png` |
+| `tools/blender/run.mjs` | spustí Blender na pozadí (cesta jde změnit proměnnou `BLENDER`) |
+| `tools/models.test.ts` | test: každý `.glb` je platné glTF 2.0, má mesh, je malý a má náhled |
+
+Hotové `.glb` soubory jsou v repozitáři, takže hru jde spustit i bez Blenderu.
+
+![test](img/models/test_hex.png)

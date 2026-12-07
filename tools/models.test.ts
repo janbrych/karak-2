@@ -1,0 +1,42 @@
+/** Kontrola vyexportovaných modelů (krok 4.2+): platné .glb, rozumná velikost, náhled existuje. */
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const DIR = new URL("../client/public/models/", import.meta.url);
+const PREVIEWS = new URL("../docs/img/models/", import.meta.url);
+
+type Gltf = {
+  asset: { version: string };
+  nodes?: { name?: string }[];
+  meshes?: unknown[];
+  materials?: { name?: string }[];
+  animations?: { name?: string }[];
+  skins?: unknown[];
+};
+
+/** Přečte JSON část souboru .glb (hlavička 12 B + první chunk). */
+export function readGlb(path: URL): Gltf {
+  const buf = readFileSync(path);
+  expect(buf.toString("ascii", 0, 4)).toBe("glTF");
+  expect(buf.readUInt32LE(4)).toBe(2);
+  expect(buf.readUInt32LE(8)).toBe(buf.length);
+  const jsonLen = buf.readUInt32LE(12);
+  expect(buf.toString("ascii", 16, 20)).toBe("JSON");
+  return JSON.parse(buf.toString("utf8", 20, 20 + jsonLen)) as Gltf;
+}
+
+const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith(".glb")) : [];
+
+describe("modely z Blenderu", () => {
+  it("existuje aspoň jeden model", () => expect(files.length).toBeGreaterThan(0));
+
+  for (const f of files) {
+    it(`${f}: platné glTF 2.0 s meshem, malé, s náhledem`, () => {
+      const g = readGlb(new URL(f, DIR));
+      expect(g.asset.version).toBe("2.0");
+      expect(g.meshes?.length ?? 0).toBeGreaterThan(0);
+      expect(statSync(new URL(f, DIR)).size).toBeLessThan(400 * 1024); // low-poly → malé soubory
+      expect(existsSync(new URL(f.replace(".glb", ".png"), PREVIEWS))).toBe(true);
+    });
+  }
+});

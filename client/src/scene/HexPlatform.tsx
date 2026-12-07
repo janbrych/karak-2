@@ -10,7 +10,7 @@ const RADIUS = 3;          // poloměr dlaždice v malých hexech
 const HEX = 0.5;           // poloměr malého hexu
 const COLORS = ["#5d6b4a", "#66744f", "#53603f", "#707c57"];
 
-export function HexPlatform() {
+export function HexPlatform({ spin = true }: { spin?: boolean }) {
   const group = useRef<THREE.Group>(null);
 
   // Rozložení "špička ve směru Z" – sedí na CylinderGeometry(…, 6), jejíž vrchol míří do +Z.
@@ -32,7 +32,7 @@ export function HexPlatform() {
   const geometry = useMemo(() => new THREE.CylinderGeometry(HEX * 0.96, HEX * 0.96, 1, 6), []);
 
   useFrame((_, dt) => {
-    if (group.current) group.current.rotation.y += dt * 0.15;
+    if (spin && group.current) group.current.rotation.y += dt * 0.15;
   });
 
   return (
@@ -42,10 +42,12 @@ export function HexPlatform() {
           <meshStandardMaterial color={c.color} flatShading roughness={0.9} />
         </mesh>
       ))}
-      <mesh position={[0, 1.1, 0]} castShadow>
-        <coneGeometry args={[0.35, 0.9, 6]} />
-        <meshStandardMaterial color="#e07a3a" flatShading emissive="#e07a3a" emissiveIntensity={0.25} />
-      </mesh>
+      {spin && (
+        <mesh position={[0, 1.1, 0]} castShadow>
+          <coneGeometry args={[0.35, 0.9, 6]} />
+          <meshStandardMaterial color="#e07a3a" flatShading emissive="#e07a3a" emissiveIntensity={0.25} />
+        </mesh>
+      )}
     </group>
   );
 }

@@ -72,3 +72,4 @@ button.hero:disabled { opacity: 0.4; }
 .log li:first-child { color: #e8eadf; }
 .banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 14px;
   border-radius: 6px; background: #5a3b16; color: #ffe1a8; font-size: 14px; border: 1px solid #a8742e; }
+.panel.gallery { position: absolute; top: 16px; left: 16px; width: min(320px, calc(100% - 32px)); }

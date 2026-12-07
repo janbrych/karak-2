@@ -40,5 +40,10 @@ for name in names:
         print(f"✗ {name}: {e}")
         failed.append(name)
 
+# seznam modelů pro klienta (galerie, načítání)
+import json  # noqa: E402
+index = sorted(p.stem for p in lib.MODELS_OUT.glob("*.glb"))
+(lib.MODELS_OUT / "index.json").write_text(json.dumps(index, indent=1) + "\n")
+
 print(f"\nHotovo: {len(ok)} modelů" + (f", CHYBY: {', '.join(failed)}" if failed else ""))
 sys.exit(1 if failed else 0)

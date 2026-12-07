@@ -214,17 +214,17 @@ def render_preview(name: str, height: float = 1.4, distance: float | None = None
     sun.location = (L["sunPosition"][0], -L["sunPosition"][2], L["sunPosition"][1])
     _look_at(sun, Vector((0, 0, 0)))
     fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
-    fill.data.energy = 0.9
+    fill.data.energy = 1.6
     fill.data.color = hex_color(L["sky"])[:3]
-    fill.location = (-6, 4, 5)
+    fill.location = (-5, -6, 4)
     _look_at(fill, Vector((0, 0, 0)))
     scene.collection.objects.link(sun)
     scene.collection.objects.link(fill)
 
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.lens = 50
-    d = distance or height * 2.6 + 1.2
-    cam.location = (d * 0.62, -d * 0.78, height * 0.55 + d * 0.42)
+    d = distance or height * 1.9 + 0.9
+    cam.location = (-d * 0.38, -d * 0.9, height * 0.55 + d * 0.42)
     _look_at(cam, Vector((0, 0, height * 0.45)))
     scene.collection.objects.link(cam)
     scene.camera = cam
@@ -235,3 +235,72 @@ def render_preview(name: str, height: float = 1.4, distance: float | None = None
     for o in (sun, fill, cam):
         bpy.data.objects.remove(o, do_unlink=True)
     return path
+
+
+# ------------------------------------------------------------------ figurky z částí
+def empty(name: str, loc=(0, 0, 0)) -> bpy.types.Object:
+    obj = bpy.data.objects.new(name, None)
+    obj.empty_display_size = 0.2
+    obj.location = loc
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def part(name: str, pieces: list[bpy.types.Object], pivot=(0, 0, 0), parent: bpy.types.Object | None = None) -> bpy.types.Object:
+    """
+    Spojí kousky do jedné části postavy s počátkem v kloubu `pivot` (rameno, kyčel, krk).
+    Kolem počátku se pak část otáčí v animaci (krok 4.7).
+    """
+    obj = join(name, pieces) if len(pieces) > 1 else pieces[0]
+    obj.name = name
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    p = Vector(pivot)
+    obj.data.transform(Matrix.Translation(-p))
+    obj.location = p
+    bpy.context.view_layer.update()
+    if parent:
+        set_parent(obj, parent)
+    return obj
+
+
+def assembly(name: str, pieces: list[bpy.types.Object], loc=(0, 0, 0), rot=(0, 0, 0)) -> bpy.types.Object:
+    """
+    Předmět poskládaný kolem počátku (meč, hůl, kopí…), pak umístěný a natočený jako celek.
+    Typicky: rukojeť v počátku, čepel ve směru +Z.
+    """
+    obj = join(name, pieces) if len(pieces) > 1 else pieces[0]
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.location, obj.rotation_euler = loc, Euler(rot)
+    bpy.context.view_layer.update()
+    return obj
+
+
+def set_parent(child: bpy.types.Object, parent: bpy.types.Object) -> None:
+    """Rodič bez posunu dítěte ve světě."""
+    bpy.context.view_layer.update()  # matrix_world se po změně location sama nepřepočítá
+    world = child.matrix_world.copy()
+    child.parent = parent
+    child.matrix_world = world
+
+
+def platform(rings: int = 1, seed: int = 1) -> list[bpy.types.Object]:
+    """Kousek dlaždice pod figurku do náhledu (nevyváží se – jen pro render)."""
+    rnd = random.Random(seed)
+    hexr = PALETTE["size"]["hex"]
+    w = math.sqrt(3) * hexr
+    out = []
+    floors = PALETTE["stone"]["floor"]
+    for q in range(-rings, rings + 1):
+        for r in range(max(-rings, -q - rings), min(rings, -q + rings) + 1):
+            # stejné rozložení jako v klientu: špička malého hexu ve směru „dopředu“
+            x, y = w * (q + r / 2), 1.5 * hexr * r
+            h = 0.3 + rnd.random() * 0.08
+            out.append(hexa(f"plat_{q}_{r}", hexr - PALETTE["size"]["hexGap"], h, material(rnd.choice(floors)),
+                            loc=(x, y, -h), rot=(0, 0, math.pi / 6)))
+    return out

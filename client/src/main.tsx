@@ -1,10 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { Gallery } from "./gallery/Gallery.tsx";
 import "./style.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {new URLSearchParams(location.search).has("galerie") ? <Gallery /> : <App />}
   </StrictMode>,
 );

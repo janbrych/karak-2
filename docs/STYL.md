@@ -75,3 +75,13 @@ npm run models -- borek bedla  # jen vybrané
 Hotové `.glb` soubory jsou v repozitáři, takže hru jde spustit i bez Blenderu.
 
 ![test](img/models/test_hex.png)
+
+## Testovací figurka (krok 4.3)
+
+Borek, mechový rytíř – první figurka pro schválení stylu. Postava je z oddělených částí s klouby
+(nohy, trup, hlava, ruce), aby šla v kroku 4.7 rozpohybovat. Ve hře se dá prohlédnout v galerii:
+`http://localhost:5173/?galerie`.
+
+| Render z Blenderu | Ve hře (galerie) |
+|---|---|
+| ![Borek](img/models/borek.png) | ![Borek ve hře](img/4.3-borek-galerie.jpg) |

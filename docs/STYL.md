@@ -85,3 +85,20 @@ Borek, mechový rytíř – první figurka pro schválení stylu. Postava je z o
 | Render z Blenderu | Ve hře (galerie) |
 |---|---|
 | ![Borek](img/models/borek.png) | ![Borek ve hře](img/4.3-borek-galerie.jpg) |
+
+## Hrdinové (krok 4.4)
+
+Všech šest hrdinů má **stejnou kostru** (`humanoid()` v `tools/blender/lib.py`): podstavec, nohy, tělo, hlava
+a ruce jako samostatné části s klouby. Díky tomu všem půjdou stejné animace (krok 4.7). Každý hrdina pak
+přidá vlastní oblečení a výbavu podle popisu v [PRAVIDLA.md](PRAVIDLA.md). Svítí jen to, co má svítit
+(houba na holi, skla masky, runy, plameny).
+
+| Borek | Mirra | Vesna |
+|---|---|---|
+| ![Borek](img/models/borek.png) | ![Mirra](img/models/mirra.png) | ![Vesna](img/models/vesna.png) |
+| mechový rytíř, šestiboký štít, meč | bylinkářka, kápě z listů, košík, hůl s houbou | lovkyně, maska s tyrkysovými skly, foukačka |
+
+| Kamenec | Žár | Šedka |
+|---|---|---|
+| ![Kamenec](img/models/kamenec.png) | ![Žár](img/models/zar.png) | ![Šedka](img/models/sedka.png) |
+| strážce, kamenná maska, kopí s runami | mnich, holá hlava, ruce v plamenech | lupička, kapuce, šála, dvě dýky, paklíče |

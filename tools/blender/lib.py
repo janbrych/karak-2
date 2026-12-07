@@ -25,6 +25,7 @@ PREVIEW_OUT = ROOT / "docs/img/models"
 # ------------------------------------------------------------------ scéna
 def reset() -> None:
     """Prázdná scéna (bez výchozí krychle, světla a kamery)."""
+    _materials.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.objects, bpy.data.armatures, bpy.data.actions):
         for block in list(coll):
@@ -46,7 +47,7 @@ _materials: dict[str, bpy.types.Material] = {}
 def material(color: str, emission: float = 0.0, roughness: float = 0.88, name: str | None = None) -> bpy.types.Material:
     """Matný materiál jedné barvy; `emission` > 0 = svítí (houby, oči, magie)."""
     key = f"{color}|{emission}|{roughness}"
-    if key in _materials and _materials[key].name in bpy.data.materials:
+    if key in _materials:
         return _materials[key]
     m = bpy.data.materials.new(name or f"c{color.lstrip('#')}{'_glow' if emission else ''}")
     m.use_nodes = True
@@ -304,3 +305,51 @@ def platform(rings: int = 1, seed: int = 1) -> list[bpy.types.Object]:
             out.append(hexa(f"plat_{q}_{r}", hexr - PALETTE["size"]["hexGap"], h, material(rnd.choice(floors)),
                             loc=(x, y, -h), rot=(0, 0, math.pi / 6)))
     return out
+
+
+# ------------------------------------------------------------------ společná kostra hrdinů
+HIP_Z, SHOULDER_Z, NECK_Z = 0.46, 0.78, 0.86
+
+
+def humanoid(name: str, colors: dict, *, width: float = 1.0, robe: str | None = None,
+             torso: list | None = None, head: list | None = None, hand_l: list | None = None,
+             hand_r: list | None = None, back: list | None = None, sleeve: str | None = None) -> dict:
+    """
+    Postava hrdiny z částí s klouby: base, leg_l/r, body, head, arm_l/r (jména používají animace).
+    `robe` = barva roucha/pláště přes nohy, `torso`/`head`/`hand_*`/`back` = vlastní kousky.
+    """
+    main, second, skin = material(colors["main"]), material(colors["second"]), material(colors["skin"])
+    dark = material("#2a2c26")
+    root = empty(name)
+    base = figure_base(colors["second"])
+    set_parent(base, root)
+    sx = 0.12 * width
+    legs = []
+    for side, x in (("l", sx), ("r", -sx)):
+        legs.append(part(f"leg_{side}", [
+            prism(f"thigh_{side}", 6, 0.075, 0.09, 0.22, second, loc=(x, 0, 0.2)),
+            prism(f"boot_{side}", 6, 0.095, 0.08, 0.1, dark, loc=(x, -0.02, 0.11)),
+        ], pivot=(x, 0, HIP_Z), parent=root))
+
+    pieces = list(torso or [prism("torso", 6, 0.18 * width, 0.24 * width, 0.36, main, loc=(0, 0, 0.46))])
+    if robe:
+        # roucho / plášť: rozšířený šestiboký kužel přes nohy
+        pieces.append(prism("robe", 6, 0.27 * width, 0.2 * width, 0.42, material(robe), loc=(0, 0, 0.13)))
+    body = part("body", pieces, pivot=(0, 0, HIP_Z), parent=root)
+
+    head_obj = part("head", [prism("neck", 6, 0.06, 0.06, 0.06, skin, loc=(0, 0, NECK_Z - 0.02)),
+                             *(head or [prism("skull", 6, 0.13, 0.12, 0.2, skin, loc=(0, 0, NECK_Z + 0.02))])],
+                    pivot=(0, 0, NECK_Z + 0.02), parent=body)
+
+    ax = 0.26 * width
+    sleeve_mat = material(sleeve) if sleeve else main
+    arms = []
+    for side, x, extra in (("l", ax, hand_l), ("r", -ax, hand_r)):
+        arms.append(part(f"arm_{side}", [
+            prism(f"upper_{side}", 6, 0.06, 0.075, 0.28, sleeve_mat, loc=(x, 0, SHOULDER_Z - 0.28)),
+            prism(f"hand_{side}", 6, 0.055, 0.055, 0.07, skin, loc=(x, 0, SHOULDER_Z - 0.34)),
+            *(extra or []),
+        ], pivot=(x, 0, SHOULDER_Z), parent=body))
+    if back:
+        part("back", back, pivot=(0, 0.15, 0.7), parent=body)
+    return {"root": root, "base": base, "legs": legs, "body": body, "head": head_obj, "arms": arms}

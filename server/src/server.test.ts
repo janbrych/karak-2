@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootOn } from "./test/boot.ts";
 import {
   GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, fromWire, isRoomCode, publicView, type Action, type GameEvent, type GameState, type WireGame,
 } from "@game/shared";
@@ -11,7 +12,7 @@ process.env.AUTOPILOT_MS = "250";
 
 let colyseus: ColyseusTestServer;
 
-beforeAll(async () => { colyseus = await boot(createGameServer(), 2599); });
+beforeAll(async () => { colyseus = await bootOn(createGameServer(), 2599); });
 afterAll(async () => { await colyseus.shutdown(); });
 beforeEach(async () => { await colyseus.cleanup(); });
 

@@ -77,7 +77,7 @@ function freshCode(): string {
 export class GameRoom extends Room<{ state: GameStateType }> {
   maxClients = MAX_PLAYERS;
   /** Ochrana proti zahlcení: víc zpráv za sekundu = odpojení. */
-  maxMessagesPerSecond = 30;
+  maxMessagesPerSecond = Number(process.env.MAX_MSG_PER_S ?? 30);
   /** Úplný stav hry podle pravidel (shared). Rozhoduje jen server. */
   game: Game | null = null;
   private autopilotTimer: Delayed | null = null;

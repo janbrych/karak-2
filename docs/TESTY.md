@@ -15,7 +15,7 @@ npm run coverage    # testy + měření, kolik kódu testy projdou (HTML report 
 
 | | |
 |---|---|
-| Počet testů | **156**, všechny prochází |
+| Počet testů | **201**, všechny prochází (pravidla + server) |
 | Pokrytí řádků | **99,3 %** |
 | Pokrytí funkcí | **100 %** |
 | Pokrytí větví (`if`/`else`) | **89 %** |
@@ -63,6 +63,29 @@ Tenhle test hned našel chybu: hra nabízela sebrat klíč i hráči, který už
 
 **3. Determinismus.** Hra se stejným seedem a stejnými tahy musí skončit úplně stejně. Díky tomu jde každou
 chybu zopakovat a server může kostky házet sám (hráč je nemůže ovlivnit).
+
+## Testy serveru a multiplayeru (větev 3)
+
+Testy ve složce `server/src/` spouští **skutečný server** a připojují se k němu stejnou knihovnou
+jako hra v prohlížeči (`@colyseus/testing`).
+
+| Soubor | Co hlídá |
+|---|---|
+| `server.test.ts` | `/health`, verze klienta, lobby (kód, hostitel, přezdívky, plná místnost), výběr hrdinů, start, akce přes zprávy, odpojení a návrat, autopilot |
+| `sync.test.ts` | stav ve Schema = veřejný pohled po každé akci celé hry, přenos kodér → dekodér, žádná tajná data |
+| `multiplayer.test.ts` | **celé hry se 3, 4 a 5 hráči přes síť** (každý hráč = vlastní klient): žádná chyba, hra skončí, všichni klienti mají na konci stejný stav jako server |
+
+### Ruční test ve více oknech (krok 3.8)
+
+Dvě okna prohlížeče (Jan a Ema) + dva testovací boti (`npx tsx tools/bots.ts KOD 2`), celkem 4 hráči:
+
+- lobby: všichni vidí všechny, obsazení hrdinové jsou zašedlí, hostitel spustí hru,
+- hra: tah Jana se okamžitě ukáže Emě i botům, po „Ukončit tah“ je na řadě další hráč,
+- obnovení stránky uprostřed hry vrátí hráče na jeho místo.
+
+| Lobby se 4 hráči | Rozehraná hra (pohled Emy) |
+|---|---|
+| ![lobby](img/3.8-lobby-4-hraci.jpg) | ![hra](img/3.8-hra-4-hraci.jpg) |
 
 ## Balanc
 

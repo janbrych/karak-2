@@ -58,11 +58,11 @@ async function fullGame(players: number, seed: number) {
     waiter = null;
     actions++;
   }
-  await tick(200);
   const expected = publicView(server.game);
-  for (const r of rooms) {
-    expect(fromWire((r.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON())).toEqual(expected);
-  }
+  const view = (r: (typeof rooms)[number]) => fromWire((r.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON());
+  // poslední změny stavu můžou pod zátěží (běžící dev server, boti) dorazit později – čekat max. 5 s
+  for (let waited = 0; waited < 5000 && rooms.some((r) => JSON.stringify(view(r)) !== JSON.stringify(expected)); waited += 100) await tick(100);
+  for (const r of rooms) expect(view(r)).toEqual(expected);
   for (const r of rooms) await r.leave();
   return { actions, errors, phase: server.game.phase, rounds: server.game.round };
 }

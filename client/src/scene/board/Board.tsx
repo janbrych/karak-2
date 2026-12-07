@@ -30,12 +30,19 @@ export function Board({ game, me, events }: BoardProps) {
 
   // dlaždice, které byly na desce při prvním vykreslení, se neodkrývají znovu
   const known = useRef<Set<string> | null>(null);
-  const reveals = useRef(new Map<string, ReturnType<typeof entryEdge>>());
+  // odkrytí: objekt se vytvoří jednou na dlaždici (stejná identita → animace neběží znovu);
+  // obsah dlaždice (příšera, truhla, předměty) se ukáže až po dojetí sloupků
+  const reveals = useRef(new Map<string, { from: ReturnType<typeof entryEdge>; onDone: () => void }>());
+  const rising = useRef(new Set<string>());
   if (known.current === null) known.current = new Set(Object.keys(game.board));
   for (const key of Object.keys(game.board)) {
     if (!known.current.has(key)) {
       known.current.add(key);
-      reveals.current.set(key, entryEdge(key as HexKey, game.turn?.cameFrom ?? null));
+      rising.current.add(key);
+      reveals.current.set(key, {
+        from: entryEdge(key as HexKey, game.turn?.cameFrom ?? null),
+        onDone: () => { rising.current.delete(key); rerender(); },
+      });
     }
   }
 
@@ -79,7 +86,14 @@ export function Board({ game, me, events }: BoardProps) {
   return (
     <group>
       {Object.entries(game.board).map(([key, t]) => {
-        const reveal = reveals.current.has(key) ? { from: reveals.current.get(key)! } : undefined;
+        const reveal = reveals.current.get(key);
+        if (rising.current.has(key)) {
+          return (
+            <group key={key} position={tileCenter(key as HexKey)}>
+              <Tile def={t.def} openings={t.openings} seed={key} infected={t.infected} reveal={reveal} />
+            </group>
+          );
+        }
         return (
           <group key={key} position={tileCenter(key as HexKey)}>
             <Tile def={t.def} openings={t.openings} seed={key} infected={t.infected} reveal={reveal} />

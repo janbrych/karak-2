@@ -177,7 +177,7 @@ export function App() {
         )}
         {view && view.phase !== "lobby" && game && (
           <>
-            <Hud view={view} game={game} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} />
+            <Hud view={view} game={game} legal={legal} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} />
             <HeroCard game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
             <CombatPanel game={game} me={view.me} legal={legal} events={events}
               onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />

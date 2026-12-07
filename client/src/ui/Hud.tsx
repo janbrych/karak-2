@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CURSES, HEROES, RULES, type Action, type GameEvent, type PlayerState, type PublicGame } from "@game/shared";
 import { eventText } from "./text.ts";
+import { tipFor } from "./tips.ts";
 import type { LobbyView } from "../net.ts";
 
 export const portrait = (id: string) => `${import.meta.env.BASE_URL}portraits/${id}.jpg`;
@@ -19,7 +20,7 @@ const EVENT_MARK: Record<GameEvent["type"], [string, string]> = {
 };
 
 export function Hud(props: {
-  view: LobbyView; game: PublicGame; notice: string | null;
+  view: LobbyView; game: PublicGame; notice: string | null; legal: Action[];
   onLeave: () => void; follow: boolean; onFollow: () => void;
 }) {
   const { view, game } = props;
@@ -47,6 +48,7 @@ export function Hud(props: {
         </p>
       )}
       {props.notice && <p className="err">{props.notice}</p>}
+      {(() => { const tip = tipFor(game, view.me, props.legal); return tip && <p className="tip">💡 {tip}</p>; })()}
 
       <button className="log-toggle" onClick={() => setLogOpen((o) => !o)} aria-expanded={logOpen}>
         Události {logOpen ? "▾" : "▸"}

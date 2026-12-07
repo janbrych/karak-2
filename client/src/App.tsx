@@ -4,6 +4,7 @@ import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
+import { Board } from "./scene/board/Board.tsx";
 import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
@@ -106,8 +107,9 @@ export function App() {
   return (
     <>
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
-        {/* deska ze stavu hry přijde v 5.3; zatím úvodní scéna i během hry */}
-        <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />
+        {game && view
+          ? <Board game={game} me={view.me} />
+          : <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />}
         <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, view?.phase === "playing" ? 0.6 : 2.6, 0]}
           autoRotate={!view || view.phase === "lobby"} autoRotateSpeed={0.35} />
       </GameCanvas>

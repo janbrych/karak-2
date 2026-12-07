@@ -146,7 +146,8 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     if (!this.game) return;
     if (this.game.phase === "ended") this.state.phase = "ended";
     this.sync();
-    if (events.length) this.broadcast("events", events);
+    // až po změnách stavu: klient má nový stav dřív, než začne animovat události
+    if (events.length) this.broadcast("events", events, { afterNextPatch: true });
     this.pushLegal();
     this.scheduleAutopilot();
   }
@@ -193,7 +194,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   /** Každému hráči pošle, co teď smí (jen jemu – UI podle toho ukáže tlačítka). */
   pushLegal() {
     if (!this.game) return;
-    for (const c of this.clients) c.send("legal", legalActions(this.game, c.sessionId));
+    for (const c of this.clients) c.send("legal", legalActions(this.game, c.sessionId), { afterNextPatch: true });
   }
 
   private reject(client: Client, message: string) {

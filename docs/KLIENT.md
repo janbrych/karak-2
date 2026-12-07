@@ -37,3 +37,22 @@ na Bráně stálé místo, takže při výběru nikdo neposkakuje. Kamera se pom
 Během hry je scéna zatím stejná, deska ze skutečného stavu hry přijde v kroku 5.3.
 
 ![menu s úvodní scénou](img/5.1-menu.jpg)
+
+## Deska ze stavu hry (krok 5.3)
+
+`scene/board/Board.tsx` kreslí jen to, co poslal server (`PublicGame`):
+
+| Ze stavu | Ve scéně |
+|---|---|
+| `board[pole]` | procedurální dlaždice (typ, průchody, zamoření) – nově položená se odkryje od pole, odkud hrdina přišel (`turn.cameFrom`) |
+| `tile.monster` | model příšery uprostřed dlaždice |
+| `queen.pos` | Houbová královna na trůnu |
+| `tile.chest` | truhla |
+| `tile.items` | předměty na podstavcích u okraje, pomalu se točí |
+| `players[].pos` | hrdinové v kruhu kolem středu (sám hrdina stojí uprostřed) |
+
+Rozmístění počítá `board/layout.ts` (čisté funkce, testy v `layout.test.ts`). Server posílá zprávy
+`events` a `legal` s volbou `afterNextPatch` – klient tak vždy nejdřív dostane nový stav a teprve potom
+události k animaci a nové povolené akce. Panel hry se přesunul do levého sloupce, aby deska byla vidět.
+
+![deska](img/5.3-deska.jpg)

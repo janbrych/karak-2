@@ -10,6 +10,7 @@ Potřebuješ Node.js 22+.
 npm install
 npm run dev        # server (ws://localhost:2567) + klient (http://localhost:5173)
 npm test           # testy pravidel
+npm run coverage   # testy + pokrytí kódu
 npm run typecheck  # kontrola typů ve všech balíčcích
 ```
 
@@ -27,7 +28,7 @@ Pro test multiplayeru otevři http://localhost:5173 ve více oknech.
 | `docs/` | Pravidla, svět, balanc |
 
 ## Dokumentace
-- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Roadmapa](ROADMAP.md)
+- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Testy](docs/TESTY.md) · [Roadmapa](ROADMAP.md)
 
 ## Stack
 - Klient: Vite + TypeScript + React Three Fiber (Three.js)

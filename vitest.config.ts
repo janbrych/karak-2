@@ -1,5 +1,14 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  test: { include: ["shared/src/**/*.test.ts", "server/src/**/*.test.ts"], passWithNoTests: true },
+  test: {
+    include: ["shared/src/**/*.test.ts", "server/src/**/*.test.ts"],
+    passWithNoTests: true,
+    coverage: {
+      provider: "v8",
+      include: ["shared/src/**/*.ts"],
+      exclude: ["**/*.test.ts", "shared/src/test/**"],
+      reporter: ["text-summary", "text", "html"],
+    },
+  },
 });

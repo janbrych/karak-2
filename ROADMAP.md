@@ -94,7 +94,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 2.8 Speciální schopnosti hrdinů
 - [x] 2.9 Kletby, léčení, smrt a oživení
 - [x] 2.10 Střídání tahů a konec hry
-- [ ] 2.11 Unit testy pravidel (Vitest)
+- [x] 2.11 Unit testy pravidel (Vitest)
 
 ### 3 Online server
 - [ ] 3.1 Rozjet Colyseus server lokálně

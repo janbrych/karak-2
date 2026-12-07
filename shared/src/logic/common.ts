@@ -63,14 +63,6 @@ export function checkActor(state: GameState, player: PlayerId): string | null {
   return null;
 }
 
-export function heroOf(p: PlayerState): HeroId | null {
-  return p.hero;
-}
-
-export function tileAt(state: GameState, key: HexKey) {
-  return state.board[key];
-}
-
 /** Čekání na souboj po vstupu na dlaždici s příšerou. */
 export function combatPending(target: HexKey, ranged = false): CombatPending {
   return { kind: "combat", target, ranged, stage: "before", dice: null, jiskra: false };

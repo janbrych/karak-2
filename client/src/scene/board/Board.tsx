@@ -65,7 +65,7 @@ export function Board({ game, me, events }: BoardProps) {
   const cues = useMemo(() => {
     const heroes = new Map<string, Cue>(), monsters = new Map<string, Cue>();
     const routes = new Map<string, { n: number; via: THREE.Vector3[] }>();
-    if (!events) return { heroes, monsters, routes };
+    if (!events) return { heroes, monsters, routes, combat: false };
     for (const [player, keys] of moveVia(events.list)) {
       routes.set(player, { n: events.n, via: keys.map((k) => tileCenter(k).setY(FLOOR_Y)) });
     }
@@ -74,7 +74,8 @@ export function Board({ game, me, events }: BoardProps) {
       heroes.set(e.player, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.4 });
       monsters.set(e.target, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.6 });
     }
-    return { heroes, monsters, routes };
+    const combat = events.list.some((e) => e.type === "combat");
+    return { heroes, monsters, routes, combat };
   }, [events]);
 
   const byTile = useMemo(() => playersByTile(game), [game]);
@@ -137,7 +138,8 @@ export function Board({ game, me, events }: BoardProps) {
         return (
           <Suspense key={id} fallback={null}>
             <HeroFigure hero={p.hero} target={target} facing={face} hp={p.hp} falls={p.stats.falls}
-              cue={cues.heroes.get(id)} route={cues.routes.get(id)} scale={id === me ? 1.06 : 1} />
+              cue={cues.heroes.get(id)} route={cues.routes.get(id)} scale={id === me ? 1.06 : 1}
+              fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY : 0} />
           </Suspense>
         );
       })}

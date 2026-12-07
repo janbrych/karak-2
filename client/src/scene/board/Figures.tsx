@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { HeroId, MonsterId } from "@game/shared";
 import { Model, type Clip } from "../Model.tsx";
 import { SporeBurst } from "../effects/Spores.tsx";
+import { Html } from "@react-three/drei";
 
 /** Krátká jednorázová animace zvenku (útok v souboji…); `n` roste s každým novým povelem. */
 export type Cue = { n: number; clip: Clip; delay?: number };
@@ -26,9 +27,14 @@ type HeroProps = {
   scale?: number;
   /** Mezizastávky pohybu o víc polí (středy dlaždic po cestě, bez cíle) – jde po chodbách, ne přes zdi. */
   route?: { n: number; via: THREE.Vector3[] };
+  /** Sláva a jed – změny vyletí jako čísla nad hlavou (vylepšení 5). */
+  fame?: number;
+  poison?: number;
+  /** Zpoždění čísel (po souboji až po dopadu kostek). */
+  floatDelay?: number;
 };
 
-export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, route }: HeroProps) {
+export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, route, fame = 0, poison = 0, floatDelay = 0 }: HeroProps) {
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState<Clip>("idle");
   const [burst, setBurst] = useState(0);
@@ -129,7 +135,38 @@ export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, ro
         setClip(moving.current ? "walk" : "idle");
       }} />
       {burst > 0 && <SporeBurst key={burst} color="#bfe8ff" />}
+      <Floaters hp={hp} fame={fame} poison={poison} delay={floatDelay} />
     </group>
+  );
+}
+
+type Float = { id: number; text: string; cls: string };
+let floatId = 0;
+
+/** −1 ❤ / +3 ❤ / ☠ / ★+2 nad hlavou, když se změní životy, jed nebo sláva. */
+function Floaters({ hp, fame, poison, delay }: { hp: number; fame: number; poison: number; delay: number }) {
+  const [items, setItems] = useState<Float[]>([]);
+  const prev = useRef({ hp, fame, poison });
+  useEffect(() => {
+    const p = prev.current;
+    const add: Float[] = [];
+    if (hp !== p.hp) add.push({ id: ++floatId, text: `${hp > p.hp ? "+" : "−"}${Math.abs(hp - p.hp)} ❤`, cls: hp > p.hp ? "heal" : "dmg" });
+    if (poison > p.poison) add.push({ id: ++floatId, text: `☠ ${poison}`, cls: "poison" });
+    if (fame > p.fame) add.push({ id: ++floatId, text: `★ +${fame - p.fame}`, cls: "fame" });
+    prev.current = { hp, fame, poison };
+    if (!add.length) return;
+    const show = setTimeout(() => setItems((l) => [...l, ...add]), delay * 1000);
+    const hide = setTimeout(() => setItems((l) => l.filter((f) => !add.includes(f))), delay * 1000 + 1700);
+    return () => { clearTimeout(show); clearTimeout(hide); };
+  }, [hp, fame, poison]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      {items.map((f, i) => (
+        <Html key={f.id} position={[0, 1.55 + i * 0.32, 0]} center zIndexRange={[15, 5]} style={{ pointerEvents: "none" }}>
+          <div className={`floater ${f.cls}`}>{f.text}</div>
+        </Html>
+      ))}
+    </>
   );
 }
 

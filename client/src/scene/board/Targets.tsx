@@ -1,6 +1,7 @@
 /**
  * Klikání na desce (krok 5.5): zvýrazní pole, kam smí hráč jít / prozkoumat / střílet / kouzlit.
  * Najetí myší ukáže popisek, kliknutí provede akci; míří-li na pole víc akcí, nabídne výběr.
+ * Na dotykové obrazovce (krok 5.12) není „najetí“ – první ťuknutí otevře nabídku s popisem, druhé potvrdí.
  */
 import { useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -66,15 +67,17 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
         onPointerOut={() => { setHover(false); document.body.style.cursor = ""; }}
         onClick={(e) => {
           e.stopPropagation();
-          if (e.delta > 6) return; // to bylo otáčení kamery, ne klik
+          if (e.delta > ((e.nativeEvent as PointerEvent).pointerType === "touch" ? 14 : 6)) return; // to bylo otáčení kamery, ne klik (prst se víc chvěje)
           document.body.style.cursor = "";
-          if (list.length === 1) onPick(list[0].action);
+          const touch = (e.nativeEvent as PointerEvent).pointerType === "touch";
+          if (list.length === 1 && !touch) onPick(list[0].action);
           else onMenu();
         }} />
       {(hover || open) && (
         <Html position={[0, 1.6, 0]} center zIndexRange={[20, 10]}>
           {open ? (
             <div className="target-menu">
+              <button className="secondary small close" onClick={() => onMenu()} aria-label="Zavřít">✕</button>
               {list.map((t, i) => (
                 <button key={i} className="small" style={{ borderColor: TARGET_COLOR[t.kind] }} onClick={() => onPick(t.action)}>
                   {actionLabel(t.action, game)}

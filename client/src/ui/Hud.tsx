@@ -26,7 +26,7 @@ export function Hud(props: {
   const turn = game.turn;
   const onTurn = turn ? game.players[turn.player] : null;
   const mine = turn?.player === view.me;
-  const [logOpen, setLogOpen] = useState(true);
+  const [logOpen, setLogOpen] = useState(() => window.innerWidth > 760); // na mobilu je log sbalený
 
   return (
     <div className="panel game-hud">

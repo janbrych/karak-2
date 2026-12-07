@@ -36,7 +36,10 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
     if (placed.current || !focus || !controls.current) return;
     placed.current = true;
     controls.current.target.copy(focus);
-    camera.position.copy(focus).add(CAMERA_OFFSET);
+    // telefon na výšku vidí do stran málo → kamera dál (krok 5.12)
+    const aspect = camera.aspect || 1;
+    const away = aspect < 1 ? Math.min(1.8, 1 / Math.sqrt(aspect)) : 1;
+    camera.position.copy(focus).addScaledVector(CAMERA_OFFSET, away);
     controls.current.update();
   }, [focus, camera]);
 

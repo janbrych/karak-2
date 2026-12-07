@@ -130,7 +130,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 5.9 Souboj: 3D hod kostkami, přiblížení kamery, výsledek
 - [x] 5.10 Obrazovka konce hry
 - [x] 5.11 Zvuky a hudba
-- [ ] 5.12 Mobil: dotykové ovládání, výkon
+- [x] 5.12 Mobil: dotykové ovládání, výkon
 
 ### 6 Testování
 - [ ] 6.1 Všechny unit testy zelené

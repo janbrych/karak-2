@@ -205,3 +205,29 @@ Všechny zvuky se **generují v prohlížeči** (Web Audio API, `client/src/audi
   následky souboje zazní až po dopadu kostek (1,9 s), každý zvuk max. jednou za dávku, „můj tah“ jen mně.
 - Prohlížeč pustí zvuk až po prvním kliknutí – proto se AudioContext vytvoří při první akci uživatele.
 - Vlevo dole jsou přepínače 🔊 zvuky a 🎵 hudba, volba se pamatuje.
+
+## Mobil a výkon (krok 5.12)
+
+**Kvalita grafiky** (`scene/quality.ts`, testy v `quality.test.ts`) se zvolí podle zařízení:
+
+| | vysoká (počítač) | nízká (telefon, slabý tablet, `?efekty=0`) |
+|---|---|---|
+| záře (bloom) | ano | ne |
+| stíny | měkké | základní |
+| rozlišení | až 2× | až 1,5× |
+| částice (spory, prach) | 100 % | 40 % |
+
+Navíc `PerformanceMonitor` sleduje FPS a když klesají, sníží rozlišení (a když se zlepší, zase zvýší).
+`?efekty=1` vynutí vysokou kvalitu.
+
+**Dotyk**: jeden prst otáčí kamerou, dva prsty zoom a posun (OrbitControls). Na dotykové obrazovce není
+„najetí myší“, proto první ťuknutí na zvýrazněné pole otevře nabídku s popisem akce a teprve ťuknutí
+na tlačítko ji provede – omylem se nikam nejde. Tlačítka mají na mobilu výšku aspoň 36 px.
+
+**Rozložení na mobilu**: HUD nahoře přes celou šířku (log sbalený), karta hrdiny dole, panel souboje nad ní,
+přepínače zvuku vpravo. Kamera na výšku stojí dál, aby bylo vidět i do stran.
+
+**Načítání**: modely se stahují při prvním spuštění (na mobilu i několik sekund) – uprostřed obrazovky je
+točící se šestiúhelník s procenty (`ui/Loading.tsx`).
+
+![Hra na mobilu (375 × 812)](img/5.12-mobil.jpg)

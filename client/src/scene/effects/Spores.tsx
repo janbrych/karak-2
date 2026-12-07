@@ -8,6 +8,7 @@ import { useMemo, useRef, type ComponentProps } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { palette } from "../style.ts";
+import { PARTICLES } from "../quality.ts";
 
 /** Textura šestiúhelníku pro body částic. */
 export const HEX_SPRITE = (() => {
@@ -39,8 +40,9 @@ type SporesProps = {
 } & Omit<ComponentProps<"group">, "children">;
 
 /** Stoupající spory ve válci o poloměru `radius`, od výšky `base` do `base + height`. */
-export function Spores({ count = 36, radius = 2.4, height = 2.4, color = palette.spore.particles, size = 0.1,
+export function Spores({ count: wanted = 36, radius = 2.4, height = 2.4, color = palette.spore.particles, size = 0.1,
   speed = 0.32, opacity = 0.9, seed = 1, base = 0.4, ...group }: SporesProps) {
+  const count = Math.max(4, Math.round(wanted * PARTICLES)); // na mobilu méně částic
   const { positions, phase } = useMemo(() => {
     const r = rand(seed);
     const positions = new Float32Array(count * 3);

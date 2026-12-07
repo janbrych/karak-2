@@ -10,9 +10,10 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { LOW } from "../quality.ts";
 
-/** Efekty jdou vypnout parametrem `?efekty=0` (slabé zařízení, porovnání). */
-export const EFFECTS_ON = typeof location === "undefined" || new URLSearchParams(location.search).get("efekty") !== "0";
+/** Záře je jen ve vysoké kvalitě – na mobilu a s `?efekty=0` se vypne (viz `quality.ts`). */
+export const EFFECTS_ON = !LOW;
 
 export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05 }: { strength?: number; radius?: number; threshold?: number }) {
   const { gl, scene, camera, size } = useThree();

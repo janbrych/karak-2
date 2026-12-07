@@ -17,6 +17,7 @@ import { HeroCard } from "./ui/HeroCard.tsx";
 import { CombatPanel } from "./ui/CombatPanel.tsx";
 import { EndScreen } from "./ui/EndScreen.tsx";
 import { SoundToggle } from "./ui/SoundToggle.tsx";
+import { Loading } from "./ui/Loading.tsx";
 import { play } from "./audio/sound.ts";
 import { soundsFor } from "./audio/cues.ts";
 
@@ -153,6 +154,7 @@ export function App() {
       </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
       <SoundToggle />
+      <Loading />
       <div className={`overlay${game ? "" : " side"}`}>
         {view?.phase === "lobby" && (
           <LobbyRoom view={view} notice={notice} onLeave={leave} onPreview={setPreview}

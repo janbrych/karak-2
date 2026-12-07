@@ -1,10 +1,10 @@
-import { Room, type Client } from "colyseus";
+import { Room, type Client, type Delayed } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { GameSchema, syncGame } from "../sync.ts";
 import {
   HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, legalActions, makeRoomCode, parseAction, startGame,
   startProblem, uniqueName,
-  type GameState as Game, type HeroId, type LobbyPlayer,
+  type Action, type GameEvent, type GameState as Game, type HeroId, type LobbyPlayer,
 } from "@game/shared";
 
 export const PlayerState = schema({
@@ -33,6 +33,33 @@ export type JoinOptions = { name?: string; protocol?: number };
 /** Zprávy, které klient posílá v lobby. */
 export type PickHeroMessage = { hero: HeroId | "" };
 
+/** Jak dlouho (s) se může odpojený hráč vrátit: v lobby krátce, v rozehrané hře déle. */
+export const RECONNECT_LOBBY_S = 30;
+export const RECONNECT_GAME_S = 600;
+
+/**
+ * Když je odpojený hráč na tahu, server po chvíli odehraje tah za něj (autopilot),
+ * aby ostatní nečekali. Výchozí 20 s, testy si zkrátí přes AUTOPILOT_MS.
+ */
+const autopilotDelay = () => Number(process.env.AUTOPILOT_MS ?? 20_000);
+
+/** Co udělá autopilot: co nejrychleji a nejbezpečněji dokončit tah. */
+export function autopilotChoice(acts: Action[]): Action | null {
+  const prefer: Array<(a: Action) => boolean> = [
+    (a) => a.type === "endTurn",
+    (a) => a.type === "respondTrade" && !a.accept,
+    (a) => a.type === "cancelTrade",
+    (a) => a.type === "combatReroll" && !a.use,
+    (a) => a.type === "combatRoll" && !a.jiskra,
+    (a) => a.type === "chooseTile" || a.type === "rotateTile",
+  ];
+  for (const test of prefer) {
+    const found = acts.find(test);
+    if (found) return found;
+  }
+  return acts[0] ?? null;
+}
+
 /** Kódy místností, které právě existují (jeden proces serveru). */
 const activeCodes = new Set<string>();
 
@@ -53,6 +80,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   maxMessagesPerSecond = 30;
   /** Úplný stav hry podle pravidel (shared). Rozhoduje jen server. */
   game: Game | null = null;
+  private autopilotTimer: Delayed | null = null;
 
   messages = {
     /** Výběr hrdiny. Prázdný řetězec = zrušit výběr. */
@@ -90,6 +118,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       this.state.phase = "playing";
       this.lock(); // nikdo nový se už nepřipojí
       this.pushLegal();
+      this.scheduleAutopilot();
       console.log(`[${this.roomId}] hra začala: ${seats.map((s) => `${s.name}=${s.hero}`).join(", ")}`);
     },
   };
@@ -109,10 +138,56 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     if (!action) return this.reject(client, "Neplatná akce.");
     const result = applyAction(this.game, client.sessionId, action);
     if (!result.ok) return this.reject(client, result.error);
+    this.afterChange(result.events);
+  }
+
+  /** Po změně hry: synchronizace, události všem, povolené akce, případně autopilot. */
+  private afterChange(events: GameEvent[]) {
+    if (!this.game) return;
     if (this.game.phase === "ended") this.state.phase = "ended";
     this.sync();
-    if (result.events.length) this.broadcast("events", result.events);
+    if (events.length) this.broadcast("events", events);
     this.pushLegal();
+    this.scheduleAutopilot();
+  }
+
+  /** Kdo teď musí něco udělat (hráč na tahu, nebo adresát nabídky výměny). */
+  private waitingFor(): string | null {
+    const turn = this.game?.turn;
+    if (!turn) return null;
+    return turn.trade ? turn.trade.to : turn.player;
+  }
+
+  private isConnected(id: string) {
+    return this.state.players.get(id)?.connected ?? false;
+  }
+
+  /** Čeká se na odpojeného hráče → za chvíli za něj zahraje autopilot. */
+  scheduleAutopilot() {
+    this.autopilotTimer?.clear();
+    this.autopilotTimer = null;
+    if (!this.game || this.game.phase !== "playing") return;
+    const id = this.waitingFor();
+    if (!id || this.isConnected(id)) return;
+    this.autopilotTimer = this.clock.setTimeout(() => this.runAutopilot(), autopilotDelay());
+  }
+
+  private runAutopilot() {
+    this.autopilotTimer = null;
+    const events: GameEvent[] = [];
+    // max. pár kroků – dokončit rozhodnutí a ukončit tah odpojeného hráče
+    for (let i = 0; i < 12 && this.game?.phase === "playing"; i++) {
+      const id = this.waitingFor();
+      if (!id || this.isConnected(id)) break;
+      const choice = autopilotChoice(legalActions(this.game, id));
+      if (!choice) break;
+      const r = applyAction(this.game, id, choice);
+      if (!r.ok) break;
+      events.push(...r.events);
+      if (choice.type === "endTurn") break; // další hráč dostane vlastní lhůtu
+    }
+    console.log(`[${this.roomId}] autopilot odehrál tah za odpojeného hráče`);
+    this.afterChange(events);
   }
 
   /** Každému hráči pošle, co teď smí (jen jemu – UI podle toho ukáže tlačítka). */
@@ -151,12 +226,36 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     console.log(`[${this.roomId}] + ${player.name} (${this.clients.length}/${this.maxClients})`);
   }
 
+  /** Spojení spadlo (výpadek wifi, obnovení stránky) – místo zůstává, hráč se může vrátit. */
+  onDrop(client: Client) {
+    const player = this.state.players.get(client.sessionId);
+    if (player) player.connected = false;
+    const gp = this.game?.players[client.sessionId];
+    if (gp) { gp.connected = false; this.sync(); }
+    this.allowReconnection(client, this.state.phase === "lobby" ? RECONNECT_LOBBY_S : RECONNECT_GAME_S);
+    this.scheduleAutopilot();
+    console.log(`[${this.roomId}] ~ ${player?.name} vypadl, čeká se na návrat`);
+  }
+
+  /** Hráč se vrátil – dostane aktuální stav (Schema sama) a své povolené akce. */
+  onReconnect(client: Client) {
+    const player = this.state.players.get(client.sessionId);
+    if (player) player.connected = true;
+    const gp = this.game?.players[client.sessionId];
+    if (gp) { gp.connected = true; this.sync(); }
+    if (this.game) client.send("legal", legalActions(this.game, client.sessionId));
+    this.scheduleAutopilot();
+    console.log(`[${this.roomId}] ↺ ${player?.name} se vrátil`);
+  }
+
+  /** Hráč opravdu odešel (tlačítko Odejít, nebo nevrátil se včas). */
   onLeave(client: Client) {
     const player = this.state.players.get(client.sessionId);
     if (this.state.phase === "lobby") {
       this.state.players.delete(client.sessionId); // i jeho hrdina se uvolní
     } else if (player) {
-      player.connected = false; // v rozehrané hře zůstává (návrat řeší krok 3.7)
+      // v rozehrané hře figurka zůstává, tahy za něj odehraje autopilot
+      player.connected = false;
       const gp = this.game?.players[client.sessionId];
       if (gp) { gp.connected = false; this.sync(); }
     }
@@ -164,6 +263,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     if (this.state.host === client.sessionId) {
       this.state.host = [...this.state.players].find(([, p]) => p.connected)?.[0] ?? "";
     }
+    this.scheduleAutopilot();
     console.log(`[${this.roomId}] - ${player?.name}`);
   }
 

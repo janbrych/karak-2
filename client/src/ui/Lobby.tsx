@@ -11,6 +11,7 @@ export function Menu(props: {
   initialName: string;
   initialCode: string;
   busy: boolean;
+  busyText?: string;
   error: string | null;
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
@@ -63,7 +64,7 @@ export function Menu(props: {
         </>
       )}
 
-      {props.busy && <p className="wait">Připojuji…</p>}
+      {props.busy && <p className="wait">{props.busyText ?? "Připojuji…"}</p>}
       {props.error && <p className="err">{props.error}</p>}
     </form>
   );

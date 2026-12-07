@@ -68,6 +68,19 @@ Proti zahlcení má místnost limit 30 zpráv za sekundu.
   Obyčejný generátor s 32bitovým seedem by šel z pár viděných hodů zpětně dopočítat a pak předpovídat
   další hody. Testy a simulace naopak používají seed, aby šly chyby zopakovat.
 
+## Odpojení a návrat
+
+| Situace | Co se stane |
+|---|---|
+| Výpadek wifi | Klient se sám zkouší znovu připojit, nahoře svítí „Spojení spadlo – obnovuji…“ |
+| Obnovení stránky | Klient má v `sessionStorage` „vstupenku“ (reconnection token) a vrátí se na své místo |
+| Jak dlouho čekáme | v lobby 30 s, v rozehrané hře 10 minut (`allowReconnection`) |
+| Po návratu | stav dorazí celý, hráč dostane znovu své povolené akce, hostitel zůstává hostitelem |
+| Odpojený hráč je na tahu | po 20 s za něj **autopilot** dokončí rozhodnutí (hod, natočení…) a ukončí tah, aby ostatní nečekali |
+| Hráč hru opustí tlačítkem | figurka zůstane ve hře jako „odpojen“, tahy za něj hraje autopilot |
+
+Server rozlišuje `onDrop` (spojení spadlo, místo se drží), `onReconnect` (hráč je zpět) a `onLeave` (odešel nadobro).
+
 ## Testovací boti
 
 ```bash

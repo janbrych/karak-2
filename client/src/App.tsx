@@ -4,7 +4,9 @@ import { OrbitControls } from "@react-three/drei";
 import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { HexPlatform } from "./scene/HexPlatform.tsx";
-import { createGame, errorText, gameView, joinByCode, lobbyView, send, type LobbyView } from "./net.ts";
+import {
+  clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
+} from "./net.ts";
 import type { Action, PublicGame } from "@game/shared";
 import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
@@ -32,41 +34,70 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const [connection, setConnection] = useState<"ok" | "lost">("ok");
+
+  /** Napojí UI na místnost (po vstupu i po návratu). */
+  const attach = useCallback((room: Room) => {
+    roomRef.current = room;
+    saveTicket(room);
+    const update = () => { setView(lobbyView(room)); setGame(gameView(room)); };
+    room.onStateChange(update);
+    room.onMessage("legal", (acts: Action[]) => setLegal(acts));
+    room.onMessage("events", () => { /* animace přijdou v 5.x; text je v logu stavu */ });
+    // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
+    room.onMessage("error", (m: { message: string }) => {
+      setNotice(m.message);
+      clearTimeout(noticeTimer.current);
+      noticeTimer.current = setTimeout(() => setNotice(null), 3500);
+    });
+    // výpadek: SDK se samo zkouší připojit znovu
+    room.onDrop(() => setConnection("lost"));
+    room.onReconnect(() => { setConnection("ok"); saveTicket(room); });
+    room.onLeave((closeCode) => {
+      roomRef.current = null;
+      clearTicket();
+      setView(null);
+      setGame(null);
+      setLegal([]);
+      setConnection("ok");
+      setUrlCode(null);
+      if (closeCode > 1000) setError("Spojení se serverem se přerušilo.");
+    });
+    update();
+    setUrlCode(room.roomId);
+  }, []);
+
   const enter = useCallback(async (connect: () => Promise<Room>, name: string, code?: string) => {
     setBusy(true);
     setError(null);
     localStorage.setItem(NAME_KEY, name);
     try {
-      const room = await connect();
-      roomRef.current = room;
-      const update = () => { setView(lobbyView(room)); setGame(gameView(room)); };
-      room.onStateChange(update);
-      room.onMessage("legal", (acts: Action[]) => setLegal(acts));
-      room.onMessage("events", () => { /* animace přijdou v 5.x; text je v logu stavu */ });
-      // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
-      room.onMessage("error", (m: { message: string }) => {
-        setNotice(m.message);
-        clearTimeout(noticeTimer.current);
-        noticeTimer.current = setTimeout(() => setNotice(null), 3500);
-      });
-      room.onLeave((closeCode) => {
-        roomRef.current = null;
-        setView(null);
-        setGame(null);
-        setUrlCode(null);
-        if (closeCode > 1000) setError("Spojení se serverem se přerušilo.");
-      });
-      update();
-      setUrlCode(room.roomId);
+      attach(await connect());
     } catch (e) {
       setError(errorText(e, code));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [attach]);
 
-  const leave = useCallback(() => { roomRef.current?.leave(); }, []);
-  useEffect(() => () => { roomRef.current?.leave(); }, []);
+  // po obnovení stránky: zkusit se vrátit do rozehrané hry
+  const triedTicket = useRef(false);
+  useEffect(() => {
+    const ticket = loadTicket();
+    if (!ticket || triedTicket.current) return; // StrictMode volá efekt dvakrát
+    triedTicket.current = true;
+    setBusy(true);
+    reconnect(ticket.token)
+      .then(attach)
+      .catch(() => clearTicket())
+      .finally(() => setBusy(false));
+  }, [attach]);
+
+  const leave = useCallback(() => {
+    const inGame = roomRef.current && (roomRef.current.state as { phase?: string }).phase === "playing";
+    if (inGame && !confirm("Opravdu opustit rozehranou hru? Tahy za tebe pak bude hrát počítač.")) return;
+    roomRef.current?.leave();
+  }, []);
 
   return (
     <>
@@ -78,6 +109,7 @@ export function App() {
         <HexPlatform />
         <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} autoRotate={!view} autoRotateSpeed={0.4} />
       </Canvas>
+      {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
       <div className="overlay">
         {view?.phase === "lobby" && (
           <LobbyRoom view={view} notice={notice} onLeave={leave}
@@ -91,6 +123,7 @@ export function App() {
             initialName={localStorage.getItem(NAME_KEY) ?? ""}
             initialCode={codeFromUrl()}
             busy={busy}
+            busyText={loadTicket() ? "Vracím se do hry…" : undefined}
             error={error}
             onCreate={(name) => enter(() => createGame(name), name)}
             onJoin={(code, name) => enter(() => joinByCode(code, name), name, code)}

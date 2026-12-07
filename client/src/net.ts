@@ -15,6 +15,28 @@ export function joinByCode(code: string, name: string): Promise<Room> {
   return client.joinById(code, { name, protocol: PROTOCOL_VERSION });
 }
 
+/** Návrat do místnosti po výpadku / obnovení stránky. */
+export function reconnect(token: string): Promise<Room> {
+  return client.reconnect(token);
+}
+
+/*
+ * „Vstupenka“ pro návrat: token od serveru uložený v sessionStorage (platí pro tuto záložku,
+ * přežije obnovení stránky). Server drží místo v rozehrané hře 10 minut.
+ */
+const TICKET_KEY = "sezeru.ticket";
+export type Ticket = { code: string; token: string };
+
+export function saveTicket(room: Room) {
+  sessionStorage.setItem(TICKET_KEY, JSON.stringify({ code: room.roomId, token: room.reconnectionToken }));
+}
+export function loadTicket(): Ticket | null {
+  try { return JSON.parse(sessionStorage.getItem(TICKET_KEY) ?? "null") as Ticket | null; } catch { return null; }
+}
+export function clearTicket() {
+  sessionStorage.removeItem(TICKET_KEY);
+}
+
 /** Chyba ze serveru → česká věta pro hráče. */
 export function errorText(e: unknown, code?: string): string {
   const msg = String((e as Error)?.message ?? e ?? "");

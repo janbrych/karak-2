@@ -4,6 +4,10 @@ import {
   GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, fromWire, isRoomCode, publicView, type Action, type GameEvent, type GameState, type WireGame,
 } from "@game/shared";
 import { createGameServer } from "./app.ts";
+import { autopilotChoice } from "./rooms/GameRoom.ts";
+
+// autopilot za odpojené hráče v testech hned (ve hře 20 s)
+process.env.AUTOPILOT_MS = "250";
 
 let colyseus: ColyseusTestServer;
 
@@ -289,5 +293,84 @@ describe("akce hráčů přes zprávy", () => {
     for (const r of byId.values()) {
       expect(fromWire((r.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON())).toEqual(expected);
     }
+  });
+});
+
+describe("odpojení a návrat", () => {
+  type SDKRoom = Awaited<ReturnType<typeof create>>;
+  const reconnect = (r: SDKRoom) => colyseus.sdk.reconnect(r.reconnectionToken);
+  const gamePlayers = (r: SDKRoom) => (r.state as unknown as { game: { players: Map<string, { connected: boolean }> } }).game.players;
+
+  async function started() {
+    const a = await create("Ana");
+    const b = await joinCode(a.roomId, "Bob");
+    await tick();
+    a.send("pickHero", { hero: "borek" });
+    b.send("pickHero", { hero: "mirra" });
+    await tick();
+    a.send("start");
+    await tick();
+    const server = colyseus.getRoomById(a.roomId) as unknown as { game: GameState };
+    return { a, b, server };
+  }
+
+  it("v lobby: po výpadku se hráč vrátí se stejným hrdinou a zůstane hostitelem", async () => {
+    const a = await create("Ana");
+    const b = await joinCode(a.roomId, "Bob");
+    a.send("pickHero", { hero: "zar" });
+    await tick();
+    const oldId = a.sessionId;
+    await a.leave(false); // výpadek, ne odchod
+    await tick();
+    expect(b.state.players.get(oldId)?.connected).toBe(false);
+    const back = await reconnect(a);
+    await tick();
+    expect(back.sessionId).toBe(oldId);
+    expect(b.state.players.get(oldId)).toMatchObject({ connected: true, hero: "zar" });
+    expect(b.state.host).toBe(oldId);
+  });
+
+  it("ve hře: návrat obnoví stav i povolené akce", async () => {
+    const { a, b, server } = await started();
+    const active = server.game.turn!.player === a.sessionId ? a : b;
+    const other = active === a ? b : a;
+    await active.leave(false);
+    await tick();
+    expect(gamePlayers(other).get(active.sessionId)?.connected).toBe(false);
+
+    const legal = new Promise<Action[]>((resolve) => {
+      void reconnect(active).then((back) => back.onMessage("legal", (acts: Action[]) => resolve(acts)));
+    });
+    const acts = await legal;
+    expect(acts).toContainEqual({ type: "endTurn" });
+    await tick();
+    expect(gamePlayers(other).get(active.sessionId)?.connected).toBe(true);
+    expect(server.game.turn!.player).toBe(active.sessionId); // autopilot za něj nehrál
+  });
+
+  it("odpojený hráč na tahu: po chvíli za něj autopilot ukončí tah", async () => {
+    const { a, b, server } = await started();
+    const active = server.game.turn!.player === a.sessionId ? a : b;
+    const other = active === a ? b : a;
+    await active.leave(false);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(server.game.turn!.player).toBe(other.sessionId);
+  });
+
+  it("hráč, který hru opustí tlačítkem, v ní zůstane jako odpojený a hra jde dál", async () => {
+    const { a, b, server } = await started();
+    const active = server.game.turn!.player === a.sessionId ? a : b;
+    const other = active === a ? b : a;
+    await active.leave(); // odchod se souhlasem
+    await new Promise((r) => setTimeout(r, 600));
+    expect(server.game.players[active.sessionId].connected).toBe(false);
+    expect(server.game.turn!.player).toBe(other.sessionId);
+  });
+
+  it("autopilot vybírá rychlé a bezpečné akce", () => {
+    expect(autopilotChoice([{ type: "move", to: "0,-1" }, { type: "endTurn" }])).toEqual({ type: "endTurn" });
+    expect(autopilotChoice([{ type: "combatRoll", jiskra: true }, { type: "combatRoll" }])).toEqual({ type: "combatRoll" });
+    expect(autopilotChoice([{ type: "combatReroll", use: true }, { type: "combatReroll", use: false }])).toEqual({ type: "combatReroll", use: false });
+    expect(autopilotChoice([])).toBeNull();
   });
 });

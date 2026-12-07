@@ -70,3 +70,22 @@ události k animaci a nové povolené akce. Panel hry se přesunul do levého sl
 | Panel vlevo | na širokém displeji se střed obrazu posune doprava (`setViewOffset`), aby ohnisko nebylo pod panelem |
 
 ![kamera sleduje hráče na tahu](img/5.2-kamera.jpg)
+
+## Figurky a pohyb (krok 5.4)
+
+Figurky (`scene/board/Figures.tsx`) jsou modely z Blenderu (`.glb`) s animacemi z kroku 4.7. Reagují na **změny stavu**,
+takže fungují i po obnovení stránky nebo když zpráva s událostmi nedorazí:
+
+| Změna ve stavu | Animace |
+|---|---|
+| hrdina má nové pole (soused) | dojde tam animací `walk` (2,6 m/s), natočí se po směru, pak `idle` |
+| nové pole je daleko (portál, Kořenový skok) | přenesení se zábleskem spor |
+| ubyly životy | `hit` |
+| přibyl pád (`stats.falls`) | `death`, hrdina chvíli leží, pak se objeví na svatyni |
+| z dlaždice zmizela příšera | ucukne a **rozpadne se** (efekt z 4.10) – počká, až dopadnou kostky souboje |
+| truhla se otevřela | víko se odklopí, vyletí zlaté úlomky |
+
+Ze zpráv `events` se bere jen útok v souboji (hrdina i příšera hrají `attack`). Hrdinové jsou vykreslení mimo
+dlaždice, aby se při přechodu na jiné pole nenačítali znovu.
+
+![Borek došel na sousední sál, kamera ho sleduje](img/5.4-pohyb.jpg)

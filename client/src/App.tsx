@@ -5,10 +5,11 @@ import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
 import { GameScene } from "./scene/board/GameScene.tsx";
+import type { EventBatch } from "./scene/board/Board.tsx";
 import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
-import type { Action, HeroId, PublicGame } from "@game/shared";
+import type { Action, GameEvent, HeroId, PublicGame } from "@game/shared";
 import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
 const NAME_KEY = "sezeru.name";
@@ -30,6 +31,7 @@ export function App() {
   const [view, setView] = useState<LobbyView | null>(null);
   const [game, setGame] = useState<PublicGame | null>(null);
   const [legal, setLegal] = useState<Action[]>([]);
+  const [events, setEvents] = useState<EventBatch | undefined>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,7 +52,8 @@ export function App() {
     const update = () => { setView(lobbyView(room)); setGame(gameView(room)); };
     room.onStateChange(update);
     room.onMessage("legal", (acts: Action[]) => setLegal(acts));
-    room.onMessage("events", () => { /* animace přijdou v 5.x; text je v logu stavu */ });
+    // události k animaci (souboj, pád…); text je v logu stavu
+    room.onMessage("events", (list: GameEvent[]) => setEvents((b) => ({ n: (b?.n ?? 0) + 1, list })));
     // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
     room.onMessage("error", (m: { message: string }) => {
       setNotice(m.message);
@@ -112,7 +115,7 @@ export function App() {
     <>
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
         {game && view ? (
-          <GameScene game={game} me={view.me} follow={follow} onPanned={() => setFollow(false)} />
+          <GameScene game={game} me={view.me} events={events} follow={follow} onPanned={() => setFollow(false)} />
         ) : (
           <>
             <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />

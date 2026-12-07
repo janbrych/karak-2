@@ -122,7 +122,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 5.1 Vite + React + React Three Fiber, první scéna
 - [x] 5.2 Kamera: otáčení, zoom, sledování aktivního hráče
 - [x] 5.3 Vykreslení desky ze stavu hry
-- [ ] 5.4 Načtení figurek `.glb`, pohyb s animací
+- [x] 5.4 Načtení figurek `.glb`, pohyb s animací
 - [ ] 5.5 Klikání: výběr pole, zvýraznění možných tahů
 - [ ] 5.6 Lobby obrazovka: přezdívka, kód, výběr hrdiny
 - [ ] 5.7 HUD: hráči, životy, čí je tah, log událostí

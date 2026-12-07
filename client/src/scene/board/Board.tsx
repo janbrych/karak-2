@@ -1,22 +1,33 @@
 /**
  * Deska ze stavu hry (krok 5.3): dlaždice, příšery, královna, truhly, předměty a hrdinové.
  * Kreslí jen to, co přišlo ze serveru (`PublicGame`); nic nevymýšlí.
+ * Animace (krok 5.4): hrdinové chodí, poražené příšery se rozpadnou, truhly se otevřou.
  */
-import { Suspense, useMemo, useRef } from "react";
-import type { HexKey, PublicGame } from "@game/shared";
+import { Suspense, useMemo, useReducer, useRef } from "react";
+import * as THREE from "three";
+import type { GameEvent, HexKey, MonsterId, PublicGame } from "@game/shared";
 import { Tile } from "../Tile.tsx";
 import { Model } from "../Model.tsx";
 import { ItemModel } from "../ItemModel.tsx";
 import { tileCenter } from "../style.ts";
 import { FLOOR_Y } from "../tileLayout.ts";
 import { entryEdge, heroSlot, itemSlot, playersByTile } from "./layout.ts";
+import { DyingMonster, HeroFigure, MonsterFigure, OpeningChest, type Cue } from "./Figures.tsx";
 
-export type BoardProps = { game: PublicGame; me: string };
+export type EventBatch = { n: number; list: GameEvent[] };
+export type BoardProps = { game: PublicGame; me: string; events?: EventBatch };
 
 /** Natočení podle klíče pole – příšery a truhly nestojí všechny stejně. */
 const facing = (key: string) => ([...key].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) * (Math.PI / 3);
 
-export function Board({ game, me }: BoardProps) {
+/** Jak dlouho čekat s rozpadem příšery, když se v souboji házelo (kostky, krok 5.9). */
+export const COMBAT_REVEAL_DELAY = 1.9;
+
+type Ghost = { key: HexKey; monster?: MonsterId; chest?: boolean; delay: number };
+
+export function Board({ game, me, events }: BoardProps) {
+  const [, rerender] = useReducer((x: number) => x + 1, 0);
+
   // dlaždice, které byly na desce při prvním vykreslení, se neodkrývají znovu
   const known = useRef<Set<string> | null>(null);
   const reveals = useRef(new Map<string, ReturnType<typeof entryEdge>>());
@@ -28,37 +39,88 @@ export function Board({ game, me }: BoardProps) {
     }
   }
 
+  // „duchové“: příšera / truhla, která ze stavu zmizela, ještě dohraje rozpad / otevření
+  const prevBoard = useRef(game.board);
+  const ghosts = useRef(new Map<string, Ghost>());
+  if (prevBoard.current !== game.board) {
+    for (const [key, before] of Object.entries(prevBoard.current)) {
+      const now = game.board[key as HexKey];
+      if (!now) continue;
+      if (before.monster && before.monster !== "queen" && !now.monster)
+        // příšera mizí jen po souboji → rozpad počká, až dopadnou kostky
+        ghosts.current.set(`m${key}`, { key: key as HexKey, monster: before.monster, delay: COMBAT_REVEAL_DELAY });
+      if (before.chest && !now.chest) ghosts.current.set(`c${key}`, { key: key as HexKey, chest: true, delay: 0 });
+    }
+    prevBoard.current = game.board;
+  }
+
+  // povely k animaci z událostí (souboj → útok hrdiny i příšery)
+  const cues = useMemo(() => {
+    const heroes = new Map<string, Cue>(), monsters = new Map<string, Cue>();
+    if (!events) return { heroes, monsters };
+    for (const e of events.list) {
+      if (e.type !== "combat") continue;
+      heroes.set(e.player, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.4 });
+      monsters.set(e.target, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.6 });
+    }
+    return { heroes, monsters };
+  }, [events]);
+
   const byTile = useMemo(() => playersByTile(game), [game]);
+  const removeGhost = (id: string) => {
+    ghosts.current.delete(id);
+    rerender();
+  };
 
   return (
     <group>
       {Object.entries(game.board).map(([key, t]) => {
-        const center = tileCenter(key as HexKey);
         const reveal = reveals.current.has(key) ? { from: reveals.current.get(key)! } : undefined;
-        const centerTaken = !!t.monster || t.chest || game.queen.pos === key;
         return (
-          <group key={key} position={center}>
+          <group key={key} position={tileCenter(key as HexKey)}>
             <Tile def={t.def} openings={t.openings} seed={key} infected={t.infected} reveal={reveal} />
             <Suspense fallback={null}>
-              {t.monster && t.monster !== "queen" && (
-                <Model id={t.monster} animation="idle" position={[0, FLOOR_Y, 0]} rotation={[0, facing(key), 0]} />
-              )}
-              {game.queen.pos === key && <Model id="queen" animation="idle" position={[0, FLOOR_Y, 0.35]} rotation={[0, Math.PI, 0]} />}
-              {t.chest && !t.monster && <Model id="truhla" position={[0, FLOOR_Y, 0]} rotation={[0, facing(key), 0]} />}
-              {t.items.map((item, i) => {
-                const s = itemSlot(i);
-                return <ItemModel key={`${item}-${i}`} id={item} position={[s.x, FLOOR_Y, s.z]} scale={0.85} />;
-              })}
-              {(byTile.get(key as HexKey) ?? []).map((id, i, all) => {
-                const p = game.players[id];
-                if (!p.hero) return null;
-                const s = heroSlot(i, all.length, centerTaken);
-                return <Model key={id} id={p.hero} animation="idle" position={[s.x, FLOOR_Y, s.z]}
-                  rotation={[0, Math.atan2(-s.x, -s.z) + (s.x === 0 && s.z === 0 ? Math.PI : 0), 0]}
-                  scale={id === me ? 1.05 : 1} />;
-              })}
+              <group position={[0, FLOOR_Y, 0]}>
+                {t.monster && t.monster !== "queen" && (
+                  <MonsterFigure id={t.monster} rotation={facing(key)} cue={cues.monsters.get(key)} />
+                )}
+                {game.queen.pos === key && (
+                  <group position={[0, 0, 0.35]}><MonsterFigure id="queen" rotation={Math.PI} cue={cues.monsters.get(key)} /></group>
+                )}
+                {t.chest && !t.monster && <Model id="truhla" rotation={[0, facing(key), 0]} />}
+                {t.items.map((item, i) => {
+                  const s = itemSlot(i);
+                  return <ItemModel key={`${item}-${i}`} id={item} position={[s.x, 0, s.z]} scale={0.85} />;
+                })}
+              </group>
             </Suspense>
           </group>
+        );
+      })}
+
+      {[...ghosts.current.entries()].map(([id, g]) => (
+        <group key={id} position={tileCenter(g.key).setY(FLOOR_Y)}>
+          <Suspense fallback={null}>
+            {g.monster && <DyingMonster id={g.monster} rotation={facing(g.key)} delay={g.delay} onGone={() => removeGhost(id)} />}
+            {g.chest && <OpeningChest rotation={facing(g.key)} onGone={() => removeGhost(id)} />}
+          </Suspense>
+        </group>
+      ))}
+
+      {game.order.map((id) => {
+        const p = game.players[id];
+        if (!p.hero) return null;
+        const here = byTile.get(p.pos) ?? [id];
+        const t = game.board[p.pos];
+        const centerTaken = !!t?.monster || !!t?.chest || game.queen.pos === p.pos;
+        const s = heroSlot(here.indexOf(id), here.length, centerTaken);
+        const target = tileCenter(p.pos).add(new THREE.Vector3(s.x, FLOOR_Y, s.z));
+        const face = s.x === 0 && s.z === 0 ? 0 : Math.atan2(s.x, s.z);
+        return (
+          <Suspense key={id} fallback={null}>
+            <HeroFigure hero={p.hero} target={target} facing={face} hp={p.hp} falls={p.stats.falls}
+              cue={cues.heroes.get(id)} scale={id === me ? 1.06 : 1} />
+          </Suspense>
         );
       })}
     </group>

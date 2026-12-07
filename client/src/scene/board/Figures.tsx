@@ -9,6 +9,7 @@ import type { HeroId, MonsterId } from "@game/shared";
 import { Model, type Clip } from "../Model.tsx";
 import { SporeBurst } from "../effects/Spores.tsx";
 import { Html } from "@react-three/drei";
+import { EmoteBubble, type EmoteShow } from "../../ui/Emotes.tsx";
 
 /** Krátká jednorázová animace zvenku (útok v souboji…); `n` roste s každým novým povelem. */
 export type Cue = { n: number; clip: Clip; delay?: number };
@@ -32,9 +33,10 @@ type HeroProps = {
   poison?: number;
   /** Zpoždění čísel (po souboji až po dopadu kostek). */
   floatDelay?: number;
+  emote?: EmoteShow;
 };
 
-export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, route, fame = 0, poison = 0, floatDelay = 0 }: HeroProps) {
+export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, route, fame = 0, poison = 0, floatDelay = 0, emote }: HeroProps) {
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState<Clip>("idle");
   const [burst, setBurst] = useState(0);
@@ -136,6 +138,7 @@ export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, ro
       }} />
       {burst > 0 && <SporeBurst key={burst} color="#bfe8ff" />}
       <Floaters hp={hp} fame={fame} poison={poison} delay={floatDelay} />
+      <EmoteBubble emote={emote} />
     </group>
   );
 }

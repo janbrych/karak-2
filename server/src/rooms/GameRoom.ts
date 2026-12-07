@@ -2,7 +2,7 @@ import { Room, type Client, type Delayed } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { GameSchema, syncGame } from "../sync.ts";
 import {
-  HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, legalActions, makeRoomCode, parseAction, startGame,
+  EMOTE_COOLDOWN, HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, isEmote, legalActions, makeRoomCode, parseAction, startGame,
   startProblem, uniqueName,
   type Action, type GameEvent, type GameState as Game, type HeroId, type LobbyPlayer,
 } from "@game/shared";
@@ -81,6 +81,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   /** Úplný stav hry podle pravidel (shared). Rozhoduje jen server. */
   game: Game | null = null;
   private autopilotTimer: Delayed | null = null;
+  private lastEmote = new Map<string, number>();
 
   messages = {
     /** Výběr hrdiny. Prázdný řetězec = zrušit výběr. */
@@ -96,6 +97,15 @@ export class GameRoom extends Room<{ state: GameStateType }> {
         }
       }
       me.hero = hero;
+    },
+
+    /** Rychlá reakce (emoji) – v lobby i ve hře, všem hráčům; max. 1 za EMOTE_COOLDOWN (vylepšení 6). */
+    emote: (client: Client, msg: { emoji?: unknown }) => {
+      if (!isEmote(msg?.emoji) || !this.state.players.has(client.sessionId)) return;
+      const now = Date.now();
+      if (now - (this.lastEmote.get(client.sessionId) ?? 0) < EMOTE_COOLDOWN) return; // spam se tiše zahodí
+      this.lastEmote.set(client.sessionId, now);
+      this.broadcast("emote", { player: client.sessionId, emoji: msg.emoji });
     },
 
     /** Herní akce – viz handleAction. */

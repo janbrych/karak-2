@@ -241,3 +241,14 @@ kbd { font-family: inherit; font-size: 12px; padding: 1px 5px; border-radius: 4p
 .floater.dmg { color: #ff7a5a; } .floater.heal { color: #9be36b; } .floater.poison { color: #c9a8ff; } .floater.fame { color: #f0d98a; }
 @keyframes floatUp { 0% { opacity: 0; transform: translateY(8px) scale(0.7); } 15% { opacity: 1; transform: translateY(0) scale(1.1); }
   30% { transform: scale(1); } 100% { opacity: 0; transform: translateY(-34px); } }
+
+/* rychlé reakce (vylepšení 6) */
+.emote-bar { position: fixed; top: 12px; right: 12px; z-index: 6; display: flex; gap: 3px; /* vpravo nahoře je ve hře volno */
+  padding: 4px; border-radius: 10px; background: rgba(18, 22, 15, 0.7); }
+.emote-bar button { padding: 3px 7px; font-size: 17px; border: none; }
+.emote-bubble { font-size: 30px; padding: 4px 9px; border-radius: 14px; background: rgba(232, 234, 223, 0.92);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); animation: bubble 2.6s ease-out forwards; }
+@keyframes bubble { 0% { opacity: 0; transform: translateY(10px) scale(0.5); } 12% { opacity: 1; transform: scale(1.15); }
+  20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (min-width: 761px) { .overlay.side .panel.lobby { margin-top: 44px; max-height: calc(100vh - 76px); } }
+@media (max-width: 760px) { .emote-bar { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(44vh + 16px); } }

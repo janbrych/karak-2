@@ -12,10 +12,11 @@ import { ItemModel } from "../ItemModel.tsx";
 import { tileCenter } from "../style.ts";
 import { FLOOR_Y } from "../tileLayout.ts";
 import { entryEdge, heroSlot, itemSlot, moveVia, playersByTile } from "./layout.ts";
+import type { EmoteShow } from "../../ui/Emotes.tsx";
 import { DyingMonster, HeroFigure, MonsterFigure, OpeningChest, type Cue } from "./Figures.tsx";
 
 export type EventBatch = { n: number; list: GameEvent[] };
-export type BoardProps = { game: PublicGame; me: string; events?: EventBatch };
+export type BoardProps = { game: PublicGame; me: string; events?: EventBatch; emote?: EmoteShow };
 
 /** Natočení podle klíče pole – příšery a truhly nestojí všechny stejně. */
 const facing = (key: string) => ([...key].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) * (Math.PI / 3);
@@ -25,7 +26,7 @@ export const COMBAT_REVEAL_DELAY = 1.9;
 
 type Ghost = { key: HexKey; monster?: MonsterId; chest?: boolean; delay: number };
 
-export function Board({ game, me, events }: BoardProps) {
+export function Board({ game, me, events, emote }: BoardProps) {
   const [, rerender] = useReducer((x: number) => x + 1, 0);
 
   // dlaždice, které byly na desce při prvním vykreslení, se neodkrývají znovu
@@ -139,7 +140,8 @@ export function Board({ game, me, events }: BoardProps) {
           <Suspense key={id} fallback={null}>
             <HeroFigure hero={p.hero} target={target} facing={face} hp={p.hp} falls={p.stats.falls}
               cue={cues.heroes.get(id)} route={cues.routes.get(id)} scale={id === me ? 1.06 : 1}
-              fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY : 0} />
+              fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY : 0}
+              emote={emote?.player === id ? emote : undefined} />
           </Suspense>
         );
       })}

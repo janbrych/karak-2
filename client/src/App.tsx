@@ -17,6 +17,7 @@ import { HeroCard } from "./ui/HeroCard.tsx";
 import { CombatPanel } from "./ui/CombatPanel.tsx";
 import { EndScreen } from "./ui/EndScreen.tsx";
 import { SoundToggle } from "./ui/SoundToggle.tsx";
+import { EmoteBar, emoteSound, type EmoteShow } from "./ui/Emotes.tsx";
 import { Loading } from "./ui/Loading.tsx";
 import { play } from "./audio/sound.ts";
 import { soundsFor } from "./audio/cues.ts";
@@ -51,7 +52,8 @@ export function App() {
   const [connection, setConnection] = useState<"ok" | "lost">("ok");
   /** Kamera sleduje dění; vypne se, když hráč sám posune pohled, zapne se na dalším tahu. */
   const [follow, setFollow] = useState(true);
-  const [preview, setPreview] = useState<HeroId | null>(null); // hrdina pod myší v lobby → zvýraznit ve scéně
+  const [preview, setPreview] = useState<HeroId | null>(null);
+  const [emote, setEmote] = useState<EmoteShow | undefined>(); // poslední reakce (vylepšení 6) // hrdina pod myší v lobby → zvýraznit ve scéně
   const turnPlayer = game?.turn?.player;
   useEffect(() => setFollow(true), [turnPlayer]);
   /** Hráč odešel sám (tlačítko Odejít) – nehlásit to jako výpadek. */
@@ -71,6 +73,10 @@ export function App() {
     room.onMessage("legal", (acts: Action[]) => setLegal(acts));
     // události k animaci (souboj, pád…); text je v logu stavu
     room.onMessage("events", (list: GameEvent[]) => setEvents((b) => ({ n: (b?.n ?? 0) + 1, list })));
+    room.onMessage("emote", (m: { player: string; emoji: EmoteShow["emoji"] }) => {
+      setEmote((e) => ({ n: (e?.n ?? 0) + 1, ...m }));
+      emoteSound();
+    });
     // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
     room.onMessage("error", (m: { message: string }) => {
       setNotice(m.message);
@@ -153,12 +159,12 @@ export function App() {
     <>
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
         {game && view ? (
-          <GameScene game={game} me={view.me} events={events} legal={legal}
+          <GameScene game={game} me={view.me} events={events} legal={legal} emote={emote}
             onAction={(a) => roomRef.current && send.action(roomRef.current, a)} follow={follow} onPanned={() => setFollow(false)} />
         ) : (
           <>
             <MenuScene highlight={view ? preview : null} heroes={view ? view.players.filter((p) => p.hero).map((p) => ({
-              id: p.hero as HeroId, label: p.name, mine: p.id === view.me,
+              id: p.hero as HeroId, label: p.name, mine: p.id === view.me, emote: emote?.player === p.id ? emote : undefined,
             })) : undefined} />
             <ViewShift px={-(view ? LOBBY_INSET : MENU_INSET) / 2} pyNarrow={view ? 220 : 150} />
             <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, 2.6, 0]}
@@ -168,6 +174,7 @@ export function App() {
       </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
       <SoundToggle />
+      {view && <EmoteBar onEmote={(e) => roomRef.current && send.emote(roomRef.current, e)} />}
       <Loading />
       <div className={`overlay${game ? "" : " side"}`}>
         {view?.phase === "lobby" && (

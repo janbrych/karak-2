@@ -56,3 +56,11 @@ export function parseAction(raw: unknown): Action | null {
     default: return null;
   }
 }
+
+// ------------------------------------------------------------------ reakce (vylepšení 6)
+/** Rychlé reakce hráčů – jen pevná sada, žádný volný text (nedá se zneužít k nadávkám). */
+export const EMOTES = ["👍", "😱", "😂", "🔥", "💀", "🍄"] as const;
+export type Emote = (typeof EMOTES)[number];
+/** Nejkratší rozestup reakcí jednoho hráče (ms). */
+export const EMOTE_COOLDOWN = 1500;
+export const isEmote = (v: unknown): v is Emote => typeof v === "string" && (EMOTES as readonly string[]).includes(v);

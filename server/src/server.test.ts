@@ -375,3 +375,19 @@ describe("odpojení a návrat", () => {
     expect(autopilotChoice([])).toBeNull();
   });
 });
+
+describe("rychlé reakce (vylepšení 6)", () => {
+  it("reakce dorazí všem, spam a neznámé znaky se zahodí", async () => {
+    const host = await create("Ana");
+    const guest = await joinCode(host.roomId, "Bob");
+    const got: { player: string; emoji: string }[] = [];
+    guest.onMessage("emote", (m: { player: string; emoji: string }) => got.push(m));
+    host.onMessage("emote", () => {});
+    await tick();
+    host.send("emote", { emoji: "🔥" });
+    host.send("emote", { emoji: "😂" }); // hned po sobě → zahozeno
+    host.send("emote", { emoji: "<script>" });
+    await tick();
+    expect(got).toEqual([{ player: host.sessionId, emoji: "🔥" }]);
+  });
+});

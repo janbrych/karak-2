@@ -11,6 +11,7 @@ import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { EmoteBubble, type EmoteShow } from "../ui/Emotes.tsx";
 
 /** Sousedé Brány: typ a druhý průchod (první vždy míří k Bráně). */
 const RING: { edge: Edge; def: TileDefId; extra: Edge[] }[] = [
@@ -26,7 +27,7 @@ const ALL_HEROES = Object.keys(HEROES) as HeroId[];
 const GAME_MODELS = [...ALL_HEROES, "bedla", "oblacek", "had", "kostlivec", "mimik", "obr", "matka", "queen",
   "truhla", "klic", "kostka", "items", "oltar", "oblouk"];
 
-export type MenuHero = { id: HeroId; label?: string; mine?: boolean };
+export type MenuHero = { id: HeroId; label?: string; mine?: boolean; emote?: EmoteShow };
 
 const RING_GEO = new THREE.RingGeometry(0.34, 0.44, 6).rotateX(-Math.PI / 2);
 
@@ -83,6 +84,7 @@ function GateHero({ hero, lit, preview }: { hero: MenuHero; lit: boolean; previe
           <meshBasicMaterial color={hero.mine ? "#9be36b" : "#e3c76b"} transparent opacity={preview ? 0.5 : 0.9} toneMapped={false} />
         </mesh>
       )}
+      <EmoteBubble emote={hero.emote} y={1.75} />
       {hero.label && (
         <Html position={[0, 1.25, 0]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
           <div className={`hero-tag${hero.mine ? " mine" : ""}`}>{hero.label}</div>

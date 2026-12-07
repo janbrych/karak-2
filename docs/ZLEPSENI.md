@@ -4,7 +4,7 @@ Brainstorming po dokončení větví 1–7. U každé oblasti: co je špatně ne
 
 | # | Oblast | Problém | Vylepšení |
 |---|---|---|---|
-| 1 | **Pohyb figurek** | Při pohybu o víc polí šel hrdina přímou čarou – i přes zdi a prázdno | hrdina jde po dlaždicích, kudy vede chodba (nejkratší cesta průchody, `shortestPath` ve `shared/`) |
+| 1 | **Pohyb figurek** | Při pohybu o víc polí šel hrdina přímou čarou – i přes zdi a prázdno | hrdina jde po dlaždicích, kudy vede chodba (server posílá událost `move` za každý krok, klient jde přes středy dlaždic – `moveVia`) |
 | 2 | **Odkrytí dlaždice** | Truhla a příšera se objevily dřív, než dlaždice vyjela ze země; po položení z náhledu se dlaždice odkryla dvakrát | obsah dlaždice čeká na konec animace odkrytí, odkrytí jen jednou |
 | 3 | **Rychlost načítání** | Celý klient byl jeden 1,5 MB soubor, galerie a ukázky se stahovaly i hráčům | ukázky se načítají až na požádání, three.js a React ve vlastních souborech (cache) |
 | 4 | **Nápověda pro nové hráče** | Kdo nečetl pravidla, neví, co znamenají barevná pole a co je Sporoměr | okno „Jak hrát“ (tlačítko ❔) se stručnými pravidly a tipy v HUD podle situace |
@@ -17,4 +17,8 @@ Brainstorming po dokončení větví 1–7. U každé oblasti: co je špatně ne
 
 ## Stav
 
-Všech 10 je hotových – podrobnosti a kde v kódu jsou, je v [KLIENT.md](KLIENT.md) (sekce Vylepšení).
+| # | Stav |
+|---|---|
+| 1–5 | hotovo |
+| 6 | server hotový a otestovaný; lišta a bublina v klientu napsané, bublina v prohlížeči zatím neověřená |
+| 7–10 | zatím neudělané |

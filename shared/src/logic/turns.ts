@@ -18,7 +18,11 @@ export type LobbyPlayer = { id: PlayerId; name: string; hero: HeroId };
  * Nová rozehraná hra. Hráči v pořadí sedadel, začínající hráč se vylosuje,
  * hraje se dál v pořadí sedadel. Vrací stav i úvodní události.
  */
-export function startGame(players: LobbyPlayer[], seed: number): { state: GameState; events: GameEvent[] } {
+export function startGame(
+  players: LobbyPlayer[],
+  seed: number,
+  opts: { secure?: boolean } = {},
+): { state: GameState; events: GameEvent[] } {
   if (players.length < RULES.minPlayers || players.length > RULES.maxPlayers) {
     throw new Error(`Hrát mohou ${RULES.minPlayers}–${RULES.maxPlayers} hráči.`);
   }
@@ -27,7 +31,8 @@ export function startGame(players: LobbyPlayer[], seed: number): { state: GameSt
   if (heroes.some((h) => !HERO_IDS.includes(h))) throw new Error("Neznámý hrdina.");
   if (new Set(players.map((p) => p.id)).size !== players.length) throw new Error("Duplicitní hráč.");
 
-  const rng = createRng(seed);
+  // server hraje s bezpečnou náhodou, testy se seedem (opakovatelné)
+  const rng = createRng(seed, opts.secure);
   const state: GameState = {
     phase: "playing",
     round: 1,

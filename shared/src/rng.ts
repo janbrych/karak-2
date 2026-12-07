@@ -1,12 +1,24 @@
 /**
- * Deterministický generátor náhody (mulberry32).
- * Server ukládá do stavu jen číslo `seed` – hody jsou opakovatelné v testech a při ladění,
- * a klient je nemůže ovlivnit.
+ * Generátor náhody.
+ *
+ * - Testy a simulace: deterministický mulberry32 ze `seed` – stejný seed = stejné hody,
+ *   chyby jdou zopakovat.
+ * - Server ve skutečné hře (`secure: true`): kryptograficky bezpečná náhoda
+ *   (`crypto.getRandomValues`). 32bitový seed by šlo z pár viděných hodů zpětně dopočítat
+ *   hrubou silou a předpovídat další hody a dlaždice – bezpečná náhoda to znemožní (krok 3.6).
+ *
+ * Klient náhodu nikdy nedostane ani neovlivní: hází a míchá jen server.
  */
-export type RngState = { seed: number };
+export type RngState = { seed: number; secure?: boolean };
+
+const buf = new Uint32Array(1);
 
 /** Další číslo v rozsahu [0, 1). Posune stav. */
 export function next(rng: RngState): number {
+  if (rng.secure) {
+    globalThis.crypto.getRandomValues(buf);
+    return buf[0] / 4294967296;
+  }
   let t = (rng.seed = (rng.seed + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -36,6 +48,6 @@ export function shuffle<T>(rng: RngState, items: T[]): T[] {
   return items;
 }
 
-export function createRng(seed: number): RngState {
-  return { seed: seed | 0 };
+export function createRng(seed: number, secure = false): RngState {
+  return secure ? { seed: 0, secure: true } : { seed: seed | 0 };
 }

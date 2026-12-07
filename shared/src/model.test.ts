@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   HEROES, HERO_IDS, MONSTERS, WEAPONS, SPELLS, RELICS, TILES, RULES, fullTileCards,
   hexKey, parseKey, neighbor, opposite, edgeBetween, maskOf, edgesOf, rotateMask, rotationsWithEdge,
-  hexDistance, EDGES, ORIGIN, createRng, d6, shuffle, next, emptyFame, totalFame,
+  hexDistance, EDGES, ORIGIN, createRng, d6, shuffle, next, emptyFame, totalFame, startGame,
 } from "./index.ts";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -124,5 +124,29 @@ describe("sláva", () => {
   it("součet zdrojů", () => {
     const fame = { ...emptyFame(), trophies: 3, queen: 5, spores: 1 };
     expect(totalFame({ fame })).toBe(9);
+  });
+});
+
+describe("bezpečná náhoda (server)", () => {
+  it("hody jsou 1–6, rovnoměrné a nedají se zopakovat seedem", () => {
+    const counts = [0, 0, 0, 0, 0, 0];
+    const r = createRng(42, true);
+    const N = 60000;
+    for (let i = 0; i < N; i++) counts[d6(r) - 1]++;
+    for (const c of counts) expect(Math.abs(c - N / 6)).toBeLessThan(N / 6 * 0.05);
+    const a = createRng(42, true);
+    const b = createRng(42, true);
+    const seqA = Array.from({ length: 20 }, () => d6(a)).join("");
+    const seqB = Array.from({ length: 20 }, () => d6(b)).join("");
+    expect(seqA).not.toBe(seqB);
+    expect(a.seed).toBe(0); // ve stavu není nic, z čeho by šlo hody předpovědět
+  });
+
+  it("hra s bezpečnou náhodou: dvě hry se stejnými parametry mají jiný balíček", () => {
+    const lobby = [{ id: "a", name: "A", hero: "borek" as const }, { id: "b", name: "B", hero: "mirra" as const }];
+    const g1 = startGame(lobby, 1, { secure: true }).state;
+    const g2 = startGame(lobby, 1, { secure: true }).state;
+    expect(g1.rng.secure).toBe(true);
+    expect(JSON.stringify(g1.deck)).not.toBe(JSON.stringify(g2.deck));
   });
 });

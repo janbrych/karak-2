@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { GameSchema, syncGame } from "../sync.ts";
@@ -83,7 +82,8 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       const problem = startProblem(seats);
       if (problem) return this.reject(client, problem);
 
-      const { state } = startGame(seats, randomInt(1, 2 ** 31 - 1));
+      // kostky a míchání jen na serveru, kryptograficky bezpečná náhoda (krok 3.6)
+      const { state } = startGame(seats, 0, { secure: true });
       this.game = state;
       this.state.game = new GameSchema();
       this.sync();

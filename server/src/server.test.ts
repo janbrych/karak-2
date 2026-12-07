@@ -187,6 +187,8 @@ describe("výběr hrdinů a start", () => {
     expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 7 });
     expect(room.game.players[guest.sessionId]).toMatchObject({ hero: "sedka", hp: 5 });
     expect(room.game.deck.length).toBeGreaterThan(20);
+    // kostky a míchání: bezpečná náhoda, ve stavu není seed k předpovědi
+    expect((room.game as unknown as { rng: { secure: boolean; seed: number } }).rng).toEqual({ seed: 0, secure: true });
   });
 });
 

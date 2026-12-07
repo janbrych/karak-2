@@ -102,7 +102,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 3.3 Výběr hrdiny v lobby, start hry hostitelem
 - [x] 3.4 Schema stavu hry a synchronizace na klienty
 - [x] 3.5 Akce hráčů jako zprávy, validace na serveru
-- [ ] 3.6 Kostky a losování jen na serveru (anti-cheat)
+- [x] 3.6 Kostky a losování jen na serveru (anti-cheat)
 - [ ] 3.7 Odpojení a návrat do rozehrané hry
 - [ ] 3.8 Test: 3+ hráči v různých oknech
 

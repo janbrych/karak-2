@@ -35,5 +35,8 @@ describe("kontrola zpráv od klienta", () => {
   it("nadbytečná pole zahodí", () => {
     expect(parseAction({ type: "endTurn", hp: 99 })).toEqual({ type: "endTurn" });
     expect(parseAction({ type: "move", to: "0,-1", ab: 99 })).toEqual({ type: "move", to: "0,-1" });
+    // klient nemůže poslat vlastní hod kostkou – hází jen server
+    expect(parseAction({ type: "combatRoll", dice: [6, 6] })).toEqual({ type: "combatRoll" });
+    expect(parseAction({ type: "openChest", lockpick: true, roll: 6 })).toEqual({ type: "openChest", lockpick: true });
   });
 });

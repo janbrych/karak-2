@@ -1,6 +1,7 @@
 /** Kontrola vyexportovaných modelů (krok 4.2+): platné .glb, rozumná velikost, náhled existuje. */
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HEROES, MONSTERS, TREASURES } from "../shared/src/index.ts";
 
 const DIR = new URL("../client/public/models/", import.meta.url);
 const PREVIEWS = new URL("../docs/img/models/", import.meta.url);
@@ -39,4 +40,23 @@ describe("modely z Blenderu", () => {
       expect(existsSync(new URL(f.replace(".glb", ".png"), PREVIEWS))).toBe(true);
     });
   }
+});
+
+describe("každá věc ze hry má model", () => {
+  const has = (id: string) => files.includes(`${id}.glb`);
+  it("všech 6 hrdinů, všechny příšery a královna", () => {
+    for (const id of [...Object.keys(HEROES), ...Object.keys(MONSTERS), "queen"]) expect(has(id), id).toBe(true);
+  });
+  it("rekvizity: truhla, klíč, kostka, oblouk průchodu, oltář svatyně", () => {
+    for (const id of ["truhla", "klic", "kostka", "oblouk", "oltar"]) expect(has(id), id).toBe(true);
+  });
+  it("items.glb má uzel item_<id> pro každý předmět", () => {
+    const names = new Set(readGlb(new URL("items.glb", DIR)).nodes?.map((n) => n.name));
+    for (const id of Object.keys(TREASURES)) expect(names.has(`item_${id}`), id).toBe(true);
+  });
+  it("truhla a mimik mají víko jako samostatnou část (pro animaci otevření)", () => {
+    for (const f of ["truhla.glb", "mimik.glb"]) {
+      expect(readGlb(new URL(f, DIR)).nodes?.some((n) => n.name === "lid"), f).toBe(true);
+    }
+  });
 });

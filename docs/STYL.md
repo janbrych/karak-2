@@ -116,3 +116,20 @@ jsou připravené pro animace. Truhla mimika je stejná funkce `chest()` jako ob
 | Lišejníkový mimik | Muchomůrkový obr | Sporová matka | Houbová královna |
 |---|---|---|---|
 | ![mimik](img/models/mimik.png) | ![obr](img/models/obr.png) | ![matka](img/models/matka.png) | ![královna](img/models/queen.png) |
+
+## Rekvizity (krok 4.6)
+
+| Truhla | Klíč | Kostka | Kořenový průchod | Oltář svatyně |
+|---|---|---|---|---|
+| ![truhla](img/models/truhla.png) | ![klíč](img/models/klic.png) | ![kostka](img/models/kostka.png) | ![oblouk](img/models/oblouk.png) | ![oltář](img/models/oltar.png) |
+
+- **Truhla** má víko jako samostatnou část `lid` s pantem vzadu, uvnitř leží zlaté úlomky (otevření = animace).
+- **Kostka**: stěny jsou pevně dané (glTF `+Y`=1, `−Y`=6, `+X`=2, `−X`=5, `+Z`=3, `−Z`=4, protilehlé dají 7), takže
+  klient kostku po hodu serveru natočí správným číslem nahoru.
+- Hra nemá dveře. Místo nich jsou na dlaždicích **oblouk kořenového průchodu** (portál) a **oltář svatyně**.
+- **Předměty na zemi** jsou v jednom souboru `items.glb`, každý předmět je uzel `item_<id>`. Barva proužku na
+  podstavci říká typ: zbraň bílá, kouzlo modrá, relikvie zlatá.
+
+![předměty](img/models/items.png)
+
+Test `tools/models.test.ts` hlídá, že **každý hrdina, příšera i předmět z pravidel má svůj model**.

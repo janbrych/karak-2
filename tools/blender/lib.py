@@ -362,16 +362,16 @@ def chest(name: str, wood: str, metal: str, *, w: float = 0.62, d: float = 0.42,
     """Hranatá truhla s kováním. Víko je samostatná část `lid` s pantem vzadu (otevírá se kolem osy X)."""
     W, M = material(wood), material(metal)
     body = part("chest_body", [
-        box("box", (w, d, h), W, loc=(0, 0, h / 2), bevel=0.012),
-        box("band_l", (0.05, d + 0.02, h + 0.01), M, loc=(w * 0.3, 0, h / 2)),
-        box("band_r", (0.05, d + 0.02, h + 0.01), M, loc=(-w * 0.3, 0, h / 2)),
-        box("lock", (0.08, 0.04, 0.09), M, loc=(0, -d / 2 - 0.015, h - 0.05)),
+        box("box", (w, d, h), W, bevel=0.012),  # box() má základnu v z=0
+        box("band_l", (0.05, d + 0.02, h + 0.005), M, loc=(w * 0.3, 0, 0)),
+        box("band_r", (0.05, d + 0.02, h + 0.005), M, loc=(-w * 0.3, 0, 0)),
+        box("lock", (0.08, 0.04, 0.09), M, loc=(0, -d / 2 - 0.015, h - 0.1)),
         *(body_extra or []),
     ], pivot=(0, 0, 0), parent=parent)
     lid = part("lid", [
         prism("lid_top", 4, 0.7071, 0.45, lid_h, W, loc=(0, 0, h), twist=math.pi / 4, scale=(w, d, 1)),
-        box("lid_band_l", (0.05, d + 0.03, 0.04), M, loc=(w * 0.3, 0, h + 0.02)),
-        box("lid_band_r", (0.05, d + 0.03, 0.04), M, loc=(-w * 0.3, 0, h + 0.02)),
+        box("lid_band_l", (0.05, d + 0.03, 0.04), M, loc=(w * 0.3, 0, h)),
+        box("lid_band_r", (0.05, d + 0.03, 0.04), M, loc=(-w * 0.3, 0, h)),
         *(lid_extra or []),
     ], pivot=(0, d / 2, h), parent=body)
     lid.rotation_euler.x = -open_angle  # záporně = víko se zvedá dopředu nahoru

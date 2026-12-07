@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
+import { GameSchema, syncGame } from "../sync.ts";
 import {
   HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, cleanName, makeRoomCode, startGame, startProblem, uniqueName,
   type GameState as Game, type HeroId, type LobbyPlayer,
@@ -20,9 +21,9 @@ export const GameState = schema({
   code: t.string(),
   /** sessionId hostitele – jen on spustí hru. */
   host: t.string(),
-  /** Kdo je na tahu (sessionId). Celý stav hry se synchronizuje od kroku 3.4. */
-  turn: t.string(),
   players: t.map(PlayerState),
+  /** Veřejný stav rozehrané hry (po startu). */
+  game: t.ref(GameSchema).optional(),
 }, "GameState");
 
 export type GameStateType = InstanceType<typeof GameState>;
@@ -78,12 +79,18 @@ export class GameRoom extends Room<{ state: GameStateType }> {
 
       const { state } = startGame(seats, randomInt(1, 2 ** 31 - 1));
       this.game = state;
+      this.state.game = new GameSchema();
+      this.sync();
       this.state.phase = "playing";
-      this.state.turn = state.turn?.player ?? "";
       this.lock(); // nikdo nový se už nepřipojí
       console.log(`[${this.roomId}] hra začala: ${seats.map((s) => `${s.name}=${s.hero}`).join(", ")}`);
     },
   };
+
+  /** Po každé změně úplného stavu – přenese veřejnou část klientům. */
+  sync() {
+    if (this.game && this.state.game) syncGame(this.state.game, this.game);
+  }
 
   private reject(client: Client, message: string) {
     client.send("error", { message });
@@ -121,6 +128,8 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       this.state.players.delete(client.sessionId); // i jeho hrdina se uvolní
     } else if (player) {
       player.connected = false; // v rozehrané hře zůstává (návrat řeší krok 3.7)
+      const gp = this.game?.players[client.sessionId];
+      if (gp) { gp.connected = false; this.sync(); }
     }
     // odešel hostitel → hostitelem je ten připojený, kdo je v místnosti nejdéle
     if (this.state.host === client.sessionId) {

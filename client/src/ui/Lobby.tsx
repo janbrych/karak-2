@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   CODE_LENGTH, GAME_NAME, HERO_IDS, HEROES, MAX_PLAYERS, NAME_MAX, cleanName, isRoomCode, normalizeRoomCode, startProblem,
-  type HeroId,
+  RULES, type HeroId, type PublicGame,
 } from "@game/shared";
 import type { LobbyView } from "../net.ts";
 
@@ -150,25 +150,35 @@ export function LobbyRoom(props: {
   );
 }
 
-/** Hra začala – deska a figurky přijdou v dalších krocích (3.4, 5.x). */
-export function GameStarted(props: { view: LobbyView; onLeave: () => void }) {
-  const { view } = props;
-  const onTurn = view.players.find((p) => p.id === view.turn);
+/** Rozehraná hra – zatím přehled stavu ze serveru; 3D deska přijde v krocích 5.x. */
+export function GameStarted(props: { view: LobbyView; game: PublicGame; onLeave: () => void }) {
+  const { view, game } = props;
+  const turn = game.turn;
+  const onTurn = turn ? game.players[turn.player] : null;
   return (
-    <div className="panel">
-      <h1>Hra začala!</h1>
+    <div className="panel game-hud">
+      <div className="stats">
+        <span>Kolo <b>{game.round}</b></span>
+        <span>Sporoměr <b>{game.spore}/{RULES.sporeMax}</b></span>
+        <span>Dlaždic <b>{Object.keys(game.board).length}</b> (+{game.deckLeft})</span>
+      </div>
       <ul className="players">
-        {view.players.map((p) => (
-          <li key={p.id} className={p.id === view.me ? "me" : ""}>
-            <span>{p.name}</span>
-            <span className="muted">{HEROES[p.hero as HeroId]?.name}</span>
-            {p.id === view.turn && <span className="badge you">na tahu</span>}
-            {!p.connected && <span className="badge">odpojen</span>}
-          </li>
-        ))}
+        {game.order.map((id) => {
+          const p = game.players[id];
+          return (
+            <li key={id} className={id === view.me ? "me" : ""}>
+              <span>{p.name}</span>
+              <span className="muted">{p.hero ? HEROES[p.hero].name : ""}</span>
+              <span className="hp">{"❤".repeat(Math.max(0, p.hp))}<span className="lost">{"❤".repeat(Math.max(0, p.maxHp - p.hp))}</span></span>
+              {turn?.player === id && <span className="badge you">na tahu · {turn.ab} AB</span>}
+              {!p.connected && <span className="badge">odpojen</span>}
+            </li>
+          );
+        })}
       </ul>
       <p className="hint center">
-        {onTurn?.id === view.me ? "Začínáš ty." : `Začíná ${onTurn?.name ?? "?"}.`} Herní deska se ukáže v dalším kroku.
+        {onTurn ? (turn!.player === view.me ? "Jsi na tahu." : `Na tahu je ${onTurn.name}.`) : ""}
+        {" "}Deska a ovládání přijdou v dalších krocích.
       </p>
       <button className="secondary" onClick={props.onLeave}>Odejít</button>
     </div>

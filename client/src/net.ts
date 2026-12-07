@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, type HeroId } from "@game/shared";
+import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, fromWire, type HeroId, type PublicGame, type WireGame } from "@game/shared";
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:${SERVER_PORT}`;
 
@@ -36,13 +36,13 @@ export type LobbyView = {
 
 export function lobbyView(room: Room): LobbyView {
   const s = room.state as {
-    code: string; host: string; phase: string; turn: string;
+    code: string; host: string; phase: string; game?: { turn?: { player: string } };
     players: { forEach(cb: (p: { name: string; hero: string; connected: boolean }, id: string) => void): void };
   };
   const players: LobbyView["players"] = [];
   s.players?.forEach((p, id) => players.push({ id, name: p.name, hero: p.hero ?? "", connected: p.connected }));
   return {
-    code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.turn ?? "",
+    code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.game?.turn?.player ?? "",
     me: room.sessionId, players,
   };
 }
@@ -52,3 +52,9 @@ export const send = {
   pickHero: (room: Room, hero: HeroId | "") => room.send("pickHero", { hero }),
   start: (room: Room) => room.send("start"),
 };
+
+/** Veřejný stav rozehrané hry ze Schema (null v lobby). */
+export function gameView(room: Room): PublicGame | null {
+  const g = (room.state as { game?: { toJSON(): unknown } }).game;
+  return g ? fromWire(g.toJSON() as WireGame) : null;
+}

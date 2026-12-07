@@ -100,7 +100,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 3.1 Rozjet Colyseus server lokálně
 - [x] 3.2 Lobby: vytvořit místnost, kód místnosti, připojit se přezdívkou
 - [x] 3.3 Výběr hrdiny v lobby, start hry hostitelem
-- [ ] 3.4 Schema stavu hry a synchronizace na klienty
+- [x] 3.4 Schema stavu hry a synchronizace na klienty
 - [ ] 3.5 Akce hráčů jako zprávy, validace na serveru
 - [ ] 3.6 Kostky a losování jen na serveru (anti-cheat)
 - [ ] 3.7 Odpojení a návrat do rozehrané hry

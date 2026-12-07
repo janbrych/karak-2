@@ -1,0 +1,104 @@
+/**
+ * Veřejný pohled na stav hry (krok 3.4).
+ *
+ * Server drží úplný `GameState`, ale klientům posílá jen to, co smí vidět všichni:
+ * bez pořadí balíčku dlaždic, sáčku příšer, sáčku pokladů a stavu generátoru náhody
+ * (jinak by šlo předpovědět, co padne). Z balíčků se posílá jen počet zbývajících karet.
+ */
+import type { HexKey } from "./hex.ts";
+import type { GameEvent, GameResult, GameState, PendingChoice, PlayerState, TileState, TradeOffer, TurnState } from "./types.ts";
+
+export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" | "rng"> & {
+  deckLeft: number;
+  monstersLeft: number;
+  treasuresLeft: number;
+};
+
+/** Úplný stav → veřejný pohled (hluboká kopie, bez tajných částí). */
+export function publicView(g: GameState): PublicGame {
+  const { deck, monsterBag, treasureBag, rng: _rng, ...rest } = g;
+  return structuredClone({
+    ...rest,
+    deckLeft: deck.length,
+    monstersLeft: monsterBag.length,
+    treasuresLeft: treasureBag.length,
+  });
+}
+
+// ------------------------------------------------------------------ přenos
+/*
+ * Na síti je stav uložen v Colyseus Schema (server/src/sync.ts). Schema nezná `null`
+ * ani sjednocené typy, proto:
+ *   - chybějící text = "" (hero, curse, monster, pozice královny, cameFrom),
+ *   - složitější a méně častá data jako JSON text (pending, trade, result, log).
+ * `fromWire` z toho poskládá zpět přesně `PublicGame`.
+ */
+
+export type WirePlayer = Omit<PlayerState, "hero" | "curse"> & { hero: string; curse: string };
+export type WireTile = Omit<TileState, "monster"> & { monster: string };
+export type WireTurn = Omit<TurnState, "cameFrom" | "pending" | "trade"> & { cameFrom: string; pending: string; trade: string };
+export type WireGame = Omit<PublicGame, "players" | "board" | "turn" | "queen" | "result" | "log"> & {
+  players: Record<string, WirePlayer>;
+  board: Record<string, WireTile>;
+  turn?: WireTurn;
+  queen: { hp: number; pos: string };
+  result: string;
+  log: string[];
+};
+
+const orNull = <T>(s: string | undefined): T | null => (s ? (s as T) : null);
+const json = <T>(s: string | undefined): T | null => (s ? (JSON.parse(s) as T) : null);
+
+export function toWireTurn(t: TurnState): WireTurn {
+  return {
+    ...t,
+    cameFrom: t.cameFrom ?? "",
+    pending: t.pending ? JSON.stringify(t.pending) : "",
+    trade: t.trade ? JSON.stringify(t.trade) : "",
+  };
+}
+
+/** JSON ze Schema (`state.game.toJSON()`) → veřejný pohled. */
+export function fromWire(w: WireGame): PublicGame {
+  const players: PublicGame["players"] = {};
+  for (const [id, p] of Object.entries(w.players ?? {})) {
+    players[id] = {
+      ...p,
+      hero: orNull(p.hero),
+      curse: orNull(p.curse),
+      weapons: [...(p.weapons ?? [])],
+      spells: [...(p.spells ?? [])],
+      relics: [...(p.relics ?? [])],
+      trophies: [...(p.trophies ?? [])],
+      fame: { ...p.fame },
+      stats: { ...p.stats },
+    };
+  }
+  const board: PublicGame["board"] = {};
+  for (const [key, t] of Object.entries(w.board ?? {})) {
+    board[key as HexKey] = { ...t, monster: orNull(t.monster), items: [...(t.items ?? [])] };
+  }
+  const turn: TurnState | null = w.turn?.player
+    ? {
+        ...w.turn,
+        cameFrom: orNull(w.turn.cameFrom),
+        pending: json<PendingChoice>(w.turn.pending),
+        trade: json<TradeOffer>(w.turn.trade),
+      }
+    : null;
+  return {
+    phase: w.phase,
+    round: w.round,
+    order: [...(w.order ?? [])],
+    players,
+    board,
+    turn,
+    queen: { hp: w.queen.hp, pos: orNull(w.queen.pos) },
+    spore: w.spore,
+    result: json<GameResult>(w.result),
+    log: (w.log ?? []).map((e) => JSON.parse(e) as GameEvent),
+    deckLeft: w.deckLeft,
+    monstersLeft: w.monstersLeft,
+    treasuresLeft: w.treasuresLeft,
+  };
+}

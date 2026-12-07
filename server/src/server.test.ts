@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
-import { GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, isRoomCode } from "@game/shared";
+import {
+  GAME_NAME, MAX_PLAYERS, PROTOCOL_VERSION, ROOM_NAME, fromWire, isRoomCode, publicView, type GameState, type WireGame,
+} from "@game/shared";
 import { createGameServer } from "./app.ts";
 
 let colyseus: ColyseusTestServer;
@@ -166,7 +168,7 @@ describe("výběr hrdinů a start", () => {
     host.send("start");
     await tick();
     expect(guest.state.phase).toBe("playing");
-    expect([host.sessionId, guest.sessionId]).toContain(guest.state.turn);
+    expect([host.sessionId, guest.sessionId]).toContain(guest.state.game?.turn?.player);
     await expect(joinCode(host.roomId, "Pozdě")).rejects.toThrow();
 
     const err = nextError(guest);
@@ -185,5 +187,26 @@ describe("výběr hrdinů a start", () => {
     expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 7 });
     expect(room.game.players[guest.sessionId]).toMatchObject({ hero: "sedka", hp: 5 });
     expect(room.game.deck.length).toBeGreaterThan(20);
+  });
+});
+
+describe("synchronizace hry na klienty", () => {
+  it("po startu má každý klient stejný veřejný stav jako server", async () => {
+    const host = await create("Ana");
+    const guest = await joinCode(host.roomId, "Bob");
+    await tick();
+    host.send("pickHero", { hero: "zar" });
+    guest.send("pickHero", { hero: "vesna" });
+    await tick();
+    host.send("start");
+    await tick();
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    const expected = publicView(room.game);
+    for (const c of [host, guest]) {
+      const view = fromWire((c.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON());
+      expect(view).toEqual(expected);
+      expect(view.players[c.sessionId].hero).toBeTruthy();
+      expect(view.board["0,0"].def).toBe("brana");
+    }
   });
 });

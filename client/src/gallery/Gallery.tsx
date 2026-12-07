@@ -3,11 +3,11 @@
  * na dlaždici ve stylu hry. Slouží ke schválení stylu a ke kontrole modelů.
  */
 import { Suspense, useEffect, useState } from "react";
-import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Atmosphere } from "../scene/Lights.tsx";
-import { Bloom, EFFECTS_ON } from "../scene/effects/Bloom.tsx";
-import { HexPlatform } from "../scene/HexPlatform.tsx";
+import { GameCanvas } from "../scene/GameCanvas.tsx";
+import { Tile } from "../scene/Tile.tsx";
+import { FLOOR_Y } from "../scene/tileLayout.ts";
+import { maskOf } from "@game/shared";
 import { LOOPING, Model, type Clip } from "../scene/Model.tsx";
 import { useGLTF } from "@react-three/drei";
 import { modelUrl } from "../scene/Model.tsx";
@@ -31,12 +31,10 @@ export function Gallery() {
 
   return (
     <>
-      <Canvas shadows camera={{ position: [2.6, 2.4, 4.2], fov: 40 }}>
-        <Atmosphere />
-        {EFFECTS_ON && <Bloom />}
-        <HexPlatform spin={false} />
+      <GameCanvas camera={{ position: [2.6, 2.2, 4.2], fov: 40 }}>
+        <Tile def="chodba" openings={maskOf([0, 3])} seed="galerie" />
         <Suspense fallback={null}>
-          {current && <Model key={`${current}-${String(dissolve)}`} id={current} position={[0, 0.62, 0]} animation={clip}
+          {current && <Model key={`${current}-${String(dissolve)}`} id={current} position={[0, FLOOR_Y, 0]} animation={clip}
             dissolve={dissolve} onDissolved={() => setTimeout(() => setDissolve(false), 900)}
             onFinished={(c) => c !== "death" && c !== "open" && setClip("idle")} />}
           {current && <ClipList id={current} onClips={(list) => {
@@ -44,8 +42,8 @@ export function Gallery() {
             setClip(list.includes("idle") ? "idle" : undefined);
           }} />}
         </Suspense>
-        <OrbitControls target={[0, 1.1, 0]} minDistance={1.5} maxDistance={12} maxPolarAngle={1.45} />
-      </Canvas>
+        <OrbitControls target={[0, 0.9, 0]} minDistance={1.5} maxDistance={12} maxPolarAngle={1.45} />
+      </GameCanvas>
       <div className="panel gallery">
         <h1>Galerie modelů</h1>
         <div className="actions">

@@ -119,7 +119,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 4.10 Efekty: částice, záře, mlha, rozpad příšery
 
 ### 5 Klient a UI
-- [ ] 5.1 Vite + React + React Three Fiber, první scéna
+- [x] 5.1 Vite + React + React Three Fiber, první scéna
 - [ ] 5.2 Kamera: otáčení, zoom, sledování aktivního hráče
 - [ ] 5.3 Vykreslení desky ze stavu hry
 - [ ] 5.4 Načtení figurek `.glb`, pohyb s animací

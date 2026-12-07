@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
-import { HexPlatform } from "./scene/HexPlatform.tsx";
-import { Atmosphere } from "./scene/Lights.tsx";
+import { GameCanvas } from "./scene/GameCanvas.tsx";
+import { MenuScene } from "./scene/MenuScene.tsx";
 import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
-import type { Action, PublicGame } from "@game/shared";
+import type { Action, HeroId, PublicGame } from "@game/shared";
 import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
 const NAME_KEY = "sezeru.name";
@@ -36,6 +35,8 @@ export function App() {
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [connection, setConnection] = useState<"ok" | "lost">("ok");
+  /** Hráč odešel sám (tlačítko Odejít) – nehlásit to jako výpadek. */
+  const leavingRef = useRef(false);
 
   /** Napojí UI na místnost (po vstupu i po návratu). */
   const attach = useCallback((room: Room) => {
@@ -62,7 +63,8 @@ export function App() {
       setLegal([]);
       setConnection("ok");
       setUrlCode(null);
-      if (closeCode > 1000) setError("Spojení se serverem se přerušilo.");
+      if (closeCode > 1000 && !leavingRef.current) setError("Spojení se serverem se přerušilo.");
+      leavingRef.current = false;
     });
     update();
     setUrlCode(room.roomId);
@@ -97,16 +99,18 @@ export function App() {
   const leave = useCallback(() => {
     const inGame = roomRef.current && (roomRef.current.state as { phase?: string }).phase === "playing";
     if (inGame && !confirm("Opravdu opustit rozehranou hru? Tahy za tebe pak bude hrát počítač.")) return;
+    leavingRef.current = true;
     roomRef.current?.leave();
   }, []);
 
   return (
     <>
-      <Canvas shadows camera={{ position: [6, 7, 9], fov: 45 }}>
-        <Atmosphere />
-        <HexPlatform />
-        <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} autoRotate={!view} autoRotateSpeed={0.4} />
-      </Canvas>
+      <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
+        {/* deska ze stavu hry přijde v 5.3; zatím úvodní scéna i během hry */}
+        <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />
+        <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, view?.phase === "playing" ? 0.6 : 2.6, 0]}
+          autoRotate={!view || view.phase === "lobby"} autoRotateSpeed={0.35} />
+      </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
       <div className="overlay">
         {view?.phase === "lobby" && (

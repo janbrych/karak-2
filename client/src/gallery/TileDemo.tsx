@@ -3,12 +3,9 @@
  * Slouží ke kontrole kroků 4.8–4.10 před napojením na skutečnou hru (větev 5).
  */
 import { useState } from "react";
-import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { hexKey, maskOf, TILES, type Edge, type Hex, type TileDefId } from "@game/shared";
-import { Atmosphere } from "../scene/Lights.tsx";
-import { Bloom, EFFECTS_ON } from "../scene/effects/Bloom.tsx";
-import { Dust } from "../scene/effects/Spores.tsx";
+import { GameCanvas } from "../scene/GameCanvas.tsx";
 import { Tile } from "../scene/Tile.tsx";
 import { tileCenter } from "../scene/style.ts";
 
@@ -32,17 +29,14 @@ export function TileDemo() {
   const [round, setRound] = useState(0); // každé „Odkrýt znovu“ = nové namontování dlaždic s animací
   return (
     <>
-      <Canvas shadows camera={{ position: [1, 21, 13], fov: 42 }}>
-        <Atmosphere />
-        {EFFECTS_ON && <Bloom />}
-        <Dust />
+      <GameCanvas camera={{ position: [1, 21, 13], fov: 42 }} dust>
         {LAYOUT.map(({ hex, def, open }, i) => {
           const key = hexKey(hex);
           return <Tile key={`${key}-${round}`} def={def} reveal={{ from: open[0] === undefined ? null : open[0], delay: 0.3 + i * 0.35 }} openings={maskOf(open)} seed={key} position={tileCenter(key)}
             infected={def === "zamoreny" || (infected && hex.q < 0 && !TILES[def].safe)} />;
         })}
         <OrbitControls target={[0, 0, 0]} minDistance={3} maxDistance={30} maxPolarAngle={1.35} />
-      </Canvas>
+      </GameCanvas>
       <div className="panel gallery">
         <h1>Dlaždice</h1>
         <p className="hint">Všech 11 typů, postupně se odkrývají. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>

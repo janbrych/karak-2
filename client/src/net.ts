@@ -1,5 +1,5 @@
 import { Client, type Room } from "@colyseus/sdk";
-import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT } from "@game/shared";
+import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, type HeroId } from "@game/shared";
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:${SERVER_PORT}`;
 
@@ -29,16 +29,26 @@ export type LobbyView = {
   code: string;
   host: string;
   phase: string;
+  turn: string;
   me: string;
-  players: { id: string; name: string; connected: boolean }[];
+  players: { id: string; name: string; hero: string; connected: boolean }[];
 };
 
 export function lobbyView(room: Room): LobbyView {
   const s = room.state as {
-    code: string; host: string; phase: string;
-    players: { forEach(cb: (p: { name: string; connected: boolean }, id: string) => void): void };
+    code: string; host: string; phase: string; turn: string;
+    players: { forEach(cb: (p: { name: string; hero: string; connected: boolean }, id: string) => void): void };
   };
   const players: LobbyView["players"] = [];
-  s.players?.forEach((p, id) => players.push({ id, name: p.name, connected: p.connected }));
-  return { code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", me: room.sessionId, players };
+  s.players?.forEach((p, id) => players.push({ id, name: p.name, hero: p.hero ?? "", connected: p.connected }));
+  return {
+    code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.turn ?? "",
+    me: room.sessionId, players,
+  };
 }
+
+/** Zprávy pro server v lobby. */
+export const send = {
+  pickHero: (room: Room, hero: HeroId | "") => room.send("pickHero", { hero }),
+  start: (room: Room) => room.send("start"),
+};

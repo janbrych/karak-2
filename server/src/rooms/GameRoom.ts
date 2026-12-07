@@ -1,24 +1,36 @@
+import { randomInt } from "node:crypto";
 import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
-import { MAX_PLAYERS, PROTOCOL_VERSION, cleanName, makeRoomCode, uniqueName } from "@game/shared";
+import {
+  HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, cleanName, makeRoomCode, startGame, startProblem, uniqueName,
+  type GameState as Game, type HeroId, type LobbyPlayer,
+} from "@game/shared";
 
 export const PlayerState = schema({
   name: t.string(),
+  /** Vybraný hrdina ("" = zatím žádný). */
+  hero: t.string().default(""),
   connected: t.boolean().default(true),
 }, "PlayerState");
 
 export const GameState = schema({
+  /** "lobby" → "playing" → "ended" */
   phase: t.string().default("lobby"),
   /** Kód místnosti, který hostitel nadiktuje kamarádům (= roomId). */
   code: t.string(),
-  /** sessionId hostitele – jen on spustí hru (krok 3.3). */
+  /** sessionId hostitele – jen on spustí hru. */
   host: t.string(),
+  /** Kdo je na tahu (sessionId). Celý stav hry se synchronizuje od kroku 3.4. */
+  turn: t.string(),
   players: t.map(PlayerState),
 }, "GameState");
 
 export type GameStateType = InstanceType<typeof GameState>;
 
 export type JoinOptions = { name?: string; protocol?: number };
+
+/** Zprávy, které klient posílá v lobby. */
+export type PickHeroMessage = { hero: HeroId | "" };
 
 /** Kódy místností, které právě existují (jeden proces serveru). */
 const activeCodes = new Set<string>();
@@ -36,6 +48,46 @@ function freshCode(): string {
  */
 export class GameRoom extends Room<{ state: GameStateType }> {
   maxClients = MAX_PLAYERS;
+  /** Úplný stav hry podle pravidel (shared). Rozhoduje jen server. */
+  game: Game | null = null;
+
+  messages = {
+    /** Výběr hrdiny. Prázdný řetězec = zrušit výběr. */
+    pickHero: (client: Client, msg: PickHeroMessage) => {
+      if (this.state.phase !== "lobby") return this.reject(client, "Hra už běží.");
+      const hero = msg?.hero ?? "";
+      if (hero !== "" && !HERO_IDS.includes(hero)) return this.reject(client, "Neznámý hrdina.");
+      const me = this.state.players.get(client.sessionId);
+      if (!me) return;
+      if (hero !== "") {
+        for (const [id, p] of this.state.players) {
+          if (id !== client.sessionId && p.hero === hero) return this.reject(client, `${p.name} už má tohoto hrdinu.`);
+        }
+      }
+      me.hero = hero;
+    },
+
+    /** Hostitel spustí hru. */
+    start: (client: Client) => {
+      if (this.state.phase !== "lobby") return this.reject(client, "Hra už běží.");
+      if (client.sessionId !== this.state.host) return this.reject(client, "Hru spouští hostitel.");
+      const seats: LobbyPlayer[] = [];
+      for (const [id, p] of this.state.players) seats.push({ id, name: p.name, hero: p.hero as HeroId });
+      const problem = startProblem(seats);
+      if (problem) return this.reject(client, problem);
+
+      const { state } = startGame(seats, randomInt(1, 2 ** 31 - 1));
+      this.game = state;
+      this.state.phase = "playing";
+      this.state.turn = state.turn?.player ?? "";
+      this.lock(); // nikdo nový se už nepřipojí
+      console.log(`[${this.roomId}] hra začala: ${seats.map((s) => `${s.name}=${s.hero}`).join(", ")}`);
+    },
+  };
+
+  private reject(client: Client, message: string) {
+    client.send("error", { message });
+  }
 
   onCreate() {
     const code = freshCode();
@@ -65,9 +117,15 @@ export class GameRoom extends Room<{ state: GameStateType }> {
 
   onLeave(client: Client) {
     const player = this.state.players.get(client.sessionId);
-    this.state.players.delete(client.sessionId);
-    // odešel hostitel → hostitelem je ten, kdo je v místnosti nejdéle
-    if (this.state.host === client.sessionId) this.state.host = this.state.players.keys().next().value ?? "";
+    if (this.state.phase === "lobby") {
+      this.state.players.delete(client.sessionId); // i jeho hrdina se uvolní
+    } else if (player) {
+      player.connected = false; // v rozehrané hře zůstává (návrat řeší krok 3.7)
+    }
+    // odešel hostitel → hostitelem je ten připojený, kdo je v místnosti nejdéle
+    if (this.state.host === client.sessionId) {
+      this.state.host = [...this.state.players].find(([, p]) => p.connected)?.[0] ?? "";
+    }
     console.log(`[${this.roomId}] - ${player?.name}`);
   }
 

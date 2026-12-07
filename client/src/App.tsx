@@ -4,8 +4,8 @@ import { OrbitControls } from "@react-three/drei";
 import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { HexPlatform } from "./scene/HexPlatform.tsx";
-import { createGame, errorText, joinByCode, lobbyView, type LobbyView } from "./net.ts";
-import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
+import { createGame, errorText, joinByCode, lobbyView, send, type LobbyView } from "./net.ts";
+import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
 const NAME_KEY = "sezeru.name";
 
@@ -26,6 +26,8 @@ export function App() {
   const [view, setView] = useState<LobbyView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const enter = useCallback(async (connect: () => Promise<Room>, name: string, code?: string) => {
     setBusy(true);
@@ -36,6 +38,12 @@ export function App() {
       roomRef.current = room;
       const update = () => setView(lobbyView(room));
       room.onStateChange(update);
+      // odmítnutá akce (např. hrdina je obsazený) – krátce ukázat
+      room.onMessage("error", (m: { message: string }) => {
+        setNotice(m.message);
+        clearTimeout(noticeTimer.current);
+        noticeTimer.current = setTimeout(() => setNotice(null), 3500);
+      });
       room.onLeave((closeCode) => {
         roomRef.current = null;
         setView(null);
@@ -65,9 +73,13 @@ export function App() {
         <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} autoRotate={!view} autoRotateSpeed={0.4} />
       </Canvas>
       <div className="overlay">
-        {view ? (
-          <LobbyRoom view={view} onLeave={leave} />
-        ) : (
+        {view?.phase === "lobby" && (
+          <LobbyRoom view={view} notice={notice} onLeave={leave}
+            onPick={(hero) => roomRef.current && send.pickHero(roomRef.current, hero)}
+            onStart={() => roomRef.current && send.start(roomRef.current)} />
+        )}
+        {view && view.phase !== "lobby" && <GameStarted view={view} onLeave={leave} />}
+        {!view && (
           <Menu
             initialName={localStorage.getItem(NAME_KEY) ?? ""}
             initialCode={codeFromUrl()}

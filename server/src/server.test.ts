@@ -14,6 +14,10 @@ const tick = () => new Promise((r) => setTimeout(r, 100));
 
 const create = (name: string, protocol = PROTOCOL_VERSION) => colyseus.sdk.create(ROOM_NAME, { name, protocol });
 const joinCode = (code: string, name: string) => colyseus.sdk.joinById(code, { name, protocol: PROTOCOL_VERSION });
+/** Další chybová zpráva, kterou server pošle tomuto klientovi. */
+const nextError = (room: { onMessage: (t: string, cb: (m: { message: string }) => void) => unknown }) =>
+  new Promise<string>((resolve) => room.onMessage("error", (m) => resolve(m.message)));
+const heroOf = (room: { state: { players: Map<string, { hero: string }> } }, id: string) => room.state.players.get(id)?.hero;
 const names = (room: { state: { players: Map<string, { name: string }> } }) => [...room.state.players.values()].map((p) => p.name);
 
 describe("server", () => {
@@ -89,5 +93,97 @@ describe("lobby", () => {
     const host = await create("Ana");
     const other = await colyseus.sdk.joinOrCreate(ROOM_NAME, { name: "Cizí", protocol: PROTOCOL_VERSION });
     expect(other.roomId).not.toBe(host.roomId);
+  });
+});
+
+describe("výběr hrdinů a start", () => {
+  async function two() {
+    const host = await create("Ana");
+    const guest = await joinCode(host.roomId, "Bob");
+    await tick();
+    return { host, guest };
+  }
+
+  it("hráč si vybere hrdinu, ostatní to vidí; výběr jde zrušit", async () => {
+    const { host, guest } = await two();
+    guest.send("pickHero", { hero: "vesna" });
+    await tick();
+    expect(heroOf(host, guest.sessionId)).toBe("vesna");
+    guest.send("pickHero", { hero: "" });
+    await tick();
+    expect(heroOf(host, guest.sessionId)).toBe("");
+  });
+
+  it("stejného hrdinu nemůžou mít dva", async () => {
+    const { host, guest } = await two();
+    host.send("pickHero", { hero: "borek" });
+    await tick();
+    const err = nextError(guest);
+    guest.send("pickHero", { hero: "borek" });
+    expect(await err).toMatch(/Ana už má/);
+    expect(heroOf(host, guest.sessionId)).toBe("");
+  });
+
+  it("neznámý hrdina je odmítnut", async () => {
+    const { guest } = await two();
+    const err = nextError(guest);
+    guest.send("pickHero", { hero: "superman" });
+    expect(await err).toMatch(/Neznámý/);
+  });
+
+  it("odchod uvolní hrdinu", async () => {
+    const { host, guest } = await two();
+    guest.send("pickHero", { hero: "zar" });
+    await tick();
+    await guest.leave();
+    await tick();
+    host.send("pickHero", { hero: "zar" });
+    await tick();
+    expect(heroOf(host, host.sessionId)).toBe("zar");
+  });
+
+  it("spustit může jen hostitel a jen když mají všichni hrdinu", async () => {
+    const { host, guest } = await two();
+    host.send("pickHero", { hero: "borek" });
+    await tick();
+    let err = nextError(host);
+    host.send("start");
+    expect(await err).toMatch(/nemá hrdinu/);
+
+    guest.send("pickHero", { hero: "mirra" });
+    await tick();
+    err = nextError(guest);
+    guest.send("start");
+    expect(await err).toMatch(/hostitel/);
+    expect(host.state.phase).toBe("lobby");
+  });
+
+  it("start: hra běží, někdo je na tahu, nikdo nový se nepřipojí, hrdinové jsou zamčení", async () => {
+    const { host, guest } = await two();
+    host.send("pickHero", { hero: "borek" });
+    guest.send("pickHero", { hero: "mirra" });
+    await tick();
+    host.send("start");
+    await tick();
+    expect(guest.state.phase).toBe("playing");
+    expect([host.sessionId, guest.sessionId]).toContain(guest.state.turn);
+    await expect(joinCode(host.roomId, "Pozdě")).rejects.toThrow();
+
+    const err = nextError(guest);
+    guest.send("pickHero", { hero: "zar" });
+    expect(await err).toMatch(/už běží/);
+  });
+
+  it("server drží úplný stav hry podle pravidel", async () => {
+    const { host, guest } = await two();
+    host.send("pickHero", { hero: "kamenec" });
+    guest.send("pickHero", { hero: "sedka" });
+    await tick();
+    host.send("start");
+    await tick();
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: { players: Record<string, { hero: string; hp: number }>; deck: unknown[] } };
+    expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 7 });
+    expect(room.game.players[guest.sessionId]).toMatchObject({ hero: "sedka", hp: 5 });
+    expect(room.game.deck.length).toBeGreaterThan(20);
   });
 });

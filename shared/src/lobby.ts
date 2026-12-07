@@ -1,6 +1,8 @@
 /**
- * Lobby: kód místnosti a přezdívky. Sdílí klient (kontrola formuláře) i server.
+ * Lobby: kód místnosti, přezdívky, výběr hrdinů. Sdílí klient (kontrola formuláře) i server.
  */
+import { RULES } from "./config.ts";
+import { HERO_IDS, type HeroId } from "./content/heroes.ts";
 
 /** Znaky kódu – bez 0/O, 1/I/L, aby se kód dal snadno nadiktovat. */
 export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -38,4 +40,17 @@ export function uniqueName(name: string, taken: Iterable<string>): string {
     const candidate = name.slice(0, NAME_MAX - suffix.length) + suffix;
     if (!used.has(candidate.toLowerCase())) return candidate;
   }
+}
+
+/**
+ * Proč hru ještě nejde spustit (null = jde). Stejná kontrola běží na klientu (text u tlačítka)
+ * i na serveru (rozhoduje).
+ */
+export function startProblem(players: { hero: string }[]): string | null {
+  if (players.length < RULES.minPlayers) return `Potřebujete aspoň ${RULES.minPlayers} hráče.`;
+  if (players.length > RULES.maxPlayers) return `Hrát může nejvýš ${RULES.maxPlayers} hráčů.`;
+  const missing = players.filter((p) => !HERO_IDS.includes(p.hero as HeroId)).length;
+  if (missing) return missing === 1 ? "Jeden hráč ještě nemá hrdinu." : `${missing} hráči ještě nemají hrdinu.`;
+  if (new Set(players.map((p) => p.hero)).size !== players.length) return "Každý hrdina může být ve hře jen jednou.";
+  return null;
 }

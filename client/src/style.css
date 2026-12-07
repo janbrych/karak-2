@@ -36,3 +36,25 @@ button.secondary:hover:not(:disabled) { background: #232c1b; }
 
 .panel p { margin: 0; }
 .ok { color: #9be36b; } .err { color: #ff8a6b; font-size: 14px; } .wait { color: #e3c76b; font-size: 14px; }
+
+/* lobby – výběr hrdinů */
+.panel.lobby { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.lobby-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.lobby-head .bigcode { text-align: left; font-size: 36px; }
+button.small { font-size: 13px; padding: 6px 10px; }
+.muted { color: #8f9b7b; font-size: 13px; }
+.players li .muted { margin-left: 4px; }
+.heroes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+@media (max-width: 380px) { .heroes { grid-template-columns: repeat(2, 1fr); } }
+button.hero { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 8px 9px; background: #1c2316; color: #e8eadf; border: 1px solid #3b4a2c; font-weight: 400; }
+button.hero:hover:not(:disabled) { background: #263020; border-color: #5f7a45; }
+button.hero.picked { border-color: #9be36b; background: #2b3a1f; box-shadow: 0 0 0 1px #9be36b inset; }
+button.hero:disabled { opacity: 0.4; }
+.hero-name { font-weight: 700; font-size: 15px; }
+.hero-title { font-size: 11px; color: #a9b593; }
+.hero-ability { font-size: 12px; color: #d9f0b8; }
+.center { text-align: center; }
+.hero-name { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 4px; }
+.hero-hp { font-size: 11px; font-weight: 500; color: #ff9b8a; white-space: nowrap; }
+.hero-owner { font-size: 12px; color: #e3c76b; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_ALPHABET, cleanName, isRoomCode, makeRoomCode, normalizeRoomCode, uniqueName } from "./index.ts";
+import { CODE_ALPHABET, cleanName, isRoomCode, makeRoomCode, normalizeRoomCode, startProblem, uniqueName } from "./index.ts";
 
 describe("kód místnosti", () => {
   it("má 4 znaky z abecedy bez záměnných znaků", () => {
@@ -30,5 +30,16 @@ describe("přezdívka", () => {
     expect(uniqueName("Jan", ["jan"])).toBe("Jan 2");
     expect(uniqueName("Jan", ["Jan", "Jan 2"])).toBe("Jan 3");
     expect(uniqueName("x".repeat(20), ["x".repeat(20)])).toBe("x".repeat(18) + " 2");
+  });
+});
+
+describe("start hry z lobby", () => {
+  it("chce 2–5 hráčů, každý s jiným hrdinou", () => {
+    expect(startProblem([{ hero: "borek" }])).toMatch(/aspoň 2/);
+    expect(startProblem([{ hero: "borek" }, { hero: "" }])).toMatch(/Jeden hráč/);
+    expect(startProblem([{ hero: "" }, { hero: "" }, { hero: "zar" }])).toMatch(/2 hráči/);
+    expect(startProblem([{ hero: "borek" }, { hero: "borek" }])).toMatch(/jen jednou/);
+    expect(startProblem([{ hero: "borek" }, { hero: "nikdo" }])).toMatch(/nemá hrdinu/);
+    expect(startProblem([{ hero: "borek" }, { hero: "mirra" }])).toBeNull();
   });
 });

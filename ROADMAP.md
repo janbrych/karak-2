@@ -111,7 +111,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 4.2 Blender pipeline: Python skript → export `.glb` + render náhledu
 - [x] 4.3 Testovací figurka hrdiny + plošina → schválení stylu
 - [x] 4.4 Všech 6 hrdinů
-- [ ] 4.5 Příšery a boss
+- [x] 4.5 Příšery a boss
 - [ ] 4.6 Rekvizity: truhla, dveře, kostka, předměty na zemi
 - [ ] 4.7 Kostry a animace: idle, chůze/skok, útok, zásah, smrt
 - [ ] 4.8 Procedurální dlaždice z hexagonových sloupků (v kódu)

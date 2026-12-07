@@ -102,3 +102,17 @@ přidá vlastní oblečení a výbavu podle popisu v [PRAVIDLA.md](PRAVIDLA.md).
 |---|---|---|
 | ![Kamenec](img/models/kamenec.png) | ![Žár](img/models/zar.png) | ![Šedka](img/models/sedka.png) |
 | strážce, kamenná maska, kopí s runami | mnich, holá hlava, ruce v plamenech | lupička, kapuce, šála, dvě dýky, paklíče |
+
+## Příšery a královna (krok 4.5)
+
+Příšery mají vlastní tvary (houba na nožkách, shluk krystalů, článkovaný had, pavoučí nohy), ale stejná
+pravidla: hrany, žádné koule, svítí jen oči a póry. Části s klouby (`body`, `head`, `leg_*`, `seg_*`, `lid`)
+jsou připravené pro animace. Truhla mimika je stejná funkce `chest()` jako obyčejná truhla v kroku 4.6.
+
+| Plíživá bedla | Sporový obláček | Kořenový had | Plesnivý kostlivec |
+|---|---|---|---|
+| ![bedla](img/models/bedla.png) | ![obláček](img/models/oblacek.png) | ![had](img/models/had.png) | ![kostlivec](img/models/kostlivec.png) |
+
+| Lišejníkový mimik | Muchomůrkový obr | Sporová matka | Houbová královna |
+|---|---|---|---|
+| ![mimik](img/models/mimik.png) | ![obr](img/models/obr.png) | ![matka](img/models/matka.png) | ![královna](img/models/queen.png) |

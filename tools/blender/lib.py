@@ -353,3 +353,35 @@ def humanoid(name: str, colors: dict, *, width: float = 1.0, robe: str | None = 
     if back:
         part("back", back, pivot=(0, 0.15, 0.7), parent=body)
     return {"root": root, "base": base, "legs": legs, "body": body, "head": head_obj, "arms": arms}
+
+
+# ------------------------------------------------------------------ truhla (mimik + rekvizita)
+def chest(name: str, wood: str, metal: str, *, w: float = 0.62, d: float = 0.42, h: float = 0.3,
+          lid_h: float = 0.16, open_angle: float = 0.0, parent=None,
+          body_extra: list | None = None, lid_extra: list | None = None) -> dict:
+    """Hranatá truhla s kováním. Víko je samostatná část `lid` s pantem vzadu (otevírá se kolem osy X)."""
+    W, M = material(wood), material(metal)
+    body = part("chest_body", [
+        box("box", (w, d, h), W, loc=(0, 0, h / 2), bevel=0.012),
+        box("band_l", (0.05, d + 0.02, h + 0.01), M, loc=(w * 0.3, 0, h / 2)),
+        box("band_r", (0.05, d + 0.02, h + 0.01), M, loc=(-w * 0.3, 0, h / 2)),
+        box("lock", (0.08, 0.04, 0.09), M, loc=(0, -d / 2 - 0.015, h - 0.05)),
+        *(body_extra or []),
+    ], pivot=(0, 0, 0), parent=parent)
+    lid = part("lid", [
+        prism("lid_top", 4, 0.7071, 0.45, lid_h, W, loc=(0, 0, h), twist=math.pi / 4, scale=(w, d, 1)),
+        box("lid_band_l", (0.05, d + 0.03, 0.04), M, loc=(w * 0.3, 0, h + 0.02)),
+        box("lid_band_r", (0.05, d + 0.03, 0.04), M, loc=(-w * 0.3, 0, h + 0.02)),
+        *(lid_extra or []),
+    ], pivot=(0, d / 2, h), parent=body)
+    lid.rotation_euler.x = -open_angle  # záporně = víko se zvedá dopředu nahoru
+    return {"body": body, "lid": lid}
+
+
+def strut(name: str, p0, p1, r0: float, r1: float | None = None, mat=None, sides: int = 6, overlap: float = 0.0) -> bpy.types.Object:
+    """Hranol z bodu p0 do bodu p1 (nohy pavouka, články hada, kořeny)."""
+    d = Vector(p1) - Vector(p0)
+    length = d.length + overlap
+    o = prism(name, sides, r0, r0 if r1 is None else r1, length, mat, loc=Vector(p0) - d.normalized() * overlap / 2)
+    o.rotation_euler = (0, math.acos(max(-1, min(1, d.z / d.length))), math.atan2(d.y, d.x))  # XYZ: náklon, pak otočení
+    return o

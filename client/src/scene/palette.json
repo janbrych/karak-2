@@ -1,0 +1,63 @@
+{
+  "$comment": "Jediný zdroj barev a rozměrů pro klienta (Three.js) i Blender skripty (tools/blender). Krok 4.1.",
+  "background": "#12160f",
+  "fog": { "color": "#12160f", "near": 14, "far": 34 },
+  "light": {
+    "sky": "#cfe8b0",
+    "ground": "#1d2416",
+    "hemisphere": 0.55,
+    "sun": "#fff1d0",
+    "sunIntensity": 1.7,
+    "sunPosition": [6, 12, 5]
+  },
+  "size": {
+    "hex": 0.5,
+    "hexGap": 0.04,
+    "tileRings": 3,
+    "tile": 3.3,
+    "floor": 0.35,
+    "wall": 0.9,
+    "figure": 1.4,
+    "figureBase": 0.42
+  },
+  "stone": {
+    "floor": ["#5d6b4a", "#66744f", "#53603f", "#6f7b58"],
+    "wall": ["#4a5440", "#545e48", "#424b39"],
+    "moss": "#6f8f3a"
+  },
+  "tiles": {
+    "brana": { "floor": "#7a6f58", "wall": "#5e5545", "glow": "#ffcf7a" },
+    "chodba": { "floor": "#5f6a52", "wall": "#4a5440" },
+    "rozcesti": { "floor": "#5f6a52", "wall": "#4a5440" },
+    "sin": { "floor": "#66705a", "wall": "#4d5743" },
+    "doupe": { "floor": "#3f4536", "wall": "#33382c", "accent": "#d8d2bf" },
+    "pokladnice": { "floor": "#8a7a45", "wall": "#5e5434", "accent": "#e8c35a" },
+    "straznice": { "floor": "#5a6460", "wall": "#454e4b", "accent": "#b8bcb0" },
+    "svatyne": { "floor": "#c9cbbf", "wall": "#9fa296", "glow": "#6fc3ff" },
+    "koren": { "floor": "#5b4630", "wall": "#45341f", "glow": "#3fe0c8" },
+    "zamoreny": { "floor": "#4b3f57", "wall": "#3a3044", "accent": "#7a9a3a", "glow": "#9a5cd6" },
+    "srdce": { "floor": "#3a2a45", "wall": "#2c1f36", "glow": "#b06cff" }
+  },
+  "mushroom": { "orange": "#e07a3a", "red": "#d0423a", "purple": "#9a5cd6", "turquoise": "#3fd0c0", "cap": "#f1e6c8" },
+  "spore": { "infected": "#a46cff", "particles": "#c9a8ff" },
+  "heroes": {
+    "mirra": { "main": "#5f9a37", "second": "#8a6a3a", "accent": "#e07a3a", "skin": "#e0b48c" },
+    "borek": { "main": "#8a8d80", "second": "#4f6b3a", "accent": "#c9c2a5", "skin": "#c99a72" },
+    "vesna": { "main": "#8a5a3a", "second": "#4a3a2a", "accent": "#3fd0c0", "skin": "#e8c09a" },
+    "kamenec": { "main": "#8b8f92", "second": "#5a5e60", "accent": "#7fb7c9", "skin": "#b8bcb0" },
+    "zar": { "main": "#d0542a", "second": "#8a2f1c", "accent": "#ffb347", "skin": "#c58a5e" },
+    "sedka": { "main": "#5a3a7a", "second": "#2e2240", "accent": "#c0c4cc", "skin": "#d8b090" }
+  },
+  "monsters": {
+    "bedla": { "main": "#8a6a45", "second": "#e6d8b8", "eye": "#ffcf5a" },
+    "oblacek": { "main": "#7fbf5a", "second": "#4f8a3a", "eye": "#d8ff9a" },
+    "had": { "main": "#6a4a2a", "second": "#4a3220", "eye": "#3fe0c8" },
+    "kostlivec": { "main": "#d8d2bf", "second": "#8a4f2a", "eye": "#7fdf6a" },
+    "mimik": { "main": "#6a4a2a", "second": "#7a9a3a", "eye": "#ff6a4a" },
+    "obr": { "main": "#d0423a", "second": "#7a5a3a", "eye": "#ffe08a" },
+    "matka": { "main": "#7a4a9a", "second": "#3a2a45", "eye": "#e0b0ff" },
+    "queen": { "main": "#6a3a8a", "second": "#3fd0c0", "eye": "#f0d0ff" }
+  },
+  "items": { "weapon": "#f2f2ea", "spell": "#6fb3ff", "relic": "#ffd05a", "key": "#c9b37a", "wood": "#7a5a3a", "metal": "#9a9c96" },
+  "ui": { "text": "#e8eadf", "muted": "#8f9b7b", "accent": "#9be36b", "danger": "#ff8a6b", "panel": "#12160fe0" }
+}

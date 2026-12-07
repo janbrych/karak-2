@@ -4,6 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { HexPlatform } from "./scene/HexPlatform.tsx";
+import { Atmosphere } from "./scene/Lights.tsx";
 import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
@@ -102,10 +103,7 @@ export function App() {
   return (
     <>
       <Canvas shadows camera={{ position: [6, 7, 9], fov: 45 }}>
-        <color attach="background" args={["#12160f"]} />
-        <fog attach="fog" args={["#12160f", 14, 30]} />
-        <hemisphereLight args={["#cfe8b0", "#1d2416", 0.6]} />
-        <directionalLight position={[5, 10, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} />
+        <Atmosphere />
         <HexPlatform />
         <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} autoRotate={!view} autoRotateSpeed={0.4} />
       </Canvas>

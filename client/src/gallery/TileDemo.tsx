@@ -27,21 +27,23 @@ const LAYOUT: { hex: Hex; def: TileDefId; open: Edge[] }[] = [
 
 export function TileDemo() {
   const [infected, setInfected] = useState(false);
+  const [round, setRound] = useState(0); // každé „Odkrýt znovu“ = nové namontování dlaždic s animací
   return (
     <>
       <Canvas shadows camera={{ position: [1, 21, 13], fov: 42 }}>
         <Atmosphere />
-        {LAYOUT.map(({ hex, def, open }) => {
+        {LAYOUT.map(({ hex, def, open }, i) => {
           const key = hexKey(hex);
-          return <Tile key={key} def={def} openings={maskOf(open)} seed={key} position={tileCenter(key)}
+          return <Tile key={`${key}-${round}`} def={def} reveal={{ from: open[0] === undefined ? null : open[0], delay: 0.3 + i * 0.35 }} openings={maskOf(open)} seed={key} position={tileCenter(key)}
             infected={def === "zamoreny" || (infected && hex.q < 0 && !TILES[def].safe)} />;
         })}
         <OrbitControls target={[0, 0, 0]} minDistance={3} maxDistance={30} maxPolarAngle={1.35} />
       </Canvas>
       <div className="panel gallery">
         <h1>Dlaždice</h1>
-        <p className="hint">Všech 11 typů. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>
+        <p className="hint">Všech 11 typů, postupně se odkrývají. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>
         <div className="actions">
+          <button className="small" onClick={() => setRound((r) => r + 1)}>Odkrýt znovu</button>
           <button className="secondary small" onClick={() => setInfected((v) => !v)}>
             {infected ? "Vyčistit spory" : "Zamořit západ"}
           </button>

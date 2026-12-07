@@ -90,3 +90,36 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
     return { ...c, h, color, kind, edge };
   });
 }
+
+// ------------------------------------------------------------------ odkrytí dlaždice (krok 4.9)
+/** Délka vyjetí jednoho sloupku a největší zpoždění mezi prvním a posledním (s). */
+export const RISE_TIME = 0.42;
+export const STAGGER = 0.55;
+export const REVEAL_TIME = RISE_TIME + STAGGER;
+
+/**
+ * Zpoždění sloupku: dlaždice se „vyskládá“ od hrany, ze které hrdina přišel (`from`), k protější.
+ * Bez směru jde od středu ven. Malý šum, ať to nevypadá jako stroj.
+ */
+export function revealDelay(c: Cell, from: Edge | null, seed = 0): number {
+  const span = SIZE.tileRings * STEP;
+  let t: number;
+  if (from === null) t = c.ring / SIZE.tileRings;
+  else {
+    const d = edgeDir(from);
+    t = (span - (c.x * d.x + c.z * d.z)) / (2 * span); // u hrany příchodu 0, naproti 1
+  }
+  return Math.max(0, Math.min(1, t * 0.85 + noise(c.q, c.r, seed + 3) * 0.15)) * STAGGER;
+}
+
+/** easeOutBack – vyjede s lehkým přestřelem a usadí se. */
+const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+
+/** Poloha sloupku v čase `t` (s) od začátku odkrytí: posun v ose y a výška. Na konci přesně (0, h). */
+export function revealPose(col: Column, t: number, delay: number): { y: number; h: number; visible: boolean } {
+  const x = (t - delay) / RISE_TIME;
+  if (x <= 0) return { y: -1.2, h: col.h * 0.3, visible: false };
+  if (x >= 1) return { y: 0, h: col.h, visible: true };
+  const e = easeOutBack(x);
+  return { y: -1.2 * (1 - e), h: col.h * (0.3 + 0.7 * Math.min(e, 1.08)), visible: true };
+}

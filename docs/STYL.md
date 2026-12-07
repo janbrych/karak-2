@@ -179,3 +179,22 @@ přesně 2 okrajové sloupky ve správném směru a že otevřená hrana je prů
 Ukázka všech 11 typů: `http://localhost:5173/?dlazdice`
 
 ![dlaždice](img/4.8-dlazdice.jpg)
+
+## Odkrytí dlaždice (krok 4.9)
+
+Když hrdina prozkoumá nové pole, dlaždice se **vyskládá ze sloupků**: každý sloupek vyjede zespodu
+s lehkým přestřelem (easeOutBack) a usadí se. Začíná se u hrany, ze které hrdina přišel, a vlna jde
+k protější straně, takže to vypadá, jako by se chodba otevírala před ním. Celé odkrytí trvá asi 1 s,
+oltář, oblouk, záře a houbičky se ukážou až na konci.
+
+| Co | Hodnota |
+|---|---|
+| Vyjetí jednoho sloupku | 0,42 s (`RISE_TIME`) |
+| Rozestup první → poslední sloupek | 0,55 s (`STAGGER`), 15 % náhoda |
+| Směr | od hrany příchodu (`reveal.from`), bez směru od středu ven |
+
+Polohu sloupku v čase počítá čistá funkce `revealPose()`. Testy hlídají, že animace končí **přesně** v cílové
+poloze a že sloupky u hrany příchodu vyjedou dřív než na protější straně. V ukázce `?dlazdice` je tlačítko
+„Odkrýt znovu“.
+
+![odkrytí Brány – severní řady už stojí, jižní vyjíždějí](img/4.9-odkryti.jpg)

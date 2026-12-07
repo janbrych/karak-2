@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { maskOf, TILE_IDS, type Edge } from "@game/shared";
-import { cellEdge, edgeDir, FLOOR_Y, tileColumns } from "./tileLayout.ts";
+import { cellEdge, edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, STAGGER, tileColumns } from "./tileLayout.ts";
 import { TILE_CELLS, SIZE } from "./style.ts";
 
 describe("procedurální dlaždice (krok 4.8)", () => {
@@ -51,5 +51,26 @@ describe("procedurální dlaždice (krok 4.8)", () => {
     expect(tileColumns("doupe", maskOf([0, 2]), "3,-1")).toEqual(a);
     expect(tileColumns("doupe", maskOf([0, 2]), "0,2")).not.toEqual(a);
     expect(tileColumns("doupe", maskOf([0, 2]), "3,-1", true)[0].color).not.toBe(a[0].color);
+  });
+});
+
+describe("odkrytí dlaždice (krok 4.9)", () => {
+  const cols = tileColumns("chodba", maskOf([0, 3]), "0,-1");
+  it("začíná pod zemí a končí přesně v cílové poloze", () => {
+    for (const c of cols) {
+      const d = revealDelay(c, 3, 1);
+      expect(revealPose(c, 0, d).visible).toBe(false);
+      expect(revealPose(c, REVEAL_TIME + 0.01, d)).toEqual({ y: 0, h: c.h, visible: true });
+    }
+  });
+  it("sloupky u hrany příchodu vyjedou dřív než na protější straně", () => {
+    const near = cols.filter((c) => c.edge === 3).map((c) => revealDelay(c, 3));
+    const far = cols.filter((c) => c.edge === 0).map((c) => revealDelay(c, 3));
+    expect(Math.max(...near)).toBeLessThan(Math.min(...far));
+    for (const c of cols) expect(revealDelay(c, 3)).toBeLessThanOrEqual(STAGGER);
+  });
+  it("bez směru jde od středu ven", () => {
+    const center = cols.find((c) => c.ring === 0)!;
+    expect(revealDelay(center, null)).toBeLessThan(0.15 * STAGGER + 1e-9);
   });
 });

@@ -2,11 +2,12 @@
  * Dlaždice ve scéně (krok 4.8): sloupky z `tileColumns` jako jeden InstancedMesh (1 draw call na dlaždici),
  * svítící deska uprostřed (svatyně, průchod, srdce…), houby při zamoření a rekvizita podle typu.
  */
-import { Suspense, useLayoutEffect, useMemo, useRef, type ComponentProps } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { edgesOf, type EdgeMask, type TileDefId } from "@game/shared";
+import { edgesOf, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
 import { COLUMN_GEOMETRY, flatMaterial, noise, palette } from "./style.ts";
-import { edgeDir, FLOOR_Y, tilePalette, tileColumns } from "./tileLayout.ts";
+import { edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, tilePalette, tileColumns } from "./tileLayout.ts";
 import { Model } from "./Model.tsx";
 
 export type TileProps = {
@@ -15,6 +16,8 @@ export type TileProps = {
   /** Klíč pole – určuje nerovnosti (stejné pole = stejný vzhled). */
   seed: string;
   infected?: boolean;
+  /** Animace odkrytí (krok 4.9): sloupky vyjedou zespodu od hrany `from`, po `delay` sekundách. */
+  reveal?: { from: Edge | null; delay?: number; onDone?: () => void };
 } & Omit<ComponentProps<"group">, "id">;
 
 const columnMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, roughness: 0.9, metalness: 0 });
@@ -25,26 +28,51 @@ const STEM_GEOMETRY = new THREE.CylinderGeometry(0.035, 0.045, 0.14, 6);
 /** Rekvizita, která k typu dlaždice patří (příšery, truhly a předměty kreslí deska podle stavu hry). */
 const FEATURE: Partial<Record<TileDefId, string>> = { svatyne: "oltar", koren: "oblouk" };
 
-export function Tile({ def, openings, seed, infected = false, ...group }: TileProps) {
+const tmp = new THREE.Object3D();
+
+export function Tile({ def, openings, seed, infected = false, reveal, ...group }: TileProps) {
   const cols = useMemo(() => tileColumns(def, openings, seed, infected), [def, openings, seed, infected]);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const pal = tilePalette(def);
+  // odkrytí: čas začátku (s) a zpoždění jednotlivých sloupků; po doběhnutí se ukážou ozdoby
+  const start = useRef<number | null>(null);
+  const [settled, setSettled] = useState(!reveal);
+  const delays = useMemo(() => cols.map((c) => revealDelay(c, reveal?.from ?? null, seed.length)), [cols, reveal?.from, seed]);
+
+  /** Zapíše polohy sloupků; t = čas od začátku odkrytí, null = hotová dlaždice. */
+  const place = (t: number | null) => {
+    const m = mesh.current!;
+    cols.forEach((c, i) => {
+      const p = t === null ? { y: 0, h: c.h, visible: true } : revealPose(c, t, delays[i]);
+      tmp.position.set(c.x, p.y, c.z);
+      tmp.scale.set(p.visible ? 1 : 0.0001, p.h, p.visible ? 1 : 0.0001);
+      tmp.updateMatrix();
+      m.setMatrixAt(i, tmp.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  };
 
   useLayoutEffect(() => {
     const m = mesh.current!;
-    const o = new THREE.Object3D();
     const color = new THREE.Color();
-    cols.forEach((c, i) => {
-      o.position.set(c.x, 0, c.z);
-      o.scale.set(1, c.h, 1);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-      m.setColorAt(i, color.set(c.color));
-    });
-    m.instanceMatrix.needsUpdate = true;
+    cols.forEach((c, i) => m.setColorAt(i, color.set(c.color)));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    place(settled ? null : 0);
     m.computeBoundingSphere();
-  }, [cols]);
+    m.boundingSphere!.radius += 1.5; // sloupky během odkrytí vyjíždějí zespodu
+  }, [cols]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useFrame(({ clock }) => {
+    if (settled || !reveal) return;
+    start.current ??= clock.elapsedTime + (reveal.delay ?? 0);
+    const t = clock.elapsedTime - start.current;
+    if (t < 0) return;
+    if (t >= REVEAL_TIME) {
+      place(null);
+      setSettled(true);
+      reveal.onDone?.();
+    } else place(t);
+  });
 
   // houbičky zamoření na náhodných sloupcích podlahy
   const caps = useMemo(() => {
@@ -59,18 +87,18 @@ export function Tile({ def, openings, seed, infected = false, ...group }: TilePr
   return (
     <group {...group}>
       <instancedMesh ref={mesh} args={[COLUMN_GEOMETRY, columnMaterial, cols.length]} castShadow receiveShadow />
-      {pal.glow && (
+      {settled && pal.glow && (
         <mesh geometry={GLOW_GEOMETRY} position={[0, FLOOR_Y + 0.02, 0]}
           material={flatMaterial(pal.glow, { emissive: pal.glow, emissiveIntensity: 1.6 })} />
       )}
-      {caps.map((c, i) => (
+      {settled && caps.map((c, i) => (
         <group key={i} position={[c.x + 0.1, c.h, c.z - 0.05]} rotation={[0, i, 0]} scale={0.8 + noise(c.r, c.q, 2) * 0.6}>
           <mesh geometry={STEM_GEOMETRY} position={[0, 0.07, 0]} material={flatMaterial(palette.mushroom.cap)} />
           <mesh geometry={CAP_GEOMETRY} position={[0, 0.2, 0]} castShadow
             material={flatMaterial(palette.spore.infected, { emissive: palette.spore.infected, emissiveIntensity: 0.9 })} />
         </group>
       ))}
-      {feature && (
+      {settled && feature && (
         <Suspense fallback={null}>
           <Model id={feature} position={[0, FLOOR_Y, 0]} rotation={[0, Math.atan2(dir.x, dir.z), 0]}
  />

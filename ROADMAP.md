@@ -115,7 +115,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 4.6 Rekvizity: truhla, dveře, kostka, předměty na zemi
 - [x] 4.7 Kostry a animace: idle, chůze/skok, útok, zásah, smrt
 - [x] 4.8 Procedurální dlaždice z hexagonových sloupků (v kódu)
-- [ ] 4.9 Animace odkrytí dlaždice (vyskládání z kousků)
+- [x] 4.9 Animace odkrytí dlaždice (vyskládání z kousků)
 - [ ] 4.10 Efekty: částice, záře, mlha, rozpad příšery
 
 ### 5 Klient a UI

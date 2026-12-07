@@ -5,6 +5,40 @@ const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}
 
 export const client = new Client(SERVER_URL);
 
-export function joinGame(name: string): Promise<Room> {
-  return client.joinOrCreate(ROOM_NAME, { name, protocol: PROTOCOL_VERSION });
+/** Založit novou hru – kdo ji založí, je hostitel. */
+export function createGame(name: string): Promise<Room> {
+  return client.create(ROOM_NAME, { name, protocol: PROTOCOL_VERSION });
+}
+
+/** Připojit se ke hře kamaráda kódem místnosti. */
+export function joinByCode(code: string, name: string): Promise<Room> {
+  return client.joinById(code, { name, protocol: PROTOCOL_VERSION });
+}
+
+/** Chyba ze serveru → česká věta pro hráče. */
+export function errorText(e: unknown, code?: string): string {
+  const msg = String((e as Error)?.message ?? e ?? "");
+  if (/not found/i.test(msg)) return `Hra s kódem ${code ?? ""} neexistuje. Zkontroluj kód.`;
+  if (/locked/i.test(msg)) return "Do této hry už se nedá připojit (je plná nebo už začala).";
+  if (/ECONNREFUSED|Failed to fetch|NetworkError|network|offline|connect/i.test(msg)) return "Server je nedostupný. Zkus to za chvíli.";
+  return msg || "Neznámá chyba.";
+}
+
+/** Prostý (ne-Schema) obraz lobby pro React. */
+export type LobbyView = {
+  code: string;
+  host: string;
+  phase: string;
+  me: string;
+  players: { id: string; name: string; connected: boolean }[];
+};
+
+export function lobbyView(room: Room): LobbyView {
+  const s = room.state as {
+    code: string; host: string; phase: string;
+    players: { forEach(cb: (p: { name: string; connected: boolean }, id: string) => void): void };
+  };
+  const players: LobbyView["players"] = [];
+  s.players?.forEach((p, id) => players.push({ id, name: p.name, connected: p.connected }));
+  return { code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", me: room.sessionId, players };
 }

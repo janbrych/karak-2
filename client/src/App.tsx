@@ -1,33 +1,58 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { GAME_NAME } from "@game/shared";
+import type { Room } from "@colyseus/sdk";
+import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { HexPlatform } from "./scene/HexPlatform.tsx";
-import { joinGame } from "./net.ts";
+import { createGame, errorText, joinByCode, lobbyView, type LobbyView } from "./net.ts";
+import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
-type Status = { kind: "wait" } | { kind: "ok"; players: string[] } | { kind: "err"; message: string };
+const NAME_KEY = "sezeru.name";
+
+/** Kód z odkazu `?kod=K7QX`. */
+function codeFromUrl(): string {
+  const c = normalizeRoomCode(new URLSearchParams(location.search).get("kod") ?? "");
+  return isRoomCode(c) ? c : "";
+}
+
+function setUrlCode(code: string | null) {
+  const url = new URL(location.href);
+  if (code) url.searchParams.set("kod", code); else url.searchParams.delete("kod");
+  history.replaceState(null, "", url);
+}
 
 export function App() {
-  const [status, setStatus] = useState<Status>({ kind: "wait" });
+  const roomRef = useRef<Room | null>(null);
+  const [view, setView] = useState<LobbyView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let room: Awaited<ReturnType<typeof joinGame>> | undefined;
-    let cancelled = false;
-    joinGame(`Tester ${Math.floor(Math.random() * 100)}`)
-      .then((r) => {
-        if (cancelled) { r.leave(); return; }
-        room = r;
-        const update = () => {
-          const players: string[] = [];
-          r.state.players?.forEach((p: { name: string }) => players.push(p.name));
-          setStatus({ kind: "ok", players });
-        };
-        r.onStateChange(update);
-        update();
-      })
-      .catch((e: unknown) => setStatus({ kind: "err", message: String((e as Error)?.message ?? e) }));
-    return () => { cancelled = true; room?.leave(); };
+  const enter = useCallback(async (connect: () => Promise<Room>, name: string, code?: string) => {
+    setBusy(true);
+    setError(null);
+    localStorage.setItem(NAME_KEY, name);
+    try {
+      const room = await connect();
+      roomRef.current = room;
+      const update = () => setView(lobbyView(room));
+      room.onStateChange(update);
+      room.onLeave((closeCode) => {
+        roomRef.current = null;
+        setView(null);
+        setUrlCode(null);
+        if (closeCode > 1000) setError("Spojení se serverem se přerušilo.");
+      });
+      update();
+      setUrlCode(room.roomId);
+    } catch (e) {
+      setError(errorText(e, code));
+    } finally {
+      setBusy(false);
+    }
   }, []);
+
+  const leave = useCallback(() => { roomRef.current?.leave(); }, []);
+  useEffect(() => () => { roomRef.current?.leave(); }, []);
 
   return (
     <>
@@ -37,17 +62,20 @@ export function App() {
         <hemisphereLight args={["#cfe8b0", "#1d2416", 0.6]} />
         <directionalLight position={[5, 10, 4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} />
         <HexPlatform />
-        <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} />
+        <OrbitControls enablePan={false} minDistance={6} maxDistance={20} maxPolarAngle={1.3} autoRotate={!view} autoRotateSpeed={0.4} />
       </Canvas>
-      <div className="hud">
-        <h1>{GAME_NAME}</h1>
-        {status.kind === "wait" && <p className="wait">Připojuji k serveru…</p>}
-        {status.kind === "err" && <p className="err">Server nedostupný: {status.message}</p>}
-        {status.kind === "ok" && (
-          <>
-            <p className="ok">Připojeno k serveru ✓</p>
-            <p>V místnosti: {status.players.join(", ")}</p>
-          </>
+      <div className="overlay">
+        {view ? (
+          <LobbyRoom view={view} onLeave={leave} />
+        ) : (
+          <Menu
+            initialName={localStorage.getItem(NAME_KEY) ?? ""}
+            initialCode={codeFromUrl()}
+            busy={busy}
+            error={error}
+            onCreate={(name) => enter(() => createGame(name), name)}
+            onJoin={(code, name) => enter(() => joinByCode(code, name), name, code)}
+          />
         )}
       </div>
     </>

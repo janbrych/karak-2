@@ -1,6 +1,6 @@
 import { Room, type Client } from "colyseus";
 import { schema, t } from "@colyseus/schema";
-import { MAX_PLAYERS, PROTOCOL_VERSION } from "@game/shared";
+import { MAX_PLAYERS, PROTOCOL_VERSION, cleanName, makeRoomCode, uniqueName } from "@game/shared";
 
 export const PlayerState = schema({
   name: t.string(),
@@ -9,6 +9,10 @@ export const PlayerState = schema({
 
 export const GameState = schema({
   phase: t.string().default("lobby"),
+  /** Kód místnosti, který hostitel nadiktuje kamarádům (= roomId). */
+  code: t.string(),
+  /** sessionId hostitele – jen on spustí hru (krok 3.3). */
+  host: t.string(),
   players: t.map(PlayerState),
 }, "GameState");
 
@@ -16,43 +20,59 @@ export type GameStateType = InstanceType<typeof GameState>;
 
 export type JoinOptions = { name?: string; protocol?: number };
 
-/** Přezdívka: oříznout, max. 20 znaků, bez řídicích znaků. */
-export function cleanName(raw: unknown, fallback: string): string {
-  const s = typeof raw === "string" ? raw.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 20) : "";
-  return s || fallback;
+/** Kódy místností, které právě existují (jeden proces serveru). */
+const activeCodes = new Set<string>();
+
+function freshCode(): string {
+  for (;;) {
+    const code = makeRoomCode();
+    if (!activeCodes.has(code)) return code;
+  }
 }
 
-/** Herní místnost. Zatím jen lobby – kód místnosti, hrdinové a hra přijdou v krocích 3.2–3.5. */
+/**
+ * Herní místnost. Hostitel ji založí (`create`), ostatní se připojí kódem (`joinById`).
+ * Místnost je soukromá – náhodně do ní nikdo nespadne.
+ */
 export class GameRoom extends Room<{ state: GameStateType }> {
   maxClients = MAX_PLAYERS;
 
   onCreate() {
+    const code = freshCode();
+    activeCodes.add(code);
+    this.roomId = code;
+    this.setPrivate(true);
     this.setState(new GameState());
-    console.log(`[room ${this.roomId}] vytvořena`);
+    this.state.code = code;
+    console.log(`[${code}] místnost vytvořena`);
   }
 
-  /** Starý klient (jiná verze protokolu) se nepřipojí – jinak by si stav rozuměl špatně. */
+  /** Starý klient (jiná verze protokolu) se nepřipojí. Prázdná přezdívka taky ne. */
   onAuth(_client: Client, options?: JoinOptions) {
-    if (options?.protocol !== PROTOCOL_VERSION) {
-      throw new Error("Máš starou verzi hry – obnov stránku.");
-    }
+    if (options?.protocol !== PROTOCOL_VERSION) throw new Error("Máš starou verzi hry – obnov stránku.");
+    if (!cleanName(options?.name)) throw new Error("Zadej přezdívku.");
     return true;
   }
 
   onJoin(client: Client, options?: JoinOptions) {
+    const taken = [...this.state.players.values()].map((p) => p.name);
     const player = new PlayerState();
-    player.name = cleanName(options?.name, `Hráč ${this.clients.length}`);
+    player.name = uniqueName(cleanName(options?.name), taken);
     this.state.players.set(client.sessionId, player);
-    console.log(`[room ${this.roomId}] + ${player.name} (${this.clients.length}/${this.maxClients})`);
+    if (!this.state.host) this.state.host = client.sessionId;
+    console.log(`[${this.roomId}] + ${player.name} (${this.clients.length}/${this.maxClients})`);
   }
 
   onLeave(client: Client) {
     const player = this.state.players.get(client.sessionId);
-    console.log(`[room ${this.roomId}] - ${player?.name}`);
     this.state.players.delete(client.sessionId);
+    // odešel hostitel → hostitelem je ten, kdo je v místnosti nejdéle
+    if (this.state.host === client.sessionId) this.state.host = this.state.players.keys().next().value ?? "";
+    console.log(`[${this.roomId}] - ${player?.name}`);
   }
 
   onDispose() {
-    console.log(`[room ${this.roomId}] zrušena`);
+    activeCodes.delete(this.roomId);
+    console.log(`[${this.roomId}] místnost zrušena`);
   }
 }

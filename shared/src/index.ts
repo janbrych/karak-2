@@ -15,6 +15,7 @@ export { RULES } from "./config.ts";
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 5;
 
+export * from "./lobby.ts";
 export * from "./hex.ts";
 export * from "./rng.ts";
 export * from "./types.ts";

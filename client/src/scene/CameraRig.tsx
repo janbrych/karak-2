@@ -8,6 +8,7 @@ import { useEffect, useRef, type ComponentRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
+import { ViewShift } from "./ViewShift.tsx";
 
 export const CAMERA_OFFSET = new THREE.Vector3(0, 12, 10.5); // výchozí pohled šikmo shora od jihu
 
@@ -20,16 +21,7 @@ type Props = {
 export function CameraRig({ focus, follow, onPanned, leftInset = 0 }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const size = useThree((s) => s.size);
 
-  // posun projekce: na širokém displeji je ohnisko uprostřed volné plochy vedle panelu
-  useEffect(() => {
-    const shift = size.width > 760 ? leftInset / 2 : 0;
-    if (shift) camera.setViewOffset(size.width, size.height, -shift, 0, size.width, size.height);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
-    return () => { camera.clearViewOffset(); camera.updateProjectionMatrix(); };
-  }, [camera, size, leftInset]);
   const placed = useRef(false);
   const dragStart = useRef<THREE.Vector3 | null>(null);
 
@@ -54,6 +46,8 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0 }: Props) {
   });
 
   return (
+    <>
+    <ViewShift px={leftInset / 2} />
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12}
       minDistance={4.5} maxDistance={28} minPolarAngle={0.25} maxPolarAngle={1.2}
       screenSpacePanning={false} panSpeed={0.8}
@@ -63,5 +57,6 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0 }: Props) {
         if (c && dragStart.current && c.target.distanceTo(dragStart.current) > 0.4) onPanned?.();
         dragStart.current = null;
       }} />
+    </>
   );
 }

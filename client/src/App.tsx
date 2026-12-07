@@ -4,6 +4,7 @@ import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
+import { ViewShift } from "./scene/ViewShift.tsx";
 import { GameScene } from "./scene/board/GameScene.tsx";
 import type { EventBatch } from "./scene/board/Board.tsx";
 import {
@@ -13,6 +14,8 @@ import type { Action, GameEvent, HeroId, PublicGame } from "@game/shared";
 import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
 
 const NAME_KEY = "sezeru.name";
+/** Šířka panelu vpravo i s okrajem (px) – o polovinu se posune obraz, aby Brána byla ve volné ploše. */
+const MENU_INSET = 392, LOBBY_INSET = 472;
 
 /** Kód z odkazu `?kod=K7QX`. */
 function codeFromUrl(): string {
@@ -40,6 +43,7 @@ export function App() {
   const [connection, setConnection] = useState<"ok" | "lost">("ok");
   /** Kamera sleduje dění; vypne se, když hráč sám posune pohled, zapne se na dalším tahu. */
   const [follow, setFollow] = useState(true);
+  const [preview, setPreview] = useState<HeroId | null>(null); // hrdina pod myší v lobby → zvýraznit ve scéně
   const turnPlayer = game?.turn?.player;
   useEffect(() => setFollow(true), [turnPlayer]);
   /** Hráč odešel sám (tlačítko Odejít) – nehlásit to jako výpadek. */
@@ -124,16 +128,19 @@ export function App() {
             onAction={(a) => roomRef.current && send.action(roomRef.current, a)} follow={follow} onPanned={() => setFollow(false)} />
         ) : (
           <>
-            <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />
+            <MenuScene highlight={view ? preview : null} heroes={view ? view.players.filter((p) => p.hero).map((p) => ({
+              id: p.hero as HeroId, label: p.name, mine: p.id === view.me,
+            })) : undefined} />
+            <ViewShift px={-(view ? LOBBY_INSET : MENU_INSET) / 2} pyNarrow={view ? 220 : 150} />
             <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, 2.6, 0]}
               autoRotate autoRotateSpeed={0.35} />
           </>
         )}
       </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
-      <div className="overlay">
+      <div className={`overlay${game ? "" : " side"}`}>
         {view?.phase === "lobby" && (
-          <LobbyRoom view={view} notice={notice} onLeave={leave}
+          <LobbyRoom view={view} notice={notice} onLeave={leave} onPreview={setPreview}
             onPick={(hero) => roomRef.current && send.pickHero(roomRef.current, hero)}
             onStart={() => roomRef.current && send.start(roomRef.current)} />
         )}

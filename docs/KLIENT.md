@@ -111,3 +111,16 @@ dostane svítící šestiúhelník:
   Kamenec si navíc vybírá ze dvou karet.
 
 ![Náhled nové dlaždice s tlačítky otočit a položit](img/5.5-klikani.jpg)
+
+## Lobby (krok 5.6)
+
+Menu i lobby jsou na širokém displeji **vpravo** a obraz se posune doleva (`ViewShift`), takže Brána s hrdiny
+zůstane ve volné ploše. Na mobilu je panel dole a obraz se posune nahoru.
+
+- Na Bráně stojí jen vybraní hrdinové, nad každým **přezdívka hráče**; můj hrdina má zelený šestiúhelník pod nohama.
+- Najetí myší (nebo Tab) na kartu hrdiny ho ve scéně **zvýrazní**: vystoupí dopředu a trochu vyroste.
+  Volný hrdina se ukáže jako náhled, takže je vidět, jak vypadá, ještě než si ho hráč vybere.
+- Kód hry je velký, tlačítko zkopíruje odkaz `?kod=…`, obsazení hrdinové jsou zašedlí s jménem majitele,
+  pod výběrem je popis schopnosti, hostitel vidí, proč ještě nejde hru spustit.
+
+![Lobby: panel vpravo, hrdinové na Bráně s přezdívkami, náhled Mirry pod myší](img/5.6-lobby.jpg)

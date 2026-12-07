@@ -7,6 +7,10 @@ import { Tile } from "./Tile.tsx";
 import { Model } from "./Model.tsx";
 import { tileCenter } from "./style.ts";
 import { FLOOR_Y } from "./tileLayout.ts";
+import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import * as THREE from "three";
 
 /** Sousedé Brány: typ a druhý průchod (první vždy míří k Bráně). */
 const RING: { edge: Edge; def: TileDefId; extra: Edge[] }[] = [
@@ -20,7 +24,19 @@ const RING: { edge: Edge; def: TileDefId; extra: Edge[] }[] = [
 
 const ALL_HEROES = Object.keys(HEROES) as HeroId[];
 
-export function MenuScene({ heroes = ALL_HEROES }: { heroes?: HeroId[] }) {
+export type MenuHero = { id: HeroId; label?: string; mine?: boolean };
+
+const RING_GEO = new THREE.RingGeometry(0.34, 0.44, 6).rotateX(-Math.PI / 2);
+
+/**
+ * `heroes` – kdo stojí na Bráně (v lobby jen vybraní, s přezdívkou hráče),
+ * `highlight` – hrdina, na kterého hráč v lobby najel myší: vystoupí dopředu a svítí pod ním kruh.
+ */
+export function MenuScene({ heroes = ALL_HEROES.map((id) => ({ id })), highlight = null }: {
+  heroes?: MenuHero[]; highlight?: HeroId | null;
+}) {
+  // zvýrazněný hrdina, který zatím nikomu nepatří, se ukáže jako „náhled“
+  const shown = highlight && !heroes.some((h) => h.id === highlight) ? [...heroes, { id: highlight, preview: true }] : heroes;
   return (
     <group>
       <Tile def="brana" openings={maskOf([0, 1, 2, 3, 4, 5])} seed="0,0" reveal={{ from: null, delay: 0.2 }} />
@@ -32,12 +48,39 @@ export function MenuScene({ heroes = ALL_HEROES }: { heroes?: HeroId[] }) {
             infected={def === "zamoreny"} reveal={{ from: toGate, delay: 1.1 + i * 0.3 }} />
         );
       })}
-      {heroes.map((id) => {
-        // pevné místo podle hrdiny – při výběru v lobby nikdo neposkakuje
-        const a = (ALL_HEROES.indexOf(id) / ALL_HEROES.length) * Math.PI * 2 + Math.PI / 6;
-        const x = Math.sin(a) * 1.05, z = Math.cos(a) * 1.05;
-        return <Model key={id} id={id} animation="idle" position={[x, FLOOR_Y, z]} rotation={[0, a, 0]} />;
-      })}
+      {shown.map((h) => (
+        <GateHero key={h.id} hero={h} lit={h.id === highlight} preview={"preview" in h} />
+      ))}
+    </group>
+  );
+}
+
+function GateHero({ hero, lit, preview }: { hero: MenuHero; lit: boolean; preview: boolean }) {
+  const g = useRef<THREE.Group>(null);
+  // pevné místo podle hrdiny – při výběru v lobby nikdo neposkakuje
+  const a = (ALL_HEROES.indexOf(hero.id) / ALL_HEROES.length) * Math.PI * 2 + Math.PI / 6;
+  useFrame((_, dt) => {
+    if (!g.current) return;
+    const r = lit ? 1.45 : 1.05; // zvýrazněný vystoupí z kruhu ven
+    const k = Math.min(1, dt * 8);
+    g.current.position.x += (Math.sin(a) * r - g.current.position.x) * k;
+    g.current.position.z += (Math.cos(a) * r - g.current.position.z) * k;
+    const sc = g.current.scale.x + ((lit ? 1.18 : 1) - g.current.scale.x) * k;
+    g.current.scale.setScalar(sc);
+  });
+  return (
+    <group ref={g} position={[Math.sin(a) * 1.05, FLOOR_Y, Math.cos(a) * 1.05]}>
+      <Model id={hero.id} animation="idle" rotation={[0, a, 0]} />
+      {(lit || hero.mine) && (
+        <mesh geometry={RING_GEO} position={[0, 0.02, 0]}>
+          <meshBasicMaterial color={hero.mine ? "#9be36b" : "#e3c76b"} transparent opacity={preview ? 0.5 : 0.9} toneMapped={false} />
+        </mesh>
+      )}
+      {hero.label && (
+        <Html position={[0, 1.25, 0]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+          <div className={`hero-tag${hero.mine ? " mine" : ""}`}>{hero.label}</div>
+        </Html>
+      )}
     </group>
   );
 }

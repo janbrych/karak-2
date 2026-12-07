@@ -77,6 +77,8 @@ export function LobbyRoom(props: {
   onPick: (hero: HeroId | "") => void;
   onStart: () => void;
   onLeave: () => void;
+  /** Najetí na hrdinu → zvýraznit ho ve 3D scéně. */
+  onPreview?: (hero: HeroId | null) => void;
 }) {
   const { view } = props;
   const [copied, setCopied] = useState(false);
@@ -114,7 +116,7 @@ export function LobbyRoom(props: {
       </ul>
 
       <p className="label">Vyber si hrdinu</p>
-      <div className="heroes">
+      <div className="heroes" onMouseLeave={() => props.onPreview?.(null)}>
         {HERO_IDS.map((id) => {
           const h = HEROES[id];
           const owner = ownerOf(id);
@@ -123,6 +125,8 @@ export function LobbyRoom(props: {
             <button key={id} type="button" disabled={!!takenByOther}
               className={`hero ${mine === id ? "picked" : ""}`}
               title={`${h.ability}: ${h.abilityText}`}
+              onMouseEnter={() => props.onPreview?.(id)} onFocus={() => props.onPreview?.(id)}
+              onBlur={() => props.onPreview?.(null)}
               onClick={() => props.onPick(mine === id ? "" : id)}>
               <span className="hero-name">{h.name} <span className="hero-hp">{h.hp} ❤</span></span>
               <span className="hero-title">{h.title}</span>
@@ -200,7 +204,6 @@ export function GameStarted(props: {
       <ol className="log" data-testid="log">
         {game.log.slice(-8).reverse().map((e, i) => <li key={game.log.length - i}>{eventText(e, game)}</li>)}
       </ol>
-      {!props.follow && <button className="secondary small" onClick={props.onFollow}>📷 Sledovat tah</button>}
       {!props.follow && <button className="secondary small" onClick={props.onFollow}>📷 Sledovat tah</button>}
       <button className="secondary" onClick={props.onLeave}>Odejít</button>
     </div>

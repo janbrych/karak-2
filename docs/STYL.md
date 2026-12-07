@@ -31,7 +31,7 @@ Barvy a rozměry jsou na jednom místě – [`client/src/scene/palette.json`](..
 | Co | Velikost |
 |---|---|
 | Malý šestiboký sloupek | poloměr 0,5 (mezera 0,04) |
-| Velká dlaždice | 37 sloupků (šestiúhelník o 3 kruzích), rozteč dlaždic 3,3 – mezi dlaždicemi je úzká škvíra |
+| Velká dlaždice | 37 sloupků (šestiúhelník o 3 kruzích), rozteč dlaždic 3,45 – mezi dlaždicemi je škvíra, aby zdi sousedů nesplývaly |
 | Podlaha / zeď | výška podlahy ~0,35, zdi ~0,9 |
 | Figurka | výška 1,4, šestiboký podstavec o poloměru 0,42 |
 
@@ -154,3 +154,28 @@ glTF animace. Ve hře klip přehraje `<Model animation="attack" />` (three.js `A
 (`?galerie`) má tlačítka pro všechny klipy. Test kontroluje, že každá figurka má všech pět klipů.
 
 ![útok kostlivce v galerii](img/4.7-kostlivec-utok.jpg)
+
+## Procedurální dlaždice (krok 4.8)
+
+Dlaždice nejsou modely z Blenderu, staví je kód podle stavu hry (`client/src/scene/tileLayout.ts` → `Tile.tsx`):
+
+| Část dlaždice | Jak vznikne |
+|---|---|
+| **Podlaha** (kruhy 0–2) | sloupky ve výšce 0,35 s malým náhodným rozdílem; střed je vždy přesně 0,35 (stojí tam figurka) |
+| **Zeď** | 2 okrajové sloupky na každé **zavřené** hraně, výška 0,9 |
+| **Průchod** | 2 okrajové sloupky na každé **otevřené** hraně zůstanou v úrovni podlahy, cesta je světlejší |
+| **Pilíře** | 6 rohů je vždy vyšších (u Srdce chrámu 1,5× vyšší) |
+| **Kamení** | u úzkých dlaždic (chodba, rozcestí, doupě, strážnice, pokladnice, průchod) leží mimo cestu ze středu k průchodům nízké kamenné bloky |
+| **Barvy** | podle typu z `palette.json`; doupě má kosti, pokladnice zlato, zamořený sál zelené skvrny |
+| **Záře** | svítící šestiúhelník uprostřed (Brána, Svatyně, Kořenový průchod, Zamořený sál, Srdce) |
+| **Zamoření** | barva se posune do fialova a vyrostou svítící houbičky |
+| **Rekvizita** | Svatyně má oltář, Kořenový průchod oblouk natočený podél cesty |
+
+Nerovnosti počítá deterministický šum z klíče pole, takže stejná dlaždice vypadá u všech hráčů stejně a po
+obnovení stránky se nezmění. Celá dlaždice je **jeden `InstancedMesh`** (37 sloupků = 1 draw call), i deska
+s 56 dlaždicemi se tak vykreslí rychle i na mobilu. Testy (`tileLayout.test.ts`) hlídají, že každá hrana má
+přesně 2 okrajové sloupky ve správném směru a že otevřená hrana je průchod a zavřená zeď.
+
+Ukázka všech 11 typů: `http://localhost:5173/?dlazdice`
+
+![dlaždice](img/4.8-dlazdice.jpg)

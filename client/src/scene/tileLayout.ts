@@ -1,0 +1,92 @@
+/**
+ * Procedurální dlaždice (krok 4.8): z typu dlaždice a jejích průchodů spočítá sloupky.
+ * Čistá funkce bez three.js scény → dá se testovat a stejná dlaždice vypadá vždy stejně.
+ *
+ *  - vnitřek (kruhy 0–2) = podlaha, mírně nerovná,
+ *  - okraj (kruh 3): rohy = vyšší pilíře, na každé hraně 2 sloupky → zeď, nebo průchod (podlaha),
+ *  - úzké dlaždice (chodby, doupata…): mimo cestu ze středu k průchodům leží kamenné bloky.
+ */
+import { edgesOf, hasEdge, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
+import { SIZE, TILE_CELLS, noise, palette, type Cell } from "./style.ts";
+
+export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar";
+export type Column = Cell & { h: number; color: string; kind: ColumnKind; edge: Edge | null };
+
+type TilePalette = { floor: string; wall: string; glow?: string; accent?: string };
+export const tilePalette = (def: TileDefId): TilePalette => (palette.tiles as Record<string, TilePalette>)[def];
+
+/** Typy dlaždic, které jsou chodbou (kolem cesty kámen), ostatní jsou otevřené síně. */
+export const NARROW: ReadonlySet<TileDefId> = new Set(["chodba", "rozcesti", "doupe", "straznice", "pokladnice", "koren"]);
+
+/** Výška podlahy ve středu dlaždice – sem se stavějí figurky. */
+export const FLOOR_Y = SIZE.floor;
+
+const R = SIZE.tileRings;
+const STEP = Math.sqrt(3) * SIZE.hex; // vzdálenost sousedních sloupků
+
+/** Směr hrany e ve scéně (x, z): 0 = sever (−z), dál po směru hodinových ručiček. */
+export function edgeDir(e: Edge): { x: number; z: number } {
+  const a = (-90 + 60 * e) * (Math.PI / 180);
+  return { x: Math.cos(a), z: Math.sin(a) };
+}
+
+/** Ke které hraně patří okrajový sloupek (null = roh nebo vnitřek). */
+export function cellEdge(c: Cell): Edge | null {
+  const s = -c.q - c.r;
+  if (c.ring !== R || c.q === 0 || c.r === 0 || s === 0) return null; // rohy mají jednu souřadnici 0
+  const deg = (Math.atan2(c.z, c.x) * 180) / Math.PI;
+  return (((Math.round((deg + 90) / 60) % 6) + 6) % 6) as Edge;
+}
+
+/** Vzdálenost bodu od úsečky ze středu ve směru hrany (délka = k okraji). */
+function distToPath(c: Cell, e: Edge): number {
+  const d = edgeDir(e);
+  const len = R * STEP;
+  const t = Math.max(0, Math.min(len, c.x * d.x + c.z * d.z));
+  return Math.hypot(c.x - d.x * t, c.z - d.z * t);
+}
+
+function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 + amount))));
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function mix(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Sloupky jedné dlaždice. `seed` = klíč pole (stejné pole → stejné nerovnosti). */
+export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, infected = false): Column[] {
+  const pal = tilePalette(def);
+  const s = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+  const open = edgesOf(openings);
+  const narrow = NARROW.has(def);
+  const tall = def === "srdce" ? 1.5 : 1;
+  return TILE_CELLS.map((c) => {
+    const n1 = noise(c.q, c.r, s), n2 = noise(c.r, c.q, s + 1);
+    const edge = cellEdge(c);
+    let kind: ColumnKind;
+    if (c.ring === R) kind = edge === null ? "pillar" : hasEdge(openings, edge) ? "path" : "wall";
+    else if (c.ring === 0) kind = "floor";
+    else if (narrow && open.every((e) => distToPath(c, e) > STEP * 0.75)) kind = "rubble";
+    else kind = narrow ? "path" : "floor";
+
+    let h: number, color: string;
+    switch (kind) {
+      case "pillar": h = (SIZE.wall + 0.14 + n1 * 0.16) * tall; color = shade(pal.wall, -0.3 + n2 * 0.08); break;
+      case "wall": h = (SIZE.wall + n1 * 0.15) * tall; color = shade(pal.wall, -0.22 + n2 * 0.12); break;
+      case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
+      default: {
+        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * 0.07;
+        color = shade(pal.floor, 0.12 + (n2 - 0.5) * 0.14);
+        if (pal.accent && kind !== "path" && c.ring > 0 && noise(c.q + 9, c.r, s) > 0.82) color = pal.accent;
+        if (kind === "path") color = shade(color, 0.12); // vyšlapaná cesta je světlejší
+      }
+    }
+    if (infected) color = mix(color, palette.spore.infected, 0.28);
+    return { ...c, h, color, kind, edge };
+  });
+}

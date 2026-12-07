@@ -186,3 +186,22 @@ Když server přepne hru do fáze `ended`, přes desku se ukáže `ui/EndScreen.
 Ukázka bez dohrání hry: `?konec` a `?konec=prohra`.
 
 ![Konec hry – výhra](img/5.10-konec.jpg)
+
+## Zvuky a hudba (krok 5.11)
+
+Všechny zvuky se **generují v prohlížeči** (Web Audio API, `client/src/audio/sound.ts`) – hra nestahuje
+žádné zvukové soubory, takže nejsou potřeba licence a nic se nenačítá.
+
+| Zvuk | Jak vzniká |
+|---|---|
+| krok, kámen, kostky | krátké dávky šumu přes pásmový filtr (kostky: zrychlující cvaky + 2 dopady přesně v 1,2 a 1,32 s) |
+| odkrytí dlaždice | řada cvaků od hlubokých k vyšším – sloupky vyjíždějí |
+| příšera | dva rozladěné pilové tóny + hučení |
+| výhra / remíza / prohra, můj tah, fanfára | tóny z moll pentatoniky (nikdy nezní falešně) |
+| truhla, kouzlo, oheň, spory | vrznutí, třpyt, šumění ohně, kvílení |
+| **hudba** | hluboký dron, který pomalu „dýchá“ (LFO na filtru), vítr ze šumu a občas zvon – nikdy se neopakuje stejně |
+
+- Které zvuky zahrát rozhoduje čistá funkce `soundsFor(events)` (`audio/cues.ts`, testy v `cues.test.ts`):
+  následky souboje zazní až po dopadu kostek (1,9 s), každý zvuk max. jednou za dávku, „můj tah“ jen mně.
+- Prohlížeč pustí zvuk až po prvním kliknutí – proto se AudioContext vytvoří při první akci uživatele.
+- Vlevo dole jsou přepínače 🔊 zvuky a 🎵 hudba, volba se pamatuje.

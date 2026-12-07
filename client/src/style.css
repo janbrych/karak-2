@@ -96,7 +96,7 @@ button.hero:disabled { opacity: 0.4; }
 /* HUD (krok 5.7) */
 .grow { flex: 1; }
 .row.wrap { flex-wrap: wrap; gap: 5px; }
-.panel.game-hud { width: min(320px, calc(100% - 24px)); }
+.panel.game-hud { width: min(320px, calc(100% - 24px)); max-height: calc(100vh - 64px); } /* dole je místo pro přepínače zvuku */
 .spore-meter { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .spore-meter .label { margin: 0; }
 .spore-cells { display: flex; gap: 2px; flex: 1; }
@@ -194,3 +194,8 @@ button.chip.on { background: #2b3a1f; border-color: #9be36b; color: #e8eadf; }
 .end-stats { font-size: 12px; }
 .end-mini { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 8; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* zvuk (krok 5.11) */
+.sound-toggle { position: fixed; bottom: 12px; left: 12px; z-index: 7; display: flex; gap: 4px; }
+.sound-toggle button { background: rgba(18, 22, 15, 0.8); padding: 5px 8px; font-size: 15px; }
+.sound-toggle button.off { opacity: 0.45; text-decoration: line-through; }

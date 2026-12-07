@@ -16,6 +16,9 @@ import { Hud } from "./ui/Hud.tsx";
 import { HeroCard } from "./ui/HeroCard.tsx";
 import { CombatPanel } from "./ui/CombatPanel.tsx";
 import { EndScreen } from "./ui/EndScreen.tsx";
+import { SoundToggle } from "./ui/SoundToggle.tsx";
+import { play } from "./audio/sound.ts";
+import { soundsFor } from "./audio/cues.ts";
 
 const NAME_KEY = "sezeru.name";
 /** Šířka panelu vpravo i s okrajem (px) – o polovinu se posune obraz, aby Brána byla ve volné ploše. */
@@ -117,6 +120,13 @@ export function App() {
       .finally(() => setBusy(false));
   }, [attach]);
 
+  // zvuky k událostem ze serveru
+  const meRef = useRef("");
+  meRef.current = view?.me ?? "";
+  useEffect(() => {
+    if (events) for (const [sfx, delay] of soundsFor(events.list, meRef.current)) play(sfx, delay);
+  }, [events]);
+
   const leave = useCallback(() => {
     const inGame = roomRef.current && (roomRef.current.state as { phase?: string }).phase === "playing";
     if (inGame && !confirm("Opravdu opustit rozehranou hru? Tahy za tebe pak bude hrát počítač.")) return;
@@ -142,6 +152,7 @@ export function App() {
         )}
       </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
+      <SoundToggle />
       <div className={`overlay${game ? "" : " side"}`}>
         {view?.phase === "lobby" && (
           <LobbyRoom view={view} notice={notice} onLeave={leave} onPreview={setPreview}

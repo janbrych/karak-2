@@ -6,6 +6,14 @@ import { TileDemo } from "./gallery/TileDemo.tsx";
 import { DiceDemo } from "./gallery/DiceDemo.tsx";
 import { EndDemo } from "./gallery/EndDemo.tsx";
 import "./style.css";
+import { play, unlock } from "./audio/sound.ts";
+
+// zvuk smí začít až po první akci uživatele; každé tlačítko lehce cvakne
+addEventListener("pointerdown", (e) => {
+  unlock();
+  if ((e.target as Element | null)?.closest?.("button:not(:disabled)")) play("click");
+}, { capture: true });
+addEventListener("keydown", () => unlock(), { capture: true, once: true });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

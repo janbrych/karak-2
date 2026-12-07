@@ -125,8 +125,8 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 5.4 Načtení figurek `.glb`, pohyb s animací
 - [x] 5.5 Klikání: výběr pole, zvýraznění možných tahů
 - [x] 5.6 Lobby obrazovka: přezdívka, kód, výběr hrdiny
-- [ ] 5.7 HUD: hráči, životy, čí je tah, log událostí
-- [ ] 5.8 Karta hrdiny a inventář
+- [x] 5.7 HUD: hráči, životy, čí je tah, log událostí
+- [x] 5.8 Karta hrdiny a inventář
 - [ ] 5.9 Souboj: 3D hod kostkami, přiblížení kamery, výsledek
 - [ ] 5.10 Obrazovka konce hry
 - [ ] 5.11 Zvuky a hudba

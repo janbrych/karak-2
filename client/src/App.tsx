@@ -11,7 +11,9 @@ import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
 import type { Action, GameEvent, HeroId, PublicGame } from "@game/shared";
-import { GameStarted, LobbyRoom, Menu } from "./ui/Lobby.tsx";
+import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
+import { Hud } from "./ui/Hud.tsx";
+import { HeroCard } from "./ui/HeroCard.tsx";
 
 const NAME_KEY = "sezeru.name";
 /** Šířka panelu vpravo i s okrajem (px) – o polovinu se posune obraz, aby Brána byla ve volné ploše. */
@@ -144,9 +146,12 @@ export function App() {
             onPick={(hero) => roomRef.current && send.pickHero(roomRef.current, hero)}
             onStart={() => roomRef.current && send.start(roomRef.current)} />
         )}
-        {view && view.phase !== "lobby" && game && <GameStarted view={view} game={game} legal={legal} notice={notice} onLeave={leave}
-          follow={follow} onFollow={() => setFollow(true)}
-          onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />}
+        {view && view.phase !== "lobby" && game && (
+          <>
+            <Hud view={view} game={game} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} />
+            <HeroCard game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
+          </>
+        )}
         {!view && (
           <Menu
             initialName={localStorage.getItem(NAME_KEY) ?? ""}

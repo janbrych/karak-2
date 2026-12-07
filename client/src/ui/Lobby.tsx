@@ -1,9 +1,8 @@
 import { useState } from "react";
 import {
   CODE_LENGTH, GAME_NAME, HERO_IDS, HEROES, MAX_PLAYERS, NAME_MAX, cleanName, isRoomCode, normalizeRoomCode, startProblem,
-  RULES, type Action, type HeroId, type PublicGame,
+  type HeroId,
 } from "@game/shared";
-import { actionLabel, eventText } from "./text.ts";
 import type { LobbyView } from "../net.ts";
 
 /** Úvodní obrazovka: přezdívka + založit hru / připojit se kódem. */
@@ -151,60 +150,6 @@ export function LobbyRoom(props: {
       ) : (
         <p className="hint center">{problem ?? "Všichni mají hrdinu."} Hru spustí hostitel.</p>
       )}
-      <button className="secondary" onClick={props.onLeave}>Odejít</button>
-    </div>
-  );
-}
-
-/** Rozehraná hra – přehled stavu a dočasný textový panel akcí (3D deska a ovládání přijdou v 5.x). */
-export function GameStarted(props: {
-  view: LobbyView; game: PublicGame; legal: Action[]; notice: string | null;
-  onAction: (a: Action) => void; onLeave: () => void;
-  follow: boolean; onFollow: () => void;
-}) {
-  const { view, game, legal } = props;
-  const turn = game.turn;
-  const onTurn = turn ? game.players[turn.player] : null;
-  return (
-    <div className="panel game-hud">
-      <div className="stats">
-        <span>Kolo <b>{game.round}</b></span>
-        <span>Sporoměr <b>{game.spore}/{RULES.sporeMax}</b></span>
-        <span>Dlaždic <b>{Object.keys(game.board).length}</b> (+{game.deckLeft})</span>
-      </div>
-      <ul className="players">
-        {game.order.map((id) => {
-          const p = game.players[id];
-          return (
-            <li key={id} className={id === view.me ? "me" : ""}>
-              <span>{p.name}</span>
-              <span className="muted">{p.hero ? HEROES[p.hero].name : ""}</span>
-              <span className="hp">{"❤".repeat(Math.max(0, p.hp))}<span className="lost">{"❤".repeat(Math.max(0, p.maxHp - p.hp))}</span></span>
-              {turn?.player === id && <span className="badge you">na tahu · {turn.ab} AB</span>}
-              {!p.connected && <span className="badge">odpojen</span>}
-            </li>
-          );
-        })}
-      </ul>
-      {game.phase === "ended" ? (
-        <p className="hint center"><b>{game.log.length ? eventText(game.log[game.log.length - 1], game) : "Konec hry."}</b></p>
-      ) : (
-        <p className="hint center">{onTurn ? (turn!.player === view.me ? "Jsi na tahu." : `Na tahu je ${onTurn.name}.`) : ""}</p>
-      )}
-      {legal.length > 0 && (
-        <div className="actions" data-testid="actions">
-          {legal.map((a, i) => (
-            <button key={i} className={a.type === "endTurn" ? "secondary small" : "small"} onClick={() => props.onAction(a)}>
-              {actionLabel(a, game)}
-            </button>
-          ))}
-        </div>
-      )}
-      {props.notice && <p className="err">{props.notice}</p>}
-      <ol className="log" data-testid="log">
-        {game.log.slice(-8).reverse().map((e, i) => <li key={game.log.length - i}>{eventText(e, game)}</li>)}
-      </ol>
-      {!props.follow && <button className="secondary small" onClick={props.onFollow}>📷 Sledovat tah</button>}
       <button className="secondary" onClick={props.onLeave}>Odejít</button>
     </div>
   );

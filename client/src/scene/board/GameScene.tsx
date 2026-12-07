@@ -27,7 +27,7 @@ export function GameScene({ game, me, events, legal, onAction, follow, onPanned 
       <Board game={game} me={me} events={events} />
       <Targets targets={targets} game={game} onAction={onAction} />
       {placing && <TilePreview pending={placing} mine={game.turn?.player === me} onAction={onAction} />}
-      <CameraRig focus={focus} follow={follow} onPanned={onPanned} leftInset={354} />
+      <CameraRig focus={focus} follow={follow} onPanned={onPanned} leftInset={180} />{/* HUD vlevo, karta hrdiny vpravo dole → střed jen mírně doprava */}
     </>
   );
 }

@@ -42,7 +42,7 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
 }) {
   const [hover, setHover] = useState(false);
   const [mat] = useState(() => new THREE.MeshBasicMaterial({
-    color: TARGET_COLOR[list[0].kind], transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+    color: TARGET_COLOR[list[0].kind], transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
   }));
   const [ringMat] = useState(() => new THREE.MeshBasicMaterial({ color: TARGET_COLOR[list[0].kind], transparent: true, opacity: 0.7, depthWrite: false }));
   mat.color.set(TARGET_COLOR[list[0].kind]);
@@ -52,7 +52,7 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
 
   useFrame(({ clock }) => {
     const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2);
-    mat.opacity = (hover ? 0.42 : 0.16) + pulse * 0.1;
+    mat.opacity = (hover ? 0.34 : 0.07) + pulse * 0.06;
     ringMat.opacity = hover ? 1 : 0.45 + pulse * 0.3;
   });
 

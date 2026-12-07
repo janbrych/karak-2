@@ -124,3 +124,30 @@ zůstane ve volné ploše. Na mobilu je panel dole a obraz se posune nahoru.
   pod výběrem je popis schopnosti, hostitel vidí, proč ještě nejde hru spustit.
 
 ![Lobby: panel vpravo, hrdinové na Bráně s přezdívkami, náhled Mirry pod myší](img/5.6-lobby.jpg)
+
+## HUD (krok 5.7)
+
+Levý panel (`ui/Hud.tsx`) ukazuje všechno, co se v tahu mění:
+
+| Část | Co ukazuje |
+|---|---|
+| horní řádek | kolo, počet dlaždic na desce (+ zbývá v balíčku), životy královny, až se objeví |
+| **Sporoměr** | 12 šestiúhelníků, poslední tři červené – při 12 houba pohltí chrám |
+| hráči | portrét hrdiny (výřez z náhledu z Blenderu, `tools/portraits.sh`), životy, ★ sláva, ☠ jed, ✶ kletba, odpojení; hráč na tahu je zvýrazněný a má **akční body** jako zelené šestiúhelníčky |
+| čí je tah | „Jsi na tahu.“ – a když na mě přijde řada, uprostřed obrazovky blikne **„Tvůj tah!“** |
+| log | posledních 12 událostí, každý druh má svou značku a barvu (souboj ⚔, jed ☠, předmět ◆…), dá se sbalit |
+
+## Karta hrdiny a inventář (krok 5.8)
+
+Vpravo dole (`ui/HeroCard.tsx`): portrét, životy, síla, sláva a schopnost mého hrdiny, pod tím **sloty**
+2 zbraně, 2 kouzla a klíč (prázdné jsou čárkované), relikvie a počet trofejí.
+
+- Klik na předmět ukáže popis a co s ním teď jde: seslat kouzlo, zahodit.
+- „Na zemi“ – předměty na mé dlaždici, které můžu sebrat (při plném slotu „místo …“).
+- Lišta akcí: všechno, co se nedělá klikem na desku – odpočinout, otevřít truhlu, spálit spory na mém poli,
+  vyléčit spoluhráče (Mirra), hodit kostkami, ukončit tah.
+- **Výměna**: s hráčem na stejném poli – vyberu, co dám a co chci, druhý hráč dostane nabídku na své kartě.
+
+Server posílá jen seznam povolených akcí; zahození a výměnu UI skládá samo a server je stejně ověří.
+
+![HUD vlevo, karta hrdiny vpravo dole, cíle průzkumu na desce](img/5.7-hud.jpg)

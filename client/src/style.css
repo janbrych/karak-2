@@ -75,7 +75,7 @@ button.hero:disabled { opacity: 0.4; }
 .hp { color: #ff8a6b; font-size: 11px; letter-spacing: -1px; }
 .hp .lost { color: #4a3a35; }
 .panel.game-hud { position: absolute; top: 12px; left: 12px; width: min(330px, calc(100% - 24px)); max-height: calc(100vh - 24px);
-  overflow-y: auto; padding: 14px 16px; gap: 8px; font-size: 14px; }
+  overflow-y: auto; padding: 12px 14px; gap: 8px; font-size: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .actions button { flex: 1 1 45%; }
 .log { margin: 0; padding: 8px 10px 8px 24px; background: #151a10; border-radius: 6px; font-size: 12px; color: #b9c4a4;
@@ -92,3 +92,71 @@ button.hero:disabled { opacity: 0.4; }
   background: rgba(18, 22, 15, 0.92); border: 1px solid #4a5c38; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
 .target-menu .row { display: flex; gap: 5px; }
 .target-menu button { padding: 6px 10px; }
+
+/* HUD (krok 5.7) */
+.grow { flex: 1; }
+.row.wrap { flex-wrap: wrap; gap: 5px; }
+.panel.game-hud { width: min(320px, calc(100% - 24px)); }
+.spore-meter { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.spore-meter .label { margin: 0; }
+.spore-cells { display: flex; gap: 2px; flex: 1; }
+.spore-cell { flex: 1; height: 12px; background: #262e1e; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.spore-cell.late { background: #3a2a26; }
+.spore-cell.on { background: #b98ae0; box-shadow: 0 0 6px #b98ae0; }
+.spore-cell.on.late { background: #ff7a5a; }
+.hud-players li { padding: 5px 8px; gap: 8px; align-items: center; }
+.hud-players li.on-turn { background: #24301b; outline: 1px solid #7fbf4f; }
+.portrait { width: 34px; height: 34px; flex: none; object-fit: cover; background: #10140c;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.portrait.big { width: 64px; height: 64px; }
+.pl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pl-top, .pl-bottom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pl-name { font-weight: 600; }
+.fame { margin-left: auto; color: #e3c76b; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tag { font-size: 11px; padding: 0 5px; border-radius: 4px; background: #3b4a2c; color: #cfe3b0; }
+.tag.poison { background: #3a2a4a; color: #d4b0ff; }
+.tag.curse { background: #4a2a2a; color: #ffb0a0; }
+.ab { display: inline-flex; gap: 3px; margin-left: auto; }
+.ab i { width: 9px; height: 9px; background: #9be36b; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.turn-line { text-align: center; font-size: 13px; color: #b9c4a4; }
+.turn-line.mine { color: #d9f0b8; font-weight: 700; }
+button.log-toggle { background: none; border: none; padding: 0; color: #7f8b6c; font-size: 12px; text-align: left;
+  text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+button.log-toggle:hover:not(:disabled) { background: none; color: #cfe3b0; }
+.log li { list-style: none; margin-left: -14px; }
+.ev-mark { display: inline-block; width: 14px; text-align: center; margin-right: 4px; font-weight: 700; }
+.ev-danger .ev-mark { color: #ff8a6b; } .ev-heal .ev-mark { color: #9be36b; } .ev-poison .ev-mark { color: #c9a8ff; }
+.ev-combat .ev-mark { color: #ffb04a; } .ev-item .ev-mark { color: #e3c76b; } .ev-fire .ev-mark { color: #ff9a4a; }
+.ev-explore .ev-mark { color: #6fc3ff; } .ev-spore .ev-mark { color: #b98ae0; } .ev-turn .ev-mark { color: #d9f0b8; }
+.turn-toast { position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6;
+  font-size: 44px; font-weight: 800; color: #d9f0b8; text-shadow: 0 0 24px #5f9a37, 0 2px 0 #10140c;
+  animation: toast 1.6s ease-out forwards; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%); } }
+
+/* karta hrdiny a inventář (krok 5.8) */
+.panel.hero-card { position: absolute; right: 12px; bottom: 12px; width: min(360px, calc(100% - 24px));
+  max-height: calc(100vh - 24px); overflow-y: auto; padding: 12px 14px; gap: 8px; font-size: 14px; }
+.hc-head { display: flex; gap: 10px; align-items: flex-start; }
+.hc-name { font-weight: 700; font-size: 16px; }
+.hc-stats { display: flex; gap: 10px; align-items: center; font-size: 13px; margin: 2px 0 !important; }
+.hc-stats .fame { margin-left: 0; }
+.hc-ability { font-size: 12px; color: #b9c4a4; }
+.slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+button.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 58px;
+  background: #1c2316; border: 1px solid #3b4a2c; color: #e8eadf; font-weight: 400; }
+button.slot:hover:not(:disabled) { background: #263020; }
+button.slot.weapon:not(.empty) { border-color: #a8742e; } button.slot.spell:not(.empty) { border-color: #7a5fb0; }
+button.slot.key:not(.empty) { border-color: #c9a83e; }
+button.slot.open { box-shadow: 0 0 0 1px #9be36b inset; }
+button.slot.empty { border-style: dashed; opacity: 0.5; }
+button.slot:disabled { cursor: default; }
+.slot-icon { font-size: 20px; line-height: 1; height: 20px; }
+.slot-name { font-size: 10px; line-height: 1.1; text-align: center; color: #b9c4a4; }
+.hc-extra { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.relic { color: #e3c76b; }
+.item-detail, .trade-box, .ground { background: #151a10; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ground .label { margin: 0; }
+button.chip { font-size: 12px; padding: 4px 8px; background: #1c2316; color: #cfe3b0; border-color: #3b4a2c; font-weight: 400; }
+button.chip.on { background: #2b3a1f; border-color: #9be36b; color: #e8eadf; }
+.trade-offer { color: #e3c76b; }

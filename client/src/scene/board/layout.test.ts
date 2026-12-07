@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { legalActions, START_KEY, type PublicGame } from "@game/shared";
 import { publicView } from "@game/shared";
 import { playing, put, K } from "../../../../shared/src/test/fixtures.ts";
-import { clickTargets, entryEdge, heroSlot, itemSlot, playersByTile } from "./layout.ts";
+import { clickTargets, entryEdge, heroSlot, itemSlot, moveVia, playersByTile } from "./layout.ts";
 
 describe("rozmístění na dlaždici", () => {
   it("hrdinové se nepřekrývají a nestojí na příšeře uprostřed", () => {
@@ -37,5 +37,18 @@ describe("cíle kliknutí z povolených akcí", () => {
   it("hráč, který není na tahu, nemá kam kliknout", () => {
     const s = playing(["borek", "mirra"]);
     expect(clickTargets(legalActions(s, "p2"), publicView(s) as PublicGame, "p2").size).toBe(0);
+  });
+});
+
+describe("moveVia – cesta po dlaždicích", () => {
+  it("pohyb o 3 pole = 2 mezizastávky, pohyb o 1 pole žádné", () => {
+    const via = moveVia([
+      { type: "move", player: "p1", from: "0,0", to: "0,-1" },
+      { type: "move", player: "p1", from: "0,-1", to: "1,-2" },
+      { type: "move", player: "p1", from: "1,-2", to: "2,-2" },
+      { type: "move", player: "p2", from: "0,0", to: "1,0" },
+    ]);
+    expect(via.get("p1")).toEqual(["0,-1", "1,-2"]);
+    expect(via.has("p2")).toBe(false);
   });
 });

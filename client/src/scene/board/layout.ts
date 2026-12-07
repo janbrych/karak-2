@@ -5,7 +5,7 @@
  * předměty na zemi leží dál u okraje.
  */
 import {
-  edgeBetween, exploreTarget, opposite, parseKey, type Action, type Edge, type HexKey, type PublicGame,
+  edgeBetween, exploreTarget, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
 } from "@game/shared";
 
 export type Slot = { x: number; z: number };
@@ -67,3 +67,15 @@ export function clickTargets(legal: readonly Action[], g: PublicGame, me: string
 
 /** Hrana nové dlaždice, kterou se do ní vchází (pro náhled pokládání). */
 export const entryOf = (edge: Edge): Edge => opposite(edge);
+
+/**
+ * Mezizastávky pohybu o víc polí: server pošle jednu událost `move` na každý krok cesty,
+ * figurka pak jde přes středy dlaždic (bez cílové – tu zná ze stavu). Hráči s pohybem o 1 pole tu nejsou.
+ */
+export function moveVia(events: readonly GameEvent[]): Map<string, HexKey[]> {
+  const steps = new Map<string, HexKey[]>();
+  for (const e of events) if (e.type === "move") steps.set(e.player, [...(steps.get(e.player) ?? []), e.to]);
+  const out = new Map<string, HexKey[]>();
+  for (const [player, keys] of steps) if (keys.length > 1) out.set(player, keys.slice(0, -1));
+  return out;
+}

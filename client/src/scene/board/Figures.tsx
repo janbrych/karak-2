@@ -24,9 +24,11 @@ type HeroProps = {
   falls: number;
   cue?: Cue;
   scale?: number;
+  /** Mezizastávky pohybu o víc polí (středy dlaždic po cestě, bez cíle) – jde po chodbách, ne přes zdi. */
+  route?: { n: number; via: THREE.Vector3[] };
 };
 
-export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1 }: HeroProps) {
+export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1, route }: HeroProps) {
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState<Clip>("idle");
   const [burst, setBurst] = useState(0);
@@ -34,6 +36,8 @@ export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1 }: 
   const busy = useRef(false); // jednorázová animace (zásah, útok, pád) má přednost před chůzí
   const pendingTeleport = useRef(false);
   const prev = useRef({ hp, falls, placed: false });
+  const via = useRef<THREE.Vector3[]>([]);
+  useEffect(() => { via.current = route ? route.via.map((v) => v.clone()) : []; }, [route?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // první umístění bez animace
   useEffect(() => {
@@ -88,9 +92,16 @@ export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1 }: 
   useFrame((_, dt) => {
     const g = group.current;
     if (!g || !prev.current.placed || pendingTeleport.current) return;
-    const to = target.clone().sub(g.position);
+    // další zastávka na cestě, nebo rovnou cíl
+    const dest = via.current[0] ?? target;
+    const to = dest.clone().sub(g.position);
     to.y = 0;
     const dist = to.length();
+    if (via.current.length && (dist < 0.15 || dist > TELEPORT_DIST)) {
+      if (dist > TELEPORT_DIST) { g.position.copy(dest); setBurst((b) => b + 1); } // kořenový průchod mezi zastávkami
+      via.current.shift();
+      return;
+    }
     if (dist > TELEPORT_DIST) return teleport();
     if (dist < 0.02) {
       if (moving.current) {
@@ -106,7 +117,7 @@ export function HeroFigure({ hero, target, facing, hp, falls, cue, scale = 1 }: 
     }
     const step = Math.min(dist, WALK_SPEED * Math.min(dt, 0.05));
     g.position.addScaledVector(to.normalize(), step);
-    g.position.y = target.y;
+    g.position.y = dest.y;
     g.rotation.y = turnTowards(g.rotation.y, Math.atan2(to.x, to.z), dt * 10);
   });
 

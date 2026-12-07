@@ -5,10 +5,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { faceUpQuaternion } from "./dice.ts";
+import { faceUpQuaternion } from "../client/src/scene/combat/dice.ts";
 
 function pipPositions(): THREE.Vector3[] {
-  const glb = readFileSync(new URL("../../../public/models/kostka.glb", import.meta.url));
+  const glb = readFileSync(new URL("../client/public/models/kostka.glb", import.meta.url));
   const jsonLen = glb.readUInt32LE(12);
   const gltf = JSON.parse(glb.subarray(20, 20 + jsonLen).toString());
   const bin = glb.subarray(20 + jsonLen + 8);

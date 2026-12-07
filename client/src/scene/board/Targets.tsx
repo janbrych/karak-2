@@ -1,0 +1,91 @@
+/**
+ * Klikání na desce (krok 5.5): zvýrazní pole, kam smí hráč jít / prozkoumat / střílet / kouzlit.
+ * Najetí myší ukáže popisek, kliknutí provede akci; míří-li na pole víc akcí, nabídne výběr.
+ */
+import { useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
+import * as THREE from "three";
+import type { Action, HexKey, PublicGame } from "@game/shared";
+import { tileCenter } from "../style.ts";
+import { FLOOR_Y } from "../tileLayout.ts";
+import { actionLabel } from "../../ui/text.ts";
+import type { Target, TargetKind } from "./layout.ts";
+
+export const TARGET_COLOR: Record<TargetKind, string> = {
+  move: "#9be36b", explore: "#6fc3ff", shoot: "#ff8a5a", spell: "#c9a8ff", burn: "#ffb04a",
+};
+
+const CAP = new THREE.CircleGeometry(2.55, 6).rotateX(-Math.PI / 2); // šestiúhelník s plochým vrchem jako dlaždice
+const RING = new THREE.RingGeometry(2.55, 2.85, 6).rotateX(-Math.PI / 2);
+const HIT = new THREE.CircleGeometry(2.95, 6).rotateX(-Math.PI / 2); // plochý – sedí přesně na zvýraznění
+const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
+
+type Props = { targets: Map<HexKey, Target[]>; game: PublicGame; onAction: (a: Action) => void };
+
+export function Targets({ targets, game, onAction }: Props) {
+  const [menu, setMenu] = useState<HexKey | null>(null);
+  return (
+    <group>
+      {[...targets.entries()].map(([key, list]) => (
+        <TargetTile key={key} hexKey={key} list={list} game={game} open={menu === key}
+          onPick={(a) => { setMenu(null); onAction(a); }}
+          onMenu={() => setMenu(menu === key ? null : key)} />
+      ))}
+    </group>
+  );
+}
+
+function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
+  hexKey: HexKey; list: Target[]; game: PublicGame; open: boolean;
+  onPick: (a: Action) => void; onMenu: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+  const [mat] = useState(() => new THREE.MeshBasicMaterial({
+    color: TARGET_COLOR[list[0].kind], transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+  }));
+  const [ringMat] = useState(() => new THREE.MeshBasicMaterial({ color: TARGET_COLOR[list[0].kind], transparent: true, opacity: 0.7, depthWrite: false }));
+  mat.color.set(TARGET_COLOR[list[0].kind]);
+  ringMat.color.set(TARGET_COLOR[list[0].kind]);
+  const empty = !game.board[hexKey]; // průzkum: pole ještě neexistuje → obrys u země
+  const y = empty ? 0.06 : FLOOR_Y + 0.05;
+
+  useFrame(({ clock }) => {
+    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2);
+    mat.opacity = (hover ? 0.42 : 0.16) + pulse * 0.1;
+    ringMat.opacity = hover ? 1 : 0.45 + pulse * 0.3;
+  });
+
+  const label = list.length === 1 ? actionLabel(list[0].action, game) : `${list.length} možnosti…`;
+  return (
+    <group position={tileCenter(hexKey)}>
+      <mesh geometry={CAP} material={mat} position={[0, y, 0]} renderOrder={2} />
+      <mesh geometry={RING} material={ringMat} position={[0, y + 0.01, 0]} renderOrder={2} />
+      <mesh geometry={HIT} material={hitMaterial} position={[0, y + 0.02, 0]}
+        onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = "pointer"; }}
+        onPointerOut={() => { setHover(false); document.body.style.cursor = ""; }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.delta > 6) return; // to bylo otáčení kamery, ne klik
+          document.body.style.cursor = "";
+          if (list.length === 1) onPick(list[0].action);
+          else onMenu();
+        }} />
+      {(hover || open) && (
+        <Html position={[0, 1.6, 0]} center zIndexRange={[20, 10]}>
+          {open ? (
+            <div className="target-menu">
+              {list.map((t, i) => (
+                <button key={i} className="small" style={{ borderColor: TARGET_COLOR[t.kind] }} onClick={() => onPick(t.action)}>
+                  {actionLabel(t.action, game)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="target-label">{label}</div>
+          )}
+        </Html>
+      )}
+    </group>
+  );
+}

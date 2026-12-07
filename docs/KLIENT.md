@@ -19,7 +19,7 @@ Všechny 3D obrazovky používají jedno nastavení, `GameCanvas` (`client/src/s
 
 | Nastavení | Hodnota | Proč |
 |---|---|---|
-| Stíny | zapnuté, měkké (PCF soft) | figurky a sloupky vrhají stín, scéna má hloubku |
+| Stíny | zapnuté (PCF) | figurky a sloupky vrhají stín, scéna má hloubku |
 | Rozlišení | `dpr` 1–2 | ostré na retina displejích, ale ne víc než 2×, aby mobil nezpomalil |
 | Barvy | ACES tone mapping | svítící houby a záře nepřepálí do bílé |
 | Vyhlazování | MSAA 4× v efektech | s bloomem se kreslí do vlastního bufferu |
@@ -89,3 +89,25 @@ Ze zpráv `events` se bere jen útok v souboji (hrdina i příšera hrají `atta
 dlaždice, aby se při přechodu na jiné pole nenačítali znovu.
 
 ![Borek došel na sousední sál, kamera ho sleduje](img/5.4-pohyb.jpg)
+
+## Klikání na desku (krok 5.5)
+
+Klient nepočítá pravidla znovu – bere seznam **povolených akcí** (`legal`), který posílá server, a převede ho
+na cíle na desce (`clickTargets` v `scene/board/layout.ts`, má vlastní testy). Každé pole, kam se dá něco udělat,
+dostane svítící šestiúhelník:
+
+| Barva | Akce |
+|---|---|
+| zelená | jít na pole |
+| modrá | prozkoumat – za průchodem vznikne nová dlaždice |
+| červenooranžová | vystřelit na příšeru na sousedním poli (Vesna) |
+| fialová | kouzlo na příšeru |
+| oranžová | spálit spory |
+
+- Najetí myší ukáže popisek („Jít → Chodba“). Když na jedno pole vede víc akcí, klik otevře malé menu.
+- Táhnutí myší (otáčení kamery) není klik – kliky s pohybem nad 6 px se ignorují.
+- **Náhled dlaždice** (`TilePreview.tsx`): po průzkumu se nová dlaždice ukáže průhledně na svém místě,
+  šipkami ⟲ ⟳ se točí jen do natočení, která pravidla dovolí, a „Položit“ ji pošle serveru.
+  Kamenec si navíc vybírá ze dvou karet.
+
+![Náhled nové dlaždice s tlačítky otočit a položit](img/5.5-klikani.jpg)

@@ -49,7 +49,12 @@ export function App() {
   const attach = useCallback((room: Room) => {
     roomRef.current = room;
     saveTicket(room);
-    const update = () => { setView(lobbyView(room)); setGame(gameView(room)); };
+    const update = () => {
+      const g = gameView(room);
+      setView(lobbyView(room));
+      setGame(g);
+      if (import.meta.env.DEV) (window as unknown as { __game: unknown }).__game = g; // ladění v prohlížeči
+    };
     room.onStateChange(update);
     room.onMessage("legal", (acts: Action[]) => setLegal(acts));
     // události k animaci (souboj, pád…); text je v logu stavu
@@ -115,7 +120,8 @@ export function App() {
     <>
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
         {game && view ? (
-          <GameScene game={game} me={view.me} events={events} follow={follow} onPanned={() => setFollow(false)} />
+          <GameScene game={game} me={view.me} events={events} legal={legal}
+            onAction={(a) => roomRef.current && send.action(roomRef.current, a)} follow={follow} onPanned={() => setFollow(false)} />
         ) : (
           <>
             <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />

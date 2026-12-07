@@ -74,3 +74,11 @@ button.hero:disabled { opacity: 0.4; }
 .banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 14px;
   border-radius: 6px; background: #5a3b16; color: #ffe1a8; font-size: 14px; border: 1px solid #a8742e; }
 .panel.gallery { position: absolute; top: 16px; left: 16px; width: min(320px, calc(100% - 32px)); }
+
+/* popisky a nabídky nad deskou (krok 5.5) */
+.target-label { pointer-events: none; white-space: nowrap; padding: 4px 9px; border-radius: 6px; font-size: 13px;
+  background: rgba(18, 22, 15, 0.9); color: #e8eadf; border: 1px solid #4a5c38; }
+.target-menu { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 8px; white-space: nowrap;
+  background: rgba(18, 22, 15, 0.92); border: 1px solid #4a5c38; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+.target-menu .row { display: flex; gap: 5px; }
+.target-menu button { padding: 6px 10px; }

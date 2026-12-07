@@ -25,7 +25,6 @@ export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }
       gl={{ antialias: !EFFECTS_ON, powerPreference: "high-performance" }} // s efekty vyhlazuje composer (MSAA)
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.shadowMap.type = THREE.PCFSoftShadowMap;
       }}
     >
       <Atmosphere />

@@ -93,7 +93,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 2.7 Inventář: sebrat, vyměnit, zahodit, použít kouzlo
 - [x] 2.8 Speciální schopnosti hrdinů
 - [x] 2.9 Kletby, léčení, smrt a oživení
-- [ ] 2.10 Střídání tahů a konec hry
+- [x] 2.10 Střídání tahů a konec hry
 - [ ] 2.11 Unit testy pravidel (Vitest)
 
 ### 3 Online server

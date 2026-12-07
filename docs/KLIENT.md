@@ -151,3 +151,24 @@ Vpravo dole (`ui/HeroCard.tsx`): portrét, životy, síla, sláva a schopnost m�
 Server posílá jen seznam povolených akcí; zahození a výměnu UI skládá samo a server je stejně ověří.
 
 ![HUD vlevo, karta hrdiny vpravo dole, cíle průzkumu na desce](img/5.7-hud.jpg)
+
+## Souboj (krok 5.9)
+
+Kostky hází **jen server** (anti-cheat, krok 3.6). Klient dostane čísla v události `combat` a 3D kostky
+(`scene/combat/`) jen „dohrají“ hod tak, aby dopadly přesně na ta čísla:
+
+1. `faceUpQuaternion(číslo)` spočítá natočení, při kterém je daná stěna nahoře (stěny modelu: +Y = 1, −Y = 6,
+   +X = 2, −X = 5, +Z = 3, −Z = 4), plus náhodné pootočení kolem svislé osy.
+2. `dicePose(t)` – pád z výšky se dvěma odrazy; rotace se zpomaluje a v čase `ROLL_TIME` (1,35 s) skončí
+   přesně v cílovém natočení.
+3. Kamera se na souboj **přiblíží** (`CameraRig closeUp`) a po ~4 s se vrátí na původní vzdálenost.
+4. Výsledek („Výhra!“, „Remíza – ústup“, „Prohra“ s hodem, útokem a silou) se ukáže v 1,9 s,
+   ve stejnou chvíli, kdy se poražená příšera začne rozpadat (krok 5.4).
+
+Před hodem ukazuje panel souboje hrdinu proti příšeře, `2k6 + bonus` proti síle a **šanci na výhru**
+(`winChance` ze `shared/`), tlačítka „Hodit kostkami“ / „Hodit s Ohnivou jiskrou“. Když hod nestačí a hráč má
+Přehoz osudu, kostky ukážou padlá čísla a panel nabídne hodit znovu.
+
+Testy: `dice.test.ts` (každé číslo skončí nahoře, hod končí přesně v cílové poloze) a `diceModel.test.ts`,
+který čte **skutečný model** `kostka.glb` a po natočení počítá tečky na horní stěně – 1 až 6 sedí.
+Ukázka: `?kostky`.

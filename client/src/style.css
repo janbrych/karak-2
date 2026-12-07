@@ -160,3 +160,18 @@ button.slot:disabled { cursor: default; }
 button.chip { font-size: 12px; padding: 4px 8px; background: #1c2316; color: #cfe3b0; border-color: #3b4a2c; font-weight: 400; }
 button.chip.on { background: #2b3a1f; border-color: #9be36b; color: #e8eadf; }
 .trade-offer { color: #e3c76b; }
+
+/* souboj (krok 5.9) */
+.panel.combat-panel, .panel.combat-result { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  width: min(400px, calc(100% - 24px)); padding: 12px 16px; gap: 8px; z-index: 4; }
+.vs { display: flex; align-items: center; justify-content: space-around; gap: 8px; }
+.vs .side { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; }
+.vs .num { font-size: 15px; font-weight: 700; color: #d9f0b8; }
+.vs-x { font-size: 28px; color: #ffb04a; }
+.chance { color: #d9f0b8; }
+.combat-result { text-align: center; pointer-events: none; animation: pop 0.25s ease-out; }
+.result-title { font-size: 28px; font-weight: 800; }
+.combat-result.win { border-color: #7fbf4f; } .combat-result.win .result-title { color: #9be36b; }
+.combat-result.draw { border-color: #a8742e; } .combat-result.draw .result-title { color: #e3c76b; }
+.combat-result.loss { border-color: #a8442e; } .combat-result.loss .result-title { color: #ff8a6b; }
+@keyframes pop { from { transform: translateX(-50%) scale(0.85); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }

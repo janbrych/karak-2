@@ -45,7 +45,8 @@ export function HeroCard({ game, me, legal, onAction }: {
   ];
   const ground = legal.filter((a) => a.type === "pickUp");
   const bar = legal.filter((a) => !BOARD_ACTION(a) || (a.type === "burn" && a.target === p.pos))
-    .filter((a) => a.type !== "pickUp" && !(a.type === "castSpell" && !a.target));
+    .filter((a) => a.type !== "pickUp" && !(a.type === "castSpell" && !a.target))
+    .filter((a) => a.type !== "combatRoll" && a.type !== "combatReroll"); // hod je v panelu souboje
   const mates = free ? game.order.filter((id) => id !== me && game.players[id].pos === p.pos) : [];
 
   const slot = (id: ItemId | undefined, kind: string, i: number) => (

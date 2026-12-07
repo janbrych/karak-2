@@ -16,9 +16,13 @@ type Props = {
   focus: THREE.Vector3 | null; follow: boolean; onPanned?: () => void;
   /** Kolik px vlevo zabírá panel – střed obrazu se posune doprava, aby ohnisko nebylo pod panelem. */
   leftInset?: number;
+  /** Souboj: kamera se přiblíží k ohnisku (krok 5.9) a pak se vrátí na původní vzdálenost. */
+  closeUp?: boolean;
 };
 
-export function CameraRig({ focus, follow, onPanned, leftInset = 0 }: Props) {
+const CLOSE_DIST = 8.5;
+
+export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
 
@@ -34,9 +38,20 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0 }: Props) {
     controls.current.update();
   }, [focus, camera]);
 
+  const savedDist = useRef<number | null>(null);
   useFrame((_, dt) => {
     const c = controls.current;
-    if (!c || !focus || !follow) return;
+    if (!c) return;
+    // přiblížení při souboji: plynule ke CLOSE_DIST, po souboji zpět
+    const dist = camera.position.distanceTo(c.target);
+    const want = closeUp ? CLOSE_DIST : savedDist.current;
+    if (closeUp && savedDist.current === null) savedDist.current = Math.max(dist, CLOSE_DIST);
+    if (want !== null && Math.abs(dist - want) > 0.02) {
+      const next = dist + (want - dist) * (1 - Math.exp(-Math.min(dt, 0.1) * 4));
+      camera.position.sub(c.target).setLength(next).add(c.target);
+      c.update();
+    } else if (!closeUp) savedDist.current = null;
+    if (!focus || !follow) return;
     const delta = focus.clone().sub(c.target);
     if (delta.lengthSq() < 1e-5) return;
     delta.multiplyScalar(1 - Math.exp(-Math.min(dt, 0.1) * 3)); // plynulý dojezd

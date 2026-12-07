@@ -124,9 +124,15 @@ export function App() {
   // ladění (jen vývojová verze): automatický test celé hry v prohlížeči může hrát za mě
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const w = window as unknown as { __legal: Action[]; __send: (a: Action) => void };
+    const w = window as unknown as { __legal: Action[]; __send: (a: Action) => void; __autoplay?: boolean };
     w.__legal = legal;
     w.__send = (a) => roomRef.current && send.action(roomRef.current, a);
+    // `window.__autoplay = true` → hraje za mě náhodné povolené tahy (test celé hry v prohlížeči, krok 6.2)
+    if (w.__autoplay && legal.length) {
+      const play = legal.filter((a) => a.type !== "endTurn" && a.type !== "drop" && a.type !== "rest");
+      const pool = play.length && Math.random() < 0.8 ? play : legal;
+      w.__send(pool[Math.floor(Math.random() * pool.length)]);
+    }
   }, [legal]);
 
   // zvuky k událostem ze serveru

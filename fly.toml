@@ -1,0 +1,36 @@
+# Fly.io – herní server (krok 7.2). Účet a aplikaci zakládá Jan:
+#   fly auth signup        (nebo fly auth login)
+#   fly launch --no-deploy --copy-config   (název aplikace musí být na Fly unikátní – případně změň `app` níže)
+#   fly deploy
+app = "sezeru-haze-jako-jerky"
+primary_region = "fra" # Frankfurt – nejblíž ČR
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  GAME_PORT = "2567"
+
+[http_service]
+  internal_port = 2567
+  force_https = true
+  # bez hráčů se server uspí (zdarma), první připojení ho probudí za pár sekund
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

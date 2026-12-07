@@ -1,0 +1,57 @@
+# Kroky 7.3 a 7.4: automatické nasazení po pushi do main.
+#
+# Obojí je vypnuté, dokud ho Jan nezapne (účty zakládá sám):
+#   - Klient na GitHub Pages: Settings → Pages → Source: GitHub Actions,
+#     pak Settings → Secrets and variables → Actions → Variables:
+#       DEPLOY_PAGES = true
+#       SERVER_URL   = wss://sezeru-haze-jako-jerky.fly.dev   (adresa serveru z Fly)
+#   - Server na Fly.io: `fly tokens create deploy` → Secrets: FLY_API_TOKEN
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+      - run: flyctl deploy --remote-only
+        if: env.FLY_API_TOKEN != ''
+      - run: echo "Server se nenasazuje – chybí secret FLY_API_TOKEN (viz komentář nahoře)."
+        if: env.FLY_API_TOKEN == ''
+
+  client:
+    if: vars.DEPLOY_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w client
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_SERVER_URL: ${{ vars.SERVER_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: client/dist
+      - id: pages
+        uses: actions/deploy-pages@v4

@@ -35,7 +35,7 @@ Modely se staví z Python skriptů v Blenderu: `npm run models`.
 | `docs/` | Pravidla, svět, balanc |
 
 ## Dokumentace
-- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Testy](docs/TESTY.md) · [Server](docs/SERVER.md) · [Styl](docs/STYL.md) · [Klient](docs/KLIENT.md) · [Roadmapa](ROADMAP.md)
+- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Testy](docs/TESTY.md) · [Server](docs/SERVER.md) · [Styl](docs/STYL.md) · [Klient](docs/KLIENT.md) · [Nasazení](docs/NASAZENI.md) · [Roadmapa](ROADMAP.md)
 
 ## Stack
 - Klient: Vite + TypeScript + React Three Fiber (Three.js)

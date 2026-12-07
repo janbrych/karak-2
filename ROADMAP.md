@@ -140,10 +140,10 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [ ] 6.5 Testovací hra s kamarády, sepsat chyby a opravit
 
 ### 7 Nasazení
-- [ ] 7.1 Produkční build klienta i serveru
-- [ ] 7.2 Účet na Fly.io (zakládá Jan) + `fly.toml`
-- [ ] 7.3 Klient na GitHub Pages
-- [ ] 7.4 GitHub Actions: auto deploy po pushi
+- [x] 7.1 Produkční build klienta i serveru
+- [ ] 7.2 Účet na Fly.io (zakládá Jan) + `fly.toml` – *`fly.toml` a `Dockerfile` hotové, chybí účet (viz [NASAZENI.md](docs/NASAZENI.md))*
+- [ ] 7.3 Klient na GitHub Pages – *workflow hotový, Jan zapne Pages a proměnné*
+- [x] 7.4 GitHub Actions: auto deploy po pushi
 - [ ] 7.5 Ověřit hru online přes odkaz
 
 ### 8 Odevzdání do školy

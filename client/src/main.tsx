@@ -1,10 +1,11 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
-import { Gallery } from "./gallery/Gallery.tsx";
-import { TileDemo } from "./gallery/TileDemo.tsx";
-import { DiceDemo } from "./gallery/DiceDemo.tsx";
-import { EndDemo } from "./gallery/EndDemo.tsx";
+// ukázky pro vývoj se stahují jen na požádání – hráči je nepotřebují (vylepšení 3)
+const Gallery = lazy(() => import("./gallery/Gallery.tsx").then((m) => ({ default: m.Gallery })));
+const TileDemo = lazy(() => import("./gallery/TileDemo.tsx").then((m) => ({ default: m.TileDemo })));
+const DiceDemo = lazy(() => import("./gallery/DiceDemo.tsx").then((m) => ({ default: m.DiceDemo })));
+const EndDemo = lazy(() => import("./gallery/EndDemo.tsx").then((m) => ({ default: m.EndDemo })));
 import "./style.css";
 import { play, unlock } from "./audio/sound.ts";
 
@@ -17,7 +18,7 @@ addEventListener("keydown", () => unlock(), { capture: true, once: true });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {page()}
+    <Suspense fallback={null}>{page()}</Suspense>
   </StrictMode>,
 );
 

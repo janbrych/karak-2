@@ -4,12 +4,12 @@
  */
 import { neighbor, hexKey, maskOf, opposite, HEROES, ORIGIN, type Edge, type HeroId, type TileDefId } from "@game/shared";
 import { Tile } from "./Tile.tsx";
-import { Model } from "./Model.tsx";
+import { Model, modelUrl } from "./Model.tsx";
 import { tileCenter } from "./style.ts";
 import { FLOOR_Y } from "./tileLayout.ts";
-import { Html } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 /** Sousedé Brány: typ a druhý průchod (první vždy míří k Bráně). */
@@ -23,6 +23,8 @@ const RING: { edge: Edge; def: TileDefId; extra: Edge[] }[] = [
 ];
 
 const ALL_HEROES = Object.keys(HEROES) as HeroId[];
+const GAME_MODELS = [...ALL_HEROES, "bedla", "oblacek", "had", "kostlivec", "mimik", "obr", "matka", "queen",
+  "truhla", "klic", "kostka", "items", "oltar", "oblouk"];
 
 export type MenuHero = { id: HeroId; label?: string; mine?: boolean };
 
@@ -35,6 +37,11 @@ const RING_GEO = new THREE.RingGeometry(0.34, 0.44, 6).rotateX(-Math.PI / 2);
 export function MenuScene({ heroes = ALL_HEROES.map((id) => ({ id })), highlight = null }: {
   heroes?: MenuHero[]; highlight?: HeroId | null;
 }) {
+  // v menu a lobby je čas: na pozadí stáhnout modely pro hru, ať pak deska naskočí hned (vylepšení 3)
+  useEffect(() => {
+    const t = setTimeout(() => GAME_MODELS.forEach((id) => useGLTF.preload(modelUrl(id))), 2500);
+    return () => clearTimeout(t);
+  }, []);
   // zvýrazněný hrdina, který zatím nikomu nepatří, se ukáže jako „náhled“
   const shown = highlight && !heroes.some((h) => h.id === highlight) ? [...heroes, { id: highlight, preview: true }] : heroes;
   return (

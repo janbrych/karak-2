@@ -121,6 +121,14 @@ export function App() {
       .finally(() => setBusy(false));
   }, [attach]);
 
+  // ladění (jen vývojová verze): automatický test celé hry v prohlížeči může hrát za mě
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __legal: Action[]; __send: (a: Action) => void };
+    w.__legal = legal;
+    w.__send = (a) => roomRef.current && send.action(roomRef.current, a);
+  }, [legal]);
+
   // zvuky k událostem ze serveru
   const meRef = useRef("");
   meRef.current = view?.me ?? "";

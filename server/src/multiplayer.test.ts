@@ -1,5 +1,5 @@
 /**
- * Krok 3.8: celé hry s 3–5 hráči přes skutečný server (každý hráč = vlastní síťový klient).
+ * Krok 3.8 a 6.2: celé hry s 2–5 hráči přes skutečný server (každý hráč = vlastní síťový klient).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -61,19 +61,20 @@ async function fullGame(players: number, seed: number) {
   const expected = publicView(server.game);
   const view = (r: (typeof rooms)[number]) => fromWire((r.state as unknown as { game: { toJSON(): WireGame } }).game.toJSON());
   // poslední změny stavu můžou pod zátěží (běžící dev server, boti) dorazit později – čekat max. 5 s
-  for (let waited = 0; waited < 5000 && rooms.some((r) => JSON.stringify(view(r)) !== JSON.stringify(expected)); waited += 100) await tick(100);
+  const synced = () => rooms.every((r) => { try { expect(view(r)).toEqual(expected); return true; } catch { return false; } });
+  for (let waited = 0; waited < 5000 && !synced(); waited += 100) await tick(100);
   for (const r of rooms) expect(view(r)).toEqual(expected);
   for (const r of rooms) await r.leave();
   return { actions, errors, phase: server.game.phase, rounds: server.game.round };
 }
 
 describe("multiplayer: celé hry přes síť", () => {
-  for (const [players, seed] of [[3, 11], [4, 12], [5, 13]] as const) {
+  for (const [players, seed] of [[2, 10], [3, 11], [4, 12], [5, 13]] as const) {
     it(`${players} hráči odehrají celou hru, všichni klienti mají na konci stejný stav jako server`, async () => {
       const r = await fullGame(players, seed);
       expect(r.errors).toEqual([]);
       expect(r.phase).toBe("ended");
       console.log(`${players} hráči: ${r.actions} akcí, ${r.rounds} kol`);
-    }, 60_000);
+    }, 180_000); // server posílá „legal“ až s další změnou stavu (à 50 ms) → stovky akcí trvají desítky sekund
   }
 });

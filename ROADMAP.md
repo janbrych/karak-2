@@ -133,11 +133,11 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [x] 5.12 Mobil: dotykové ovládání, výkon
 
 ### 6 Testování
-- [ ] 6.1 Všechny unit testy zelené
-- [ ] 6.2 Celá hra 2–5 hráčů ve více oknech
-- [ ] 6.3 Odpojení / návrat uprostřed hry
-- [ ] 6.4 Výkon na slabém notebooku a mobilu
-- [ ] 6.5 Testovací hra s kamarády, sepsat chyby a opravit
+- [x] 6.1 Všechny unit testy zelené
+- [x] 6.2 Celá hra 2–5 hráčů ve více oknech
+- [x] 6.3 Odpojení / návrat uprostřed hry
+- [ ] 6.4 Výkon na slabém notebooku a mobilu – *automatická kvalita hotová (5.12), ověří Jan na svém zařízení*
+- [ ] 6.5 Testovací hra s kamarády, sepsat chyby a opravit – *čeká na kamarády*
 
 ### 7 Nasazení
 - [x] 7.1 Produkční build klienta i serveru

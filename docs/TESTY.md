@@ -15,10 +15,10 @@ npm run coverage    # testy + měření, kolik kódu testy projdou (HTML report 
 
 | | |
 |---|---|
-| Počet testů | **237**, všechny prochází (pravidla + server + modely + dlaždice) |
-| Pokrytí řádků | **99,3 %** |
+| Počet testů | **263**, všechny prochází (pravidla + server + modely + klient) |
+| Pokrytí řádků | **99,1 %** |
 | Pokrytí funkcí | **100 %** |
-| Pokrytí větví (`if`/`else`) | **89 %** |
+| Pokrytí větví (`if`/`else`) | **88,7 %** |
 | Odehraných náhodných her v testu | **200** (2–5 hráčů), všechny skončí bez chyby |
 
 Pokrytí = kolik procent kódu se během testů aspoň jednou spustilo. Zbylé větve jsou hlavně obranné kontroly
@@ -92,7 +92,30 @@ Dvě okna prohlížeče (Jan a Ema) + dva testovací boti (`npx tsx tools/bots.t
 | Soubor | Co hlídá |
 |---|---|
 | `tools/models.test.ts` | každý `.glb` je platné glTF 2.0, menší než 400 kB, má náhled; **každý hrdina, příšera i předmět z pravidel má model**; figurky mají animace idle / walk / attack / hit / death, truhla `open` |
+| `tools/diceModel.test.ts` | kostka z Blenderu: po natočení z kódu je nahoře přesně tolik teček, kolik hodil server |
 | `client/src/scene/tileLayout.test.ts` | dlaždice: 37 sloupků, na každé hraně 2 okrajové ve správném směru, otevřená hrana = průchod, zavřená = zeď, stejné pole = stejný vzhled; odkrytí končí přesně v cílové poloze a jde od hrany příchodu |
+
+## Testy klienta (větev 5)
+
+| Soubor | Co hlídá |
+|---|---|
+| `scene/board/layout.test.ts` | rozmístění figurek a předmětů, cíle kliknutí z povolených akcí, cesta po dlaždicích |
+| `scene/combat/dice.test.ts` | 3D kostky skončí na čísle od serveru |
+| `scene/quality.test.ts` | volba kvality grafiky podle zařízení |
+| `audio/cues.test.ts` | které zvuky zahrát k událostem a kdy |
+| `ui/tips.test.ts` | tipy pro hráče podle situace |
+
+## Testování hry (větev 6)
+
+| Krok | Jak | Výsledek |
+|---|---|---|
+| 6.1 všechny testy | `npm test` + `npm run coverage`, na GitHubu po každém pushi (CI) | všechny zelené; jeden síťový test byl pod zátěží nestabilní (pevné čekání 200 ms na poslední změnu stavu) – opraveno čekáním, dokud se stav nesrovná |
+| 6.2 celá hra 2–5 hráčů | `multiplayer.test.ts`: celé hry pro **2, 3, 4 i 5** hráčů přes síť; navíc v prohlížeči: já + 2 boti, okno v prohlížeči hrálo samo (`window.__autoplay` ve vývojové verzi) | hra doběhla do konce (69 kol, prohra na Sporoměru), obrazovka konce hry, **žádná chyba v konzoli** |
+| 6.3 odpojení a návrat | obnovení stránky uprostřed hry (vrátí na místo), testy serveru `onDrop` / `onReconnect` / autopilot | funguje |
+| 6.4 výkon | automatická kvalita (krok 5.12), `PerformanceMonitor`, rozdělení kódu, 3D modely do 400 kB | na skutečném slabém notebooku a mobilu ověří Jan |
+| 6.5 hra s kamarády | – | čeká na Jana a kamarády |
+
+![Konec celé hry v prohlížeči (6.2)](img/6.2-cela-hra.jpg)
 
 ## Balanc
 

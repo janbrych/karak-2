@@ -156,6 +156,7 @@ export function LobbyRoom(props: {
 export function GameStarted(props: {
   view: LobbyView; game: PublicGame; legal: Action[]; notice: string | null;
   onAction: (a: Action) => void; onLeave: () => void;
+  follow: boolean; onFollow: () => void;
 }) {
   const { view, game, legal } = props;
   const turn = game.turn;
@@ -199,6 +200,8 @@ export function GameStarted(props: {
       <ol className="log" data-testid="log">
         {game.log.slice(-8).reverse().map((e, i) => <li key={game.log.length - i}>{eventText(e, game)}</li>)}
       </ol>
+      {!props.follow && <button className="secondary small" onClick={props.onFollow}>📷 Sledovat tah</button>}
+      {!props.follow && <button className="secondary small" onClick={props.onFollow}>📷 Sledovat tah</button>}
       <button className="secondary" onClick={props.onLeave}>Odejít</button>
     </div>
   );

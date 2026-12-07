@@ -4,7 +4,7 @@ import type { Room } from "@colyseus/sdk";
 import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
-import { Board } from "./scene/board/Board.tsx";
+import { GameScene } from "./scene/board/GameScene.tsx";
 import {
   clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
@@ -36,6 +36,10 @@ export function App() {
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [connection, setConnection] = useState<"ok" | "lost">("ok");
+  /** Kamera sleduje dění; vypne se, když hráč sám posune pohled, zapne se na dalším tahu. */
+  const [follow, setFollow] = useState(true);
+  const turnPlayer = game?.turn?.player;
+  useEffect(() => setFollow(true), [turnPlayer]);
   /** Hráč odešel sám (tlačítko Odejít) – nehlásit to jako výpadek. */
   const leavingRef = useRef(false);
 
@@ -107,11 +111,15 @@ export function App() {
   return (
     <>
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
-        {game && view
-          ? <Board game={game} me={view.me} />
-          : <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />}
-        <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, view?.phase === "playing" ? 0.6 : 2.6, 0]}
-          autoRotate={!view || view.phase === "lobby"} autoRotateSpeed={0.35} />
+        {game && view ? (
+          <GameScene game={game} me={view.me} follow={follow} onPanned={() => setFollow(false)} />
+        ) : (
+          <>
+            <MenuScene heroes={view ? (view.players.map((p) => p.hero).filter(Boolean) as HeroId[]) : undefined} />
+            <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, 2.6, 0]}
+              autoRotate autoRotateSpeed={0.35} />
+          </>
+        )}
       </GameCanvas>
       {connection === "lost" && <div className="banner">Spojení spadlo – obnovuji…</div>}
       <div className="overlay">
@@ -121,6 +129,7 @@ export function App() {
             onStart={() => roomRef.current && send.start(roomRef.current)} />
         )}
         {view && view.phase !== "lobby" && game && <GameStarted view={view} game={game} legal={legal} notice={notice} onLeave={leave}
+          follow={follow} onFollow={() => setFollow(true)}
           onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />}
         {!view && (
           <Menu

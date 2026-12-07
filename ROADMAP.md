@@ -120,7 +120,7 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 
 ### 5 Klient a UI
 - [x] 5.1 Vite + React + React Three Fiber, první scéna
-- [ ] 5.2 Kamera: otáčení, zoom, sledování aktivního hráče
+- [x] 5.2 Kamera: otáčení, zoom, sledování aktivního hráče
 - [x] 5.3 Vykreslení desky ze stavu hry
 - [ ] 5.4 Načtení figurek `.glb`, pohyb s animací
 - [ ] 5.5 Klikání: výběr pole, zvýraznění možných tahů

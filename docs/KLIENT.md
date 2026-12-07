@@ -56,3 +56,17 @@ Rozmístění počítá `board/layout.ts` (čisté funkce, testy v `layout.test.
 události k animaci a nové povolené akce. Panel hry se přesunul do levého sloupce, aby deska byla vidět.
 
 ![deska](img/5.3-deska.jpg)
+
+## Kamera (krok 5.2)
+
+`scene/CameraRig.tsx` + `scene/board/focus.ts`:
+
+| Co | Jak |
+|---|---|
+| Otáčení, zoom | myš (levé tlačítko, kolečko) nebo prsty; zoom 4,5–28, kamera nikdy nejde pod podlahu ani úplně kolmo dolů |
+| Posun pohledu | pravé tlačítko / dva prsty |
+| Sledování | kamera plynule dojede na **souboj → pokládanou dlaždici → hráče na tahu**; posouvá cíl i kameru stejně, takže úhel a zoom zůstanou, jak si je hráč nastavil |
+| Vlastní pohled | když hráč posune pohled sám, sledování se vypne; zapne se na dalším tahu nebo tlačítkem „📷 Sledovat tah“ |
+| Panel vlevo | na širokém displeji se střed obrazu posune doprava (`setViewOffset`), aby ohnisko nebylo pod panelem |
+
+![kamera sleduje hráče na tahu](img/5.2-kamera.jpg)

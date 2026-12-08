@@ -11,6 +11,7 @@ import { edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, tilePalette, ti
 import { Model } from "./Model.tsx";
 import { Spores } from "./effects/Spores.tsx";
 import { Mist } from "./effects/Mist.tsx";
+import { columnShade, makeColumnMaterial } from "./columnMaterial.ts";
 
 export type TileProps = {
   def: TileDefId;
@@ -22,7 +23,7 @@ export type TileProps = {
   reveal?: { from: Edge | null; delay?: number; onDone?: () => void };
 } & Omit<ComponentProps<"group">, "id">;
 
-const columnMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", flatShading: true, roughness: 0.9, metalness: 0 });
+const columnMaterial = makeColumnMaterial();
 const GLOW_GEOMETRY = new THREE.CylinderGeometry(0.34, 0.38, 0.04, 6);
 const CAP_GEOMETRY = new THREE.ConeGeometry(0.13, 0.16, 6);
 const STEM_GEOMETRY = new THREE.CylinderGeometry(0.035, 0.045, 0.14, 6);
@@ -57,7 +58,8 @@ export function Tile({ def, openings, seed, infected = false, reveal, ...group }
   useLayoutEffect(() => {
     const m = mesh.current!;
     const color = new THREE.Color();
-    cols.forEach((c, i) => m.setColorAt(i, color.set(c.color)));
+    const shade = columnShade(cols); // podlaha u stěn tmavší (zapečené stínění)
+    cols.forEach((c, i) => m.setColorAt(i, color.set(c.color).multiplyScalar(shade[i])));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     place(settled ? null : 0);
     m.computeBoundingSphere();

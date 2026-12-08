@@ -5,10 +5,12 @@
   "light": {
     "sky": "#cfe8b0",
     "ground": "#1d2416",
-    "hemisphere": 0.55,
-    "sun": "#fff1d0",
-    "sunIntensity": 1.7,
-    "sunPosition": [6, 12, 5]
+    "hemisphere": 0.38,
+    "sun": "#ffe6b8",
+    "sunIntensity": 2.6,
+    "sunPosition": [7, 13, 4],
+    "rim": "#8fd8ff",
+    "rimIntensity": 0.75
   },
   "size": {
     "hex": 0.5,

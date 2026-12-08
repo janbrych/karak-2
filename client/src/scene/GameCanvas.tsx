@@ -23,12 +23,13 @@ export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2));
   return (
     <Canvas
-      shadows={LOW ? "basic" : true}
+      shadows={LOW ? "basic" : "soft"} // měkké okraje stínů (PCF soft)
       dpr={dpr}
       camera={{ fov: 45, near: 0.1, far: 200, ...camera }}
       gl={{ antialias: !EFFECTS_ON, powerPreference: "high-performance" }} // s efekty vyhlazuje composer (MSAA)
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.12;
       }}
     >
       <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} onIncline={() => setDpr((d) => Math.min(LOW ? 1.5 : 2, window.devicePixelRatio || 1, d + 0.25))} />

@@ -1,7 +1,11 @@
 /**
- * Záře (krok 4.10): bloom jen na svítící věci. Scéna se kreslí do HDR bufferu a vše nad prahem
- * (emissive houby, oči, runy, oltář…) se rozmaže do záře. Obyčejně osvětlené plochy práh nepřekročí.
- * Bez další knihovny – EffectComposer a UnrealBloomPass jsou přímo v three.js.
+ * Postprocessing (krok 4.10, vylepšení grafiky): scéna se kreslí do HDR bufferu a pak:
+ *  1. **GTAO** – ambient occlusion: tmavnutí v koutech, mezi sloupky a pod figurkami. Dává scéně hloubku
+ *     (bez něj vypadala plochá, protože sloupky měly všude stejný jas).
+ *  2. **Záře** (bloom) – jen svítící věci nad prahem (houby, oči, runy, oltář…).
+ *  3. **Vinětace a barvy** – tmavší okraje, mírně sytější střed: oko jde na desku.
+ *  4. Tone mapping + sRGB (OutputPass).
+ * Bez další knihovny – všechno jsou passy přímo z three.js.
  */
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -9,27 +13,61 @@ import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { LOW } from "../quality.ts";
 
-/** Záře je jen ve vysoké kvalitě – na mobilu a s `?efekty=0` se vypne (viz `quality.ts`). */
+/** Efekty jsou jen ve vysoké kvalitě – na mobilu a s `?efekty=0` se vypnou (viz `quality.ts`). */
 export const EFFECTS_ON = !LOW;
 
-export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05 }: { strength?: number; radius?: number; threshold?: number }) {
+/** Vinětace + jemné zvýšení sytosti (v lineárním HDR, před tone mappingem). */
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.42 }, saturation: { value: 1.12 } },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float vignette; uniform float saturation;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = max(mix(vec3(l), c.rgb, saturation), 0.0);
+      vec2 d = vUv - 0.5;
+      c.rgb *= 1.0 - vignette * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
+      gl_FragColor = c;
+    }`,
+};
+
+export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05, ao = true }: {
+  strength?: number; radius?: number; threshold?: number; ao?: boolean;
+}) {
   const { gl, scene, camera, size } = useThree();
-  const composer = useMemo(() => {
+  const { composer, gtao } = useMemo(() => {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     const c = new EffectComposer(gl, target);
     c.addPass(new RenderPass(scene, camera));
+    let g: GTAOPass | null = null;
+    if (ao) {
+      g = new GTAOPass(scene, camera, 1, 1);
+      g.output = GTAOPass.OUTPUT.Default;
+      g.blendIntensity = 1;
+      // poloměr v metrech: mezery mezi sloupky a stín pod figurkou, ne celé stěny
+      g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 12 });
+      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+      c.addPass(g);
+    }
     c.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), strength, radius, threshold));
+    c.addPass(new ShaderPass(GradeShader));
     c.addPass(new OutputPass()); // tone mapping + sRGB
-    return c;
-  }, [gl, scene, camera, strength, radius, threshold]);
+    return { composer: c, gtao: g };
+  }, [gl, scene, camera, strength, radius, threshold, ao]);
 
   useEffect(() => {
     composer.setPixelRatio(gl.getPixelRatio());
     composer.setSize(size.width, size.height);
-  }, [composer, gl, size]);
+  }, [composer, gtao, gl, size]);
   useEffect(() => () => composer.dispose(), [composer]);
 
   // priorita 1 = kreslí composer místo výchozího renderu R3F

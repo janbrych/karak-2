@@ -80,7 +80,8 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
       case "wall": h = (SIZE.wall + n1 * 0.15) * tall; color = shade(pal.wall, -0.22 + n2 * 0.12); break;
       case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
       default: {
-        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * 0.07;
+        // nerovná dlažba: dál od středu (kde stojí figurky) víc – deska nevypadá jako rovná deska
+        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * (c.ring === 1 ? 0.05 : 0.11);
         color = shade(pal.floor, 0.12 + (n2 - 0.5) * 0.14);
         if (pal.accent && kind !== "path" && c.ring > 0 && noise(c.q + 9, c.r, s) > 0.82) color = pal.accent;
         if (kind === "path") color = shade(color, 0.12); // vyšlapaná cesta je světlejší

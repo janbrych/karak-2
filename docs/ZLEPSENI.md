@@ -42,3 +42,7 @@ Zpětná vazba: „vypadá to dost ploše“. Styl (low-poly hexy) zůstal, při
 | Figurky | hrdina při chůzi poskakuje a naklání se, pod sebou má hex kroužek své barvy | `Figures.tsx` |
 | Souboj | hrdina se napřáhne a vyrazí, zásah = záblesk, jiskry, rázová vlna a otřes kamery; výhra – příšera odletí a rozpadne se; prohra – příšera vrátí úder a hrdina odletí; střelba = světelná střela | `combat/choreo.ts` (časová osa, testy), `combat/CombatFx.tsx`, `CameraRig.tsx` |
 | Méně animací | volba v ⚙ vypne otřes, výpady i většinu efektů | `prefs.ts` |
+
+## Hra sám proti počítači
+
+V menu **🤖 Hrát sám** + počet soupeřů (1–4). Server založí místnost rovnou s počítačovými hráči a zamkne ji (nikdo další se nepřipojí, lobby neukazuje kód). Hrdinu, kterého má počítač, si člověk může vzít – počítač si vybere jiného. Kód: `GameRoom.ts` (`solo`, `spawnBot`), `net.ts` (`createSolo`), `ui/Lobby.tsx`.

@@ -10,7 +10,7 @@ import { useUiPrefs } from "./prefs.ts";
 import { GameScene } from "./scene/board/GameScene.tsx";
 import type { EventBatch } from "./scene/board/Board.tsx";
 import {
-  clearTicket, createGame, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
+  clearTicket, createGame, createSolo, errorText, gameView, joinByCode, loadTicket, lobbyView, reconnect, saveTicket, send, type LobbyView,
 } from "./net.ts";
 import type { Action, GameEvent, HeroId, PublicGame } from "@game/shared";
 import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
@@ -226,6 +226,7 @@ export function App() {
             error={error}
             onCreate={(name) => enter(() => createGame(name), name)}
             onJoin={(code, name) => enter(() => joinByCode(code, name), name, code)}
+            onSolo={(name, bots) => enter(() => createSolo(name, bots), name)}
           />
         )}
       </div>

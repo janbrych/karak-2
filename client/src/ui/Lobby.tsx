@@ -14,8 +14,11 @@ export function Menu(props: {
   error: string | null;
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
+  /** Hrát sám proti `bots` počítačovým hráčům. */
+  onSolo: (name: string, bots: number) => void;
 }) {
   const [name, setName] = useState(props.initialName);
+  const [bots, setBots] = useState(2);
   const [code, setCode] = useState(props.initialCode);
   const nameOk = cleanName(name) !== "";
   const codeOk = isRoomCode(code);
@@ -36,6 +39,18 @@ export function Menu(props: {
     <button type="button" className={invited ? "secondary" : ""} disabled={!nameOk || props.busy} onClick={create}>
       Založit novou hru
     </button>
+  );
+
+  const soloRow = (
+    <div className="row solo-row">
+      <button type="button" className="secondary" disabled={!nameOk || props.busy}
+        onClick={() => props.onSolo(cleanName(name), bots)}>🤖 Hrát sám</button>
+      <select value={bots} aria-label="Počet počítačových soupeřů" onChange={(e) => setBots(Number(e.target.value))}>
+        {Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1).map((n) => (
+          <option key={n} value={n}>{n === 1 ? "1 soupeř" : `${n} soupeři`}</option>
+        ))}
+      </select>
+    </div>
   );
 
   return (
@@ -60,6 +75,8 @@ export function Menu(props: {
           {createButton}
           <div className="divider">nebo se připoj ke kamarádovi</div>
           {joinRow}
+          <div className="divider">nebo si zahraj sám</div>
+          {soloRow}
         </>
       )}
 
@@ -97,13 +114,22 @@ export function LobbyRoom(props: {
 
   return (
     <div className="panel lobby">
-      <div className="lobby-head">
-        <div>
-          <p className="label">Kód hry</p>
-          <p className="bigcode" data-testid="room-code">{view.code}</p>
+      {view.solo ? (
+        <div className="lobby-head">
+          <div>
+            <p className="label">Hra sám proti počítači</p>
+            <p className="hint">Vyber si hrdinu a spusť hru. Kamarádi se sem nepřipojí.</p>
+          </div>
         </div>
-        <button className="secondary small" onClick={copy}>{copied ? "Zkopírováno ✓" : "Kopírovat odkaz"}</button>
-      </div>
+      ) : (
+        <div className="lobby-head">
+          <div>
+            <p className="label">Kód hry</p>
+            <p className="bigcode" data-testid="room-code">{view.code}</p>
+          </div>
+          <button className="secondary small" onClick={copy}>{copied ? "Zkopírováno ✓" : "Kopírovat odkaz"}</button>
+        </div>
+      )}
 
       <p className="label">Hráči {view.players.length}/{MAX_PLAYERS}</p>
       <ul className="players">
@@ -128,7 +154,8 @@ export function LobbyRoom(props: {
         {HERO_IDS.map((id) => {
           const h = HEROES[id];
           const owner = ownerOf(id);
-          const takenByOther = owner && owner.id !== view.me;
+          // hrdinu počítače si člověk může vzít (počítač si vybere jiného)
+          const takenByOther = owner && owner.id !== view.me && !owner.bot;
           return (
             <button key={id} type="button" disabled={!!takenByOther}
               className={`hero ${mine === id ? "picked" : ""}`}
@@ -138,7 +165,7 @@ export function LobbyRoom(props: {
               onClick={() => props.onPick(mine === id ? "" : id)}>
               <span className="hero-name">{h.name} <span className="hero-hp">{h.hp} ❤</span></span>
               <span className="hero-title">{h.title}</span>
-              {takenByOther
+              {owner && owner.id !== view.me
                 ? <span className="hero-owner">má {owner.name}</span>
                 : <span className="hero-ability">{h.ability}</span>}
             </button>

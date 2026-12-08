@@ -29,13 +29,20 @@ export const GameState = schema({
   autopilotMs: t.number().default(0),
   /** Zvýší se při každém novém odpočtu – klient podle něj začne počítat znovu. */
   autopilotSeq: t.number().default(0),
+  /** Hra sám proti počítači – nikdo další se nepřipojí, lobby neukazuje kód. */
+  solo: t.boolean().default(false),
   /** Veřejný stav rozehrané hry (po startu). */
   game: t.ref(GameSchema).optional(),
 }, "GameState");
 
 export type GameStateType = InstanceType<typeof GameState>;
 
-export type JoinOptions = { name?: string; protocol?: number };
+export type JoinOptions = {
+  name?: string;
+  protocol?: number;
+  /** Hra sám proti počítači: kolik počítačových hráčů přidat hned (1–4); místnost se zamkne. */
+  solo?: number;
+};
 
 /** Zprávy, které klient posílá v lobby. */
 export type PickHeroMessage = { hero: HeroId | "" };
@@ -108,7 +115,13 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       if (!me) return;
       if (hero !== "") {
         for (const [id, p] of this.state.players) {
-          if (id !== client.sessionId && p.hero === hero) return this.reject(client, `${p.name} už má tohoto hrdinu.`);
+          if (id === client.sessionId || p.hero !== hero) continue;
+          if (!p.bot) return this.reject(client, `${p.name} už má tohoto hrdinu.`);
+          // hrdinu má počítač → ustoupí a vezme si jiného volného
+          const taken = new Set([...this.state.players.values()].map((x) => x.hero).concat(hero));
+          const other = HERO_IDS.find((h) => !taken.has(h));
+          if (!other) return this.reject(client, `${p.name} už má tohoto hrdinu.`);
+          p.hero = other;
         }
       }
       me.hero = hero;
@@ -127,16 +140,8 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     addBot: (client: Client) => {
       if (this.state.phase !== "lobby") return this.reject(client, "Hra už běží.");
       if (client.sessionId !== this.state.host) return this.reject(client, "Počítač přidává hostitel.");
-      if (this.state.players.size >= MAX_PLAYERS) return this.reject(client, "Hra je plná.");
-      const taken = new Set([...this.state.players.values()].map((p) => p.hero));
-      const hero = HERO_IDS.find((h) => !taken.has(h));
-      if (!hero) return this.reject(client, "Není volný hrdina.");
-      const bot = new PlayerState();
-      const names = [...this.state.players.values()].map((p) => p.name);
-      bot.name = uniqueName(BOT_NAMES.find((n) => !names.includes(n)) ?? BOT_NAMES[0], names);
-      bot.hero = hero;
-      bot.bot = true;
-      this.state.players.set(`bot-${++this.botCount}`, bot);
+      const problem = this.spawnBot();
+      if (problem) this.reject(client, problem);
     },
 
     /** Hostitel odebere počítačového hráče. */
@@ -274,17 +279,38 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     for (const c of this.clients) c.send("legal", legalActions(this.game, c.sessionId), { afterNextPatch: true });
   }
 
+  /** Přidá počítačového hráče s prvním volným hrdinou; vrátí důvod, proč to nejde, nebo null. */
+  private spawnBot(): string | null {
+    if (this.state.players.size >= MAX_PLAYERS) return "Hra je plná.";
+    const taken = new Set([...this.state.players.values()].map((p) => p.hero));
+    const hero = HERO_IDS.find((h) => !taken.has(h));
+    if (!hero) return "Není volný hrdina.";
+    const bot = new PlayerState();
+    const names = [...this.state.players.values()].map((p) => p.name);
+    bot.name = uniqueName(BOT_NAMES.find((n) => !names.includes(n)) ?? BOT_NAMES[0], names);
+    bot.hero = hero;
+    bot.bot = true;
+    this.state.players.set(`bot-${++this.botCount}`, bot);
+    return null;
+  }
+
   private reject(client: Client, message: string) {
     client.send("error", { message });
   }
 
-  onCreate() {
+  /** Kolik počítačů přidat, až přijde hostitel (hra sám proti počítači). */
+  private soloBots = 0;
+
+  onCreate(options?: JoinOptions) {
+    const solo = Math.floor(Number(options?.solo));
+    if (solo >= 1 && solo < MAX_PLAYERS) this.soloBots = solo;
     const code = freshCode();
     activeCodes.add(code);
     this.roomId = code;
     this.setPrivate(true);
     this.setState(new GameState());
     this.state.code = code;
+    this.state.solo = this.soloBots > 0;
     console.log(`[${code}] místnost vytvořena`);
   }
 
@@ -301,7 +327,13 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     const player = new PlayerState();
     player.name = uniqueName(cleanName(options?.name), taken);
     this.state.players.set(client.sessionId, player);
-    if (!this.state.host) this.state.host = client.sessionId;
+    if (!this.state.host) {
+      this.state.host = client.sessionId;
+      if (this.soloBots) {
+        for (let i = 0; i < this.soloBots; i++) this.spawnBot();
+        this.lock(); // sám proti počítači – kód nikomu nedává, nikdo se nepřipojí
+      }
+    }
     console.log(`[${this.roomId}] + ${player.name} (${this.clients.length}/${this.maxClients})`);
   }
 

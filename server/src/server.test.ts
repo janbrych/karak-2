@@ -429,6 +429,20 @@ describe("počítačový hráč (vylepšení 8)", () => {
     expect(players(host).map(([, p]) => p.name)).toEqual(["Ana", "Bob"]);
   });
 
+  it("hra sám proti počítači: počítače hned v lobby, místnost zamčená, hrdinu počítači jde vzít", async () => {
+    const host = await colyseus.sdk.create(ROOM_NAME, { name: "Ana", protocol: PROTOCOL_VERSION, solo: 2 });
+    await tick();
+    expect((host.state as unknown as { solo: boolean }).solo).toBe(true);
+    const bots = players(host).filter(([, p]) => p.bot);
+    expect(bots.map(([, p]) => p.hero)).toEqual(["mirra", "borek"]);
+    await expect(joinCode(host.roomId, "Bob")).rejects.toThrow();
+    host.send("pickHero", { hero: "borek" }); // má ho počítač → ten si vezme jiného
+    await tick();
+    const heroes = players(host).map(([, p]) => p.hero);
+    expect(heroes[0]).toBe("borek");
+    expect(new Set(heroes).size).toBe(3);
+  });
+
   it("do plné hry (s počítači) se člověk nepřipojí", async () => {
     const host = await create("Ana");
     for (let i = 1; i < MAX_PLAYERS; i++) host.send("addBot");

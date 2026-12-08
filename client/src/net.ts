@@ -10,6 +10,11 @@ export function createGame(name: string): Promise<Room> {
   return client.create(ROOM_NAME, { name, protocol: PROTOCOL_VERSION });
 }
 
+/** Hrát sám proti počítači: místnost rovnou s `bots` počítačovými hráči, nikdo další se nepřipojí. */
+export function createSolo(name: string, bots: number): Promise<Room> {
+  return client.create(ROOM_NAME, { name, protocol: PROTOCOL_VERSION, solo: bots });
+}
+
 /** Připojit se ke hře kamaráda kódem místnosti. */
 export function joinByCode(code: string, name: string): Promise<Room> {
   return client.joinById(code, { name, protocol: PROTOCOL_VERSION });
@@ -53,6 +58,8 @@ export type LobbyView = {
   phase: string;
   turn: string;
   me: string;
+  /** Hra sám proti počítači. */
+  solo: boolean;
   players: { id: string; name: string; hero: string; connected: boolean; bot: boolean }[];
   /** Odpočet autopilota za odpojeného hráče (vylepšení 9); `for` prázdné = žádný. */
   autopilot: { for: string; ms: number; seq: number };
@@ -60,7 +67,7 @@ export type LobbyView = {
 
 export function lobbyView(room: Room): LobbyView {
   const s = room.state as {
-    code: string; host: string; phase: string; game?: { turn?: { player: string } };
+    code: string; host: string; phase: string; solo?: boolean; game?: { turn?: { player: string } };
     autopilotFor?: string; autopilotMs?: number; autopilotSeq?: number;
     players: { forEach(cb: (p: { name: string; hero: string; connected: boolean; bot?: boolean }, id: string) => void): void };
   };
@@ -68,7 +75,7 @@ export function lobbyView(room: Room): LobbyView {
   s.players?.forEach((p, id) => players.push({ id, name: p.name, hero: p.hero ?? "", connected: p.connected, bot: !!p.bot }));
   return {
     code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.game?.turn?.player ?? "",
-    me: room.sessionId, players,
+    me: room.sessionId, players, solo: !!s.solo,
     autopilot: { for: s.autopilotFor ?? "", ms: s.autopilotMs ?? 0, seq: s.autopilotSeq ?? 0 },
   };
 }

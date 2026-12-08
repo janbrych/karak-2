@@ -23,7 +23,7 @@ describe("synchronizace stavu do Schema", () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it("klient přes síť dostane totéž (kódování Encoder → Decoder)", () => {
     const { state: game } = startGame(lobby(["zar", "sedka"]), 5);

@@ -19,6 +19,10 @@ beforeEach(async () => { await colyseus.cleanup(); });
 
 /** Počkat, až dorazí změny stavu ze serveru. */
 const tick = () => new Promise((r) => setTimeout(r, 100));
+/** Počkat, až platí podmínka (pod zátěží, např. při běhu všech testů, chodí změny pomaleji). */
+async function until(cond: () => boolean, ms = 3000) {
+  for (const t0 = Date.now(); !cond() && Date.now() - t0 < ms;) await new Promise((r) => setTimeout(r, 25));
+}
 
 const create = (name: string, protocol = PROTOCOL_VERSION) => colyseus.sdk.create(ROOM_NAME, { name, protocol });
 const joinCode = (code: string, name: string) => colyseus.sdk.joinById(code, { name, protocol: PROTOCOL_VERSION });
@@ -92,7 +96,7 @@ describe("lobby", () => {
     const bob = await joinCode(host.roomId, "Bob");
     await joinCode(host.roomId, "Cyril");
     await host.leave();
-    await tick();
+    await until(() => bob.state.host === bob.sessionId && names(bob).length === 2);
     expect(bob.state.host).toBe(bob.sessionId);
     expect(names(bob)).toEqual(["Bob", "Cyril"]);
   });

@@ -19,6 +19,5 @@ Brainstorming po dokončení větví 1–7. U každé oblasti: co je špatně ne
 
 | # | Stav |
 |---|---|
-| 1–5 | hotovo |
-| 6 | server hotový a otestovaný; lišta a bublina v klientu napsané, bublina v prohlížeči zatím neověřená |
+| 1–6 | hotovo |
 | 7–10 | zatím neudělané |

@@ -39,7 +39,7 @@ export function Hud(props: {
       <SporeMeter value={game.spore} />
 
       <ul className="players hud-players">
-        {game.order.map((id) => <PlayerRow key={id} p={game.players[id]} me={id === view.me} turn={turn?.player === id ? turn.ab : null} />)}
+        {game.order.map((id) => <PlayerRow key={id} p={game.players[id]} bot={!!view.players.find((v) => v.id === id)?.bot} me={id === view.me} turn={turn?.player === id ? turn.ab : null} />)}
       </ul>
 
       {game.phase !== "ended" && (
@@ -87,14 +87,14 @@ function SporeMeter({ value }: { value: number }) {
   );
 }
 
-function PlayerRow({ p, me, turn }: { p: PlayerState; me: boolean; turn: number | null }) {
+function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boolean; turn: number | null }) {
   const hero = p.hero ? HEROES[p.hero] : null;
   return (
     <li className={`${me ? "me" : ""}${turn !== null ? " on-turn" : ""}`}>
       {p.hero && <img className="portrait" src={portrait(p.hero)} alt="" />}
       <div className="pl-main">
         <div className="pl-top">
-          <span className="pl-name">{p.name}</span>
+          <span className="pl-name">{bot && <span title="Počítačový hráč">🤖 </span>}{p.name}</span>
           <span className="muted">{hero?.name}</span>
           <span className="fame" title="Sláva">★ {fameOf(p)}</span>
         </div>

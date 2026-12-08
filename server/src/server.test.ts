@@ -9,6 +9,7 @@ import { autopilotChoice } from "./rooms/GameRoom.ts";
 
 // autopilot za odpojené hráče v testech hned (ve hře 20 s)
 process.env.AUTOPILOT_MS = "250";
+process.env.BOT_MS = "20"; // počítačový hráč v testech bez prodlev
 
 let colyseus: ColyseusTestServer;
 
@@ -390,4 +391,61 @@ describe("rychlé reakce (vylepšení 6)", () => {
     await tick();
     expect(got).toEqual([{ player: host.sessionId, emoji: "🔥" }]);
   });
+});
+
+describe("počítačový hráč (vylepšení 8)", () => {
+  type P = { name: string; hero: string; bot: boolean };
+  const players = (room: { state: unknown }) => [...(room.state as { players: Map<string, P> }).players.entries()];
+
+  it("hostitel přidá a odebere počítač, host ostatní ne", async () => {
+    const host = await create("Ana");
+    const guest = await joinCode(host.roomId, "Bob");
+    host.send("pickHero", { hero: "mirra" });
+    await tick();
+    host.send("addBot");
+    await tick();
+    const bots = players(host).filter(([, p]) => p.bot);
+    expect(bots).toHaveLength(1);
+    expect(bots[0][1].name).toMatch(/^Počítač/);
+    expect(bots[0][1].hero).toBe("borek"); // první volný hrdina
+    const err = nextError(guest);
+    guest.send("addBot");
+    expect(await err).toMatch(/hostitel/);
+    host.send("removeBot", { id: bots[0][0] });
+    host.send("removeBot", { id: guest.sessionId }); // člověka odebrat nejde
+    await tick();
+    expect(players(host).map(([, p]) => p.name)).toEqual(["Ana", "Bob"]);
+  });
+
+  it("do plné hry (s počítači) se člověk nepřipojí", async () => {
+    const host = await create("Ana");
+    for (let i = 1; i < MAX_PLAYERS; i++) host.send("addBot");
+    await tick();
+    expect(players(host)).toHaveLength(MAX_PLAYERS);
+    await expect(joinCode(host.roomId, "Bob")).rejects.toThrow(/plná/);
+  });
+
+  it("sám s počítačem: počítač odehraje své tahy a hra jde dál", async () => {
+    const host = await create("Ana");
+    let legal: Action[] = [];
+    host.onMessage("legal", (acts: Action[]) => { legal = acts; });
+    host.onMessage("events", () => {});
+    host.send("pickHero", { hero: "zar" });
+    host.send("addBot");
+    await tick();
+    host.send("start");
+    await tick();
+    const server = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    const botId = server.game.order.find((id) => id !== host.sessionId)!;
+    // člověk vždy jen ukončí tah; počítač hraje sám – po pár kolech musí mít za sebou akce
+    for (let round = 0; round < 4; round++) {
+      for (let i = 0; i < 100 && server.game.turn?.player !== host.sessionId; i++) await tick();
+      expect(server.game.turn?.player).toBe(host.sessionId);
+      const end = legal.find((a) => a.type === "endTurn") ?? autopilotChoice(legal);
+      host.send("action", end);
+      await tick();
+    }
+    expect(server.game.round).toBeGreaterThanOrEqual(4);
+    expect(server.game.log.some((e) => "player" in e && e.player === botId && e.type !== "turnStart")).toBe(true);
+  }, 30_000);
 });

@@ -253,3 +253,7 @@ kbd { font-family: inherit; font-size: 12px; padding: 1px 5px; border-radius: 4p
 @media (min-width: 761px) { .overlay.side .panel.lobby { margin-top: 44px; max-height: calc(100vh - 76px); } }
 @media (max-width: 760px) { .emote-bar { top: calc(38vh + 58px); right: 8px; flex-direction: column; } /* svisle u okraje, střed desky zůstane volný */
   .emote-bar button { padding: 4px 6px; } }
+
+/* počítačový hráč (vylepšení 8) */
+.players li .remove-bot { margin-left: auto; padding: 1px 7px; min-height: 0; }
+button.add-bot { margin: -4px 0 10px; width: 100%; }

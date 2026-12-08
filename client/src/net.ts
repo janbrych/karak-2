@@ -53,16 +53,16 @@ export type LobbyView = {
   phase: string;
   turn: string;
   me: string;
-  players: { id: string; name: string; hero: string; connected: boolean }[];
+  players: { id: string; name: string; hero: string; connected: boolean; bot: boolean }[];
 };
 
 export function lobbyView(room: Room): LobbyView {
   const s = room.state as {
     code: string; host: string; phase: string; game?: { turn?: { player: string } };
-    players: { forEach(cb: (p: { name: string; hero: string; connected: boolean }, id: string) => void): void };
+    players: { forEach(cb: (p: { name: string; hero: string; connected: boolean; bot?: boolean }, id: string) => void): void };
   };
   const players: LobbyView["players"] = [];
-  s.players?.forEach((p, id) => players.push({ id, name: p.name, hero: p.hero ?? "", connected: p.connected }));
+  s.players?.forEach((p, id) => players.push({ id, name: p.name, hero: p.hero ?? "", connected: p.connected, bot: !!p.bot }));
   return {
     code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.game?.turn?.player ?? "",
     me: room.sessionId, players,
@@ -75,6 +75,8 @@ export const send = {
   start: (room: Room) => room.send("start"),
   action: (room: Room, action: Action) => room.send("action", action),
   emote: (room: Room, emoji: Emote) => room.send("emote", { emoji }),
+  addBot: (room: Room) => room.send("addBot"),
+  removeBot: (room: Room, id: string) => room.send("removeBot", { id }),
 };
 
 /** Veřejný stav rozehrané hry ze Schema (null v lobby). */

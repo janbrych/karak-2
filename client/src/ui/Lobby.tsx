@@ -76,6 +76,9 @@ export function LobbyRoom(props: {
   onPick: (hero: HeroId | "") => void;
   onStart: () => void;
   onLeave: () => void;
+  /** Hostitel přidá / odebere počítačového hráče (vylepšení 8). */
+  onAddBot?: () => void;
+  onRemoveBot?: (id: string) => void;
   /** Najetí na hrdinu → zvýraznit ho ve 3D scéně. */
   onPreview?: (hero: HeroId | null) => void;
 }) {
@@ -106,13 +109,19 @@ export function LobbyRoom(props: {
       <ul className="players">
         {view.players.map((p) => (
           <li key={p.id} className={p.id === view.me ? "me" : ""}>
-            <span>{p.name}</span>
+            <span>{p.bot && "🤖 "}{p.name}</span>
             <span className="muted">{p.hero ? HEROES[p.hero as HeroId].name : "vybírá…"}</span>
             {p.id === view.host && <span className="badge">hostitel</span>}
             {p.id === view.me && <span className="badge you">ty</span>}
+            {p.bot && isHost && (
+              <button className="secondary small remove-bot" title="Odebrat počítač" onClick={() => props.onRemoveBot?.(p.id)}>✕</button>
+            )}
           </li>
         ))}
       </ul>
+      {isHost && view.players.length < MAX_PLAYERS && (
+        <button className="secondary small add-bot" onClick={props.onAddBot}>🤖 Přidat počítačového hráče</button>
+      )}
 
       <p className="label">Vyber si hrdinu</p>
       <div className="heroes" onMouseLeave={() => props.onPreview?.(null)}>
@@ -145,7 +154,7 @@ export function LobbyRoom(props: {
       {isHost ? (
         <>
           <button disabled={!!problem} onClick={props.onStart}>Spustit hru</button>
-          {problem && <p className="hint center">{view.players.length < 2 ? "Pošli kamarádům kód. " : ""}{problem}</p>}
+          {problem && <p className="hint center">{view.players.length < 2 ? "Pošli kamarádům kód, nebo přidej počítač. " : ""}{problem}</p>}
         </>
       ) : (
         <p className="hint center">{problem ?? "Všichni mají hrdinu."} Hru spustí hostitel.</p>

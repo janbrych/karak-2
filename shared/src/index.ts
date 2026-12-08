@@ -40,3 +40,4 @@ export * from "./logic/abilities.ts";
 export * from "./logic/rest.ts";
 export * from "./logic/turns.ts";
 export * from "./logic/actions.ts";
+export * from "./logic/bot.ts";

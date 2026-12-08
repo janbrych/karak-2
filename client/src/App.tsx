@@ -201,6 +201,8 @@ export function App() {
       <div className={`overlay${game ? "" : " side"}`}>
         {view?.phase === "lobby" && (
           <LobbyRoom view={view} notice={notice} onLeave={leave} onPreview={setPreview}
+            onAddBot={() => roomRef.current && send.addBot(roomRef.current)}
+            onRemoveBot={(id) => roomRef.current && send.removeBot(roomRef.current, id)}
             onPick={(hero) => roomRef.current && send.pickHero(roomRef.current, hero)}
             onStart={() => roomRef.current && send.start(roomRef.current)} />
         )}

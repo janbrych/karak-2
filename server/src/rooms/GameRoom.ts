@@ -2,7 +2,7 @@ import { Room, type Client, type Delayed } from "colyseus";
 import { schema, t } from "@colyseus/schema";
 import { GameSchema, syncGame } from "../sync.ts";
 import {
-  EMOTE_COOLDOWN, HERO_IDS, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, isEmote, legalActions, makeRoomCode, parseAction, startGame,
+  EMOTE_COOLDOWN, HERO_IDS, actorOf, botChoice, MAX_PLAYERS, PROTOCOL_VERSION, applyAction, cleanName, isEmote, legalActions, makeRoomCode, parseAction, startGame,
   startProblem, uniqueName,
   type Action, type GameEvent, type GameState as Game, type HeroId, type LobbyPlayer,
 } from "@game/shared";
@@ -12,6 +12,8 @@ export const PlayerState = schema({
   /** Vybraný hrdina ("" = zatím žádný). */
   hero: t.string().default(""),
   connected: t.boolean().default(true),
+  /** Počítačový hráč (vylepšení 8) – nemá klienta, tahy hraje server. */
+  bot: t.boolean().default(false),
 }, "PlayerState");
 
 export const GameState = schema({
@@ -42,6 +44,11 @@ export const RECONNECT_GAME_S = 600;
  * aby ostatní nečekali. Výchozí 20 s, testy si zkrátí přes AUTOPILOT_MS.
  */
 const autopilotDelay = () => Number(process.env.AUTOPILOT_MS ?? 20_000);
+
+/** Prodleva mezi akcemi počítačového hráče (ať lidé stihnou sledovat animace). */
+const botDelay = () => Number(process.env.BOT_MS ?? 900);
+/** Jména počítačových hráčů. */
+export const BOT_NAMES = ["Počítač Smrž", "Počítač Hřib", "Počítač Lišák", "Počítač Bedla"];
 
 /** Co udělá autopilot: co nejrychleji a nejbezpečněji dokončit tah. */
 export function autopilotChoice(acts: Action[]): Action | null {
@@ -82,6 +89,9 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   game: Game | null = null;
   private autopilotTimer: Delayed | null = null;
   private lastEmote = new Map<string, number>();
+  private botCount = 0;
+  /** Kolik akcí udělal bot v jednom kuse – pojistka proti zacyklení. */
+  private botSteps = 0;
 
   messages = {
     /** Výběr hrdiny. Prázdný řetězec = zrušit výběr. */
@@ -106,6 +116,29 @@ export class GameRoom extends Room<{ state: GameStateType }> {
       if (now - (this.lastEmote.get(client.sessionId) ?? 0) < EMOTE_COOLDOWN) return; // spam se tiše zahodí
       this.lastEmote.set(client.sessionId, now);
       this.broadcast("emote", { player: client.sessionId, emoji: msg.emoji });
+    },
+
+    /** Hostitel přidá počítačového hráče s prvním volným hrdinou (vylepšení 8). */
+    addBot: (client: Client) => {
+      if (this.state.phase !== "lobby") return this.reject(client, "Hra už běží.");
+      if (client.sessionId !== this.state.host) return this.reject(client, "Počítač přidává hostitel.");
+      if (this.state.players.size >= MAX_PLAYERS) return this.reject(client, "Hra je plná.");
+      const taken = new Set([...this.state.players.values()].map((p) => p.hero));
+      const hero = HERO_IDS.find((h) => !taken.has(h));
+      if (!hero) return this.reject(client, "Není volný hrdina.");
+      const bot = new PlayerState();
+      const names = [...this.state.players.values()].map((p) => p.name);
+      bot.name = uniqueName(BOT_NAMES.find((n) => !names.includes(n)) ?? BOT_NAMES[0], names);
+      bot.hero = hero;
+      bot.bot = true;
+      this.state.players.set(`bot-${++this.botCount}`, bot);
+    },
+
+    /** Hostitel odebere počítačového hráče. */
+    removeBot: (client: Client, msg: { id?: unknown }) => {
+      if (this.state.phase !== "lobby" || client.sessionId !== this.state.host) return;
+      const id = typeof msg?.id === "string" ? msg.id : "";
+      if (this.state.players.get(id)?.bot) this.state.players.delete(id);
     },
 
     /** Herní akce – viz handleAction. */
@@ -173,14 +206,39 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     return this.state.players.get(id)?.connected ?? false;
   }
 
-  /** Čeká se na odpojeného hráče → za chvíli za něj zahraje autopilot. */
+  private isBot(id: string) {
+    return this.state.players.get(id)?.bot ?? false;
+  }
+
+  /** Čeká se na odpojeného hráče → za chvíli za něj zahraje autopilot. Na tahu je bot → zahraje on. */
   scheduleAutopilot() {
     this.autopilotTimer?.clear();
     this.autopilotTimer = null;
     if (!this.game || this.game.phase !== "playing") return;
     const id = this.waitingFor();
-    if (!id || this.isConnected(id)) return;
+    if (!id) return;
+    if (this.isBot(id)) {
+      this.autopilotTimer = this.clock.setTimeout(() => this.runBot(id), botDelay());
+      return;
+    }
+    if (this.isConnected(id)) return;
     this.autopilotTimer = this.clock.setTimeout(() => this.runAutopilot(), autopilotDelay());
+  }
+
+  /** Jedna akce počítačového hráče; po ní `afterChange` naplánuje další. */
+  private runBot(id: string) {
+    this.autopilotTimer = null;
+    if (!this.game || this.game.phase !== "playing" || actorOf(this.game) !== id) return;
+    const before = this.game.turn?.player;
+    // pojistka: bot, který dlouho neukončí tah, ho ukončí
+    const choice = ++this.botSteps > 40 ? autopilotChoice(legalActions(this.game, id)) : botChoice(this.game, id);
+    const r = choice ? applyAction(this.game, id, choice) : null;
+    if (!r?.ok) {
+      console.log(`[${this.roomId}] bot ${id} nemá tah (${r ? r.error : "žádná akce"})`);
+      return;
+    }
+    if (this.game.turn?.player !== before) this.botSteps = 0;
+    this.afterChange(r.events);
   }
 
   private runAutopilot() {
@@ -225,6 +283,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   onAuth(_client: Client, options?: JoinOptions) {
     if (options?.protocol !== PROTOCOL_VERSION) throw new Error("Máš starou verzi hry – obnov stránku.");
     if (!cleanName(options?.name)) throw new Error("Zadej přezdívku.");
+    if (this.state.players.size >= MAX_PLAYERS) throw new Error("Hra je plná.");
     return true;
   }
 
@@ -272,7 +331,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     }
     // odešel hostitel → hostitelem je ten připojený, kdo je v místnosti nejdéle
     if (this.state.host === client.sessionId) {
-      this.state.host = [...this.state.players].find(([, p]) => p.connected)?.[0] ?? "";
+      this.state.host = [...this.state.players].find(([, p]) => p.connected && !p.bot)?.[0] ?? "";
     }
     this.scheduleAutopilot();
     console.log(`[${this.roomId}] - ${player?.name}`);

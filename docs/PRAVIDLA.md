@@ -1,6 +1,7 @@
 # Pravidla – Sežeru haze jako jerky
 
-> **Verze 1.0** – kompletní pravidla po balancu simulací ([BALANC.md](BALANC.md)).
+> **Verze 1.1 – finální.** Kompletní pravidla po balancu simulací ([BALANC.md](BALANC.md)), odpovídají hodnotám v kódu
+> (`shared/src/config.ts`) a hře v prohlížeči. Proti 1.0 přibyla kapitola [14. Hraní online](#14-hraní-online).
 > Odkazy _(krok X.Y)_ ukazují na kroky v [ROADMAP.md](../ROADMAP.md), které z pravidel vycházejí.
 
 ## Obsah
@@ -8,7 +9,7 @@
 4. [Průběh tahu](#4-průběh-tahu) · 5. [Konec kola](#5-konec-kola--houba-roste) · 6. [Souboj](#6-souboj) ·
 7. [Hrdinové](#7-hrdinové) · 8. [Příšery a královna](#8-příšery-a-královna) · 9. [Předměty](#9-předměty) ·
 10. [Dlaždice](#10-dlaždice) · 11. [Zranění, léčení, kletby, smrt](#11-zranění-léčení-kletby-smrt) ·
-12. [Tahák](#12-tahák) · 13. [Slovníček](#13-slovníček)
+12. [Tahák](#12-tahák) · 13. [Slovníček](#13-slovníček) · 14. [Hraní online](#14-hraní-online)
 
 ## 1. Přehled
 - **Hráči:** 2–5, online, každý ovládá jednoho hrdinu
@@ -425,3 +426,32 @@ Hrdina tedy nikdy nevypadne ze hry, ale pád ho stojí čas, předměty a zhorš
 - **Ústup** – návrat na dlaždici, ze které hrdina přišel
 - **Pád** – hrdina na 0 životech, vrací se na svatyni _(viz 11.6)_
 - **Trofej** – žeton poražené příšery, počítá se do slávy
+
+## 14. Hraní online
+Pravidla hlídá **server** – klient jen ukazuje, co smí hráč udělat. Kostky hází server (kryptograficky bezpečná náhoda).
+
+### 14.1 Lobby
+- Hostitel založí hru a dostane **4místný kód** (nebo odkaz `?kod=XXXX`), kamarádi se připojí kódem.
+- Každý si vybere jiného hrdinu. Hru spustí hostitel, když mají hrdinu všichni (2–5 hráčů).
+- **Počítačový hráč:** hostitel může v lobby přidat 🤖 počítač (místo chybějících kamarádů, i hru jen s počítači).
+  Počítač dostane první volného hrdinu a hraje podle jednoduché strategie: dořeší souboj a dlaždici,
+  sbírá poklady a otevírá truhly, při málo životech odpočívá, prozkoumává. Nabídku výměny vždy odmítne.
+
+### 14.2 Odpojení
+- Spadne-li hráči spojení, jeho hrdina zůstává na desce. Do **10 minut** se může vrátit (stačí obnovit stránku).
+- Je-li odpojený hráč na tahu, ostatní vidí odpočet a po **20 s** odehraje tah za něj **autopilot**
+  (co nejbezpečněji: dořeší rozhodnutí a ukončí tah).
+- Kdo hru opustí tlačítkem _Odejít_, zůstává ve hře jako odpojený a hraje za něj autopilot.
+
+### 14.3 Ovládání
+| Co | Myš / prst | Klávesa |
+|---|---|---|
+| Jít, prozkoumat, střílet, kouzlit | klik na zvýrazněné pole (👣 🧭 🏹 ✦ ♨); na dotyku 1. ťuknutí popis, 2. potvrzení | – |
+| Otáčet / přibližovat kameru | táhnout / kolečko (dva prsty) | – |
+| Sledovat tah | 📷 Sledovat tah | Mezerník |
+| Celá deska | 🗺 Celá deska | H |
+| Ukončit tah / odpočinout | tlačítka na kartě hrdiny | E / R |
+| Nápověda | ❔ | ? |
+
+- **Rychlé reakce** 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou pro všechny hráče, nejvýš 1 za 1,5 s.
+- **⚙ Nastavení:** hlasitost a _Méně animací_ (kamera nepluje ani se netočí; výchozí podle nastavení systému).

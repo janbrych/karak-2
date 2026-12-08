@@ -24,6 +24,11 @@ export const GameState = schema({
   /** sessionId hostitele – jen on spustí hru. */
   host: t.string(),
   players: t.map(PlayerState),
+  /** Za koho (odpojeného) a za jak dlouho zahraje autopilot – klient ukáže odpočet (vylepšení 9). */
+  autopilotFor: t.string().default(""),
+  autopilotMs: t.number().default(0),
+  /** Zvýší se při každém novém odpočtu – klient podle něj začne počítat znovu. */
+  autopilotSeq: t.number().default(0),
   /** Veřejný stav rozehrané hry (po startu). */
   game: t.ref(GameSchema).optional(),
 }, "GameState");
@@ -214,6 +219,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   scheduleAutopilot() {
     this.autopilotTimer?.clear();
     this.autopilotTimer = null;
+    this.state.autopilotFor = "";
     if (!this.game || this.game.phase !== "playing") return;
     const id = this.waitingFor();
     if (!id) return;
@@ -223,6 +229,9 @@ export class GameRoom extends Room<{ state: GameStateType }> {
     }
     if (this.isConnected(id)) return;
     this.autopilotTimer = this.clock.setTimeout(() => this.runAutopilot(), autopilotDelay());
+    this.state.autopilotFor = id;
+    this.state.autopilotMs = autopilotDelay();
+    this.state.autopilotSeq++;
   }
 
   /** Jedna akce počítačového hráče; po ní `afterChange` naplánuje další. */

@@ -257,3 +257,6 @@ kbd { font-family: inherit; font-size: 12px; padding: 1px 5px; border-radius: 4p
 /* počítačový hráč (vylepšení 8) */
 .players li .remove-bot { margin-left: auto; padding: 1px 7px; min-height: 0; }
 button.add-bot { margin: -4px 0 10px; width: 100%; }
+
+/* odpočet autopilota (vylepšení 9) */
+.autopilot { margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: rgba(230, 170, 60, 0.15); color: #f0d39a; font-size: 13px; }

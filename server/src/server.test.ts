@@ -355,8 +355,16 @@ describe("odpojení a návrat", () => {
     const active = server.game.turn!.player === a.sessionId ? a : b;
     const other = active === a ? b : a;
     await active.leave(false);
+    await tick();
+    // ostatní vidí odpočet: za koho a za jak dlouho (vylepšení 9)
+    const s = other.state as unknown as { autopilotFor: string; autopilotMs: number; autopilotSeq: number };
+    expect(s.autopilotFor).toBe(active.sessionId);
+    expect(s.autopilotMs).toBe(250);
+    expect(s.autopilotSeq).toBeGreaterThan(0);
     await new Promise((r) => setTimeout(r, 600));
     expect(server.game.turn!.player).toBe(other.sessionId);
+    await tick();
+    expect(s.autopilotFor).toBe(""); // na tahu je připojený hráč → žádný odpočet
   });
 
   it("hráč, který hru opustí tlačítkem, v ní zůstane jako odpojený a hra jde dál", async () => {

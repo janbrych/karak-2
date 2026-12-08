@@ -54,11 +54,14 @@ export type LobbyView = {
   turn: string;
   me: string;
   players: { id: string; name: string; hero: string; connected: boolean; bot: boolean }[];
+  /** Odpočet autopilota za odpojeného hráče (vylepšení 9); `for` prázdné = žádný. */
+  autopilot: { for: string; ms: number; seq: number };
 };
 
 export function lobbyView(room: Room): LobbyView {
   const s = room.state as {
     code: string; host: string; phase: string; game?: { turn?: { player: string } };
+    autopilotFor?: string; autopilotMs?: number; autopilotSeq?: number;
     players: { forEach(cb: (p: { name: string; hero: string; connected: boolean; bot?: boolean }, id: string) => void): void };
   };
   const players: LobbyView["players"] = [];
@@ -66,6 +69,7 @@ export function lobbyView(room: Room): LobbyView {
   return {
     code: s.code ?? room.roomId, host: s.host ?? "", phase: s.phase ?? "lobby", turn: s.game?.turn?.player ?? "",
     me: room.sessionId, players,
+    autopilot: { for: s.autopilotFor ?? "", ms: s.autopilotMs ?? 0, seq: s.autopilotSeq ?? 0 },
   };
 }
 

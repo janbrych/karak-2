@@ -47,6 +47,9 @@ export function Hud(props: {
           {onTurn ? (mine ? "Jsi na tahu." : `Na tahu je ${onTurn.name}.`) : ""}
         </p>
       )}
+      {view.autopilot.for && game.phase === "playing" && (
+        <AutopilotNote key={view.autopilot.seq} name={game.players[view.autopilot.for]?.name ?? "?"} ms={view.autopilot.ms} />
+      )}
       {props.notice && <p className="err">{props.notice}</p>}
       {(() => { const tip = tipFor(game, view.me, props.legal); return tip && <p className="tip">💡 {tip}</p>; })()}
 
@@ -114,6 +117,22 @@ function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boo
         </div>
       </div>
     </li>
+  );
+}
+
+/** Odpojený hráč je na řadě – za kolik sekund za něj zahraje počítač (vylepšení 9). */
+function AutopilotNote({ name, ms }: { name: string; ms: number }) {
+  const [start] = useState(() => Date.now());
+  const [now, setNow] = useState(start);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, Math.ceil((ms - (now - start)) / 1000));
+  return (
+    <p className="autopilot" role="status">
+      ⏳ <b>{name}</b>: spojení spadlo – {left > 0 ? <>tah odehraje počítač za <b>{left} s</b></> : <>tah hraje počítač…</>}
+    </p>
   );
 }
 

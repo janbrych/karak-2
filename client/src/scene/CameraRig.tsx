@@ -10,6 +10,7 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { ViewShift } from "./ViewShift.tsx";
 import { palette } from "./style.ts";
+import { useUiPrefs } from "../prefs.ts";
 
 export const CAMERA_OFFSET = new THREE.Vector3(0, 12, 10.5); // výchozí pohled šikmo shora od jihu
 
@@ -28,7 +29,9 @@ type Props = {
 const CLOSE_DIST = 8.5;
 const DEFAULT_DIST = CAMERA_OFFSET.length();
 
-export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false, spin = false, overview }: Props) {
+export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp: wantCloseUp = false, spin = false, overview }: Props) {
+  const { calm } = useUiPrefs(); // méně animací (vylepšení 10): bez přiblížení a kroužení, kamera přeskočí
+  const closeUp = wantCloseUp && !calm;
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const scene = useThree((s) => s.scene);
@@ -72,7 +75,7 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
       fog.near = palette.fog.near + extra;
       fog.far = palette.fog.far + extra * 1.3;
     }
-    const ease = 1 - Math.exp(-Math.min(dt, 0.1) * 4);
+    const ease = calm ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 4);
     if (follow || closeUp) flight.current = null;
     if (flight.current) {
       c.target.lerp(flight.current.target, ease);
@@ -95,7 +98,7 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
     if (!focus || !follow) return;
     const delta = focus.clone().sub(c.target);
     if (delta.lengthSq() < 1e-5) return;
-    delta.multiplyScalar(1 - Math.exp(-Math.min(dt, 0.1) * 3)); // plynulý dojezd
+    if (!calm) delta.multiplyScalar(1 - Math.exp(-Math.min(dt, 0.1) * 3)); // plynulý dojezd
     c.target.add(delta);
     camera.position.add(delta);
     c.update();
@@ -104,7 +107,7 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
   return (
     <>
     <ViewShift px={leftInset / 2} />
-    <OrbitControls ref={controls} makeDefault autoRotate={spin} autoRotateSpeed={0.5} enableDamping dampingFactor={0.12}
+    <OrbitControls ref={controls} makeDefault autoRotate={spin && !calm} autoRotateSpeed={0.5} enableDamping={!calm} dampingFactor={0.12}
       minDistance={4.5} maxDistance={Math.max(28, (overview?.dist ?? 0) + 2)} minPolarAngle={0.25} maxPolarAngle={1.2}
       screenSpacePanning={false} panSpeed={0.8}
       onStart={() => { flight.current = null; back.current = null; dragStart.current = controls.current?.target.clone() ?? null; }}

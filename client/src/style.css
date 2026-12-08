@@ -1,7 +1,7 @@
 html, body, #root { margin: 0; height: 100%; background: #12160f; color: #e8eadf; font-family: system-ui, sans-serif; }
 canvas { touch-action: none; }
 
-.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+.overlay { position: absolute; inset: 0; z-index: 3; /* nad ikonami cílů na desce */ display: flex; align-items: center; justify-content: center;
   pointer-events: none; padding: 16px; box-sizing: border-box; }
 .panel { pointer-events: auto; width: min(360px, 100%); padding: 20px 22px; box-sizing: border-box;
   background: rgba(18, 22, 15, 0.88); border: 1px solid #3b4a2c; border-radius: 10px;
@@ -260,3 +260,12 @@ button.add-bot { margin: -4px 0 10px; width: 100%; }
 
 /* odpočet autopilota (vylepšení 9) */
 .autopilot { margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: rgba(230, 170, 60, 0.15); color: #f0d39a; font-size: 13px; }
+
+/* nastavení: hlasitost, méně animací (vylepšení 10) */
+.settings-pop { position: absolute; bottom: calc(100% + 6px); left: 0; width: 250px; padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; }
+.settings-pop .setting { display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; color: inherit; }
+.settings-pop input { padding: 0; margin: 0; flex: none; }
+.settings-pop input[type="range"] { flex: 1; accent-color: #9be36b; border: none; background: none; }
+.settings-pop input[type="checkbox"] { accent-color: #9be36b; width: 16px; height: 16px; }
+@media (max-width: 760px) { .settings-pop { bottom: auto; top: calc(100% + 6px); left: auto; right: 0; } }
+.target-icon { pointer-events: none; font-size: 22px; line-height: 1; padding: 6px; border-radius: 50%; background: rgba(18, 22, 15, 0.6); user-select: none; }

@@ -12,8 +12,8 @@ export function Help({ onClose }: { onClose: () => void }) {
         <h2>Tvůj tah</h2>
         <ul>
           <li>Máš <b>{RULES.ab} akční body</b> (ve dvou hráčích {RULES.abTwoPlayers}). Zelené šestiúhelníčky u jména.</li>
-          <li><span className="dot move" /> <b>Jít</b> na sousední pole – 1 AB za krok, jen otevřenými průchody.</li>
-          <li><span className="dot explore" /> <b>Prozkoumat</b> – za průchodem se objeví nová dlaždice. Otoč ji a polož. Pak už se v tahu nehýbeš.</li>
+          <li><span className="dot move" /> 👣 <b>Jít</b> na sousední pole – 1 AB za krok, jen otevřenými průchody.</li>
+          <li><span className="dot explore" /> 🧭 <b>Prozkoumat</b> – za průchodem se objeví nová dlaždice. Otoč ji a polož. Pak už se v tahu nehýbeš.</li>
           <li>♨ <b>Spálit spory</b> na zamořené dlaždici ({RULES.cost.burn} AB) – sníží Sporoměr a dá slávu.</li>
           <li>Odpočinek ({RULES.cost.rest} AB) léčí, na svatyni víc. Truhlu otevře klíč.</li>
         </ul>
@@ -25,6 +25,8 @@ export function Help({ onClose }: { onClose: () => void }) {
           <kbd>myš</kbd> otáčení · <kbd>kolečko</kbd> zoom · <kbd>pravé tl.</kbd> posun · <kbd>Mezerník</kbd> sledovat tah ·
           <kbd>H</kbd> celá deska · <kbd>E</kbd> konec tahu · <kbd>R</kbd> odpočinek · <kbd>?</kbd> nápověda
         </p>
+        <p className="muted">Cíle na desce: 👣 jít · 🧭 prozkoumat · 🏹 střelba · ✦ kouzlo · ♨ spálit spory.
+          V ⚙ nastavení je hlasitost a „Méně animací“.</p>
         <button onClick={onClose}>Rozumím</button>
       </div>
     </div>,

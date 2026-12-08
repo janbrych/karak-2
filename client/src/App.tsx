@@ -6,6 +6,7 @@ import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
 import { ViewShift } from "./scene/ViewShift.tsx";
 import { ignoreKey, keyCommand } from "./ui/keys.ts";
+import { useUiPrefs } from "./prefs.ts";
 import { GameScene } from "./scene/board/GameScene.tsx";
 import type { EventBatch } from "./scene/board/Board.tsx";
 import {
@@ -55,6 +56,7 @@ export function App() {
   const [follow, setFollow] = useState(true);
   const [preview, setPreview] = useState<HeroId | null>(null);
   const [emote, setEmote] = useState<EmoteShow | undefined>(); // poslední reakce (vylepšení 6) // hrdina pod myší v lobby → zvýraznit ve scéně
+  const { calm } = useUiPrefs();
   const [overview, setOverview] = useState(0); // počítadlo „Celá deska“ (vylepšení 7)
   const showAll = useCallback(() => { setFollow(false); setOverview((n) => n + 1); }, []);
   const turnPlayer = game?.turn?.player;
@@ -190,7 +192,7 @@ export function App() {
             })) : undefined} />
             <ViewShift px={-(view ? LOBBY_INSET : MENU_INSET) / 2} pyNarrow={view ? 220 : 150} />
             <OrbitControls enablePan={false} minDistance={5} maxDistance={22} maxPolarAngle={1.3} target={[0, 2.6, 0]}
-              autoRotate autoRotateSpeed={0.35} />
+              autoRotate={!calm} autoRotateSpeed={0.35} />
           </>
         )}
       </GameCanvas>

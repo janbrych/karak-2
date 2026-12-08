@@ -1,6 +1,7 @@
 /**
  * Klikání na desce (krok 5.5): zvýrazní pole, kam smí hráč jít / prozkoumat / střílet / kouzlit.
  * Najetí myší ukáže popisek, kliknutí provede akci; míří-li na pole víc akcí, nabídne výběr.
+ * Každý cíl má i ikonu (vylepšení 10) – neliší se jen barvou.
  * Na dotykové obrazovce (krok 5.12) není „najetí“ – první ťuknutí otevře nabídku s popisem, druhé potvrdí.
  */
 import { useState } from "react";
@@ -12,9 +13,15 @@ import { tileCenter } from "../style.ts";
 import { FLOOR_Y } from "../tileLayout.ts";
 import { actionLabel } from "../../ui/text.ts";
 import type { Target, TargetKind } from "./layout.ts";
+import { uiPrefs } from "../../prefs.ts";
 
 export const TARGET_COLOR: Record<TargetKind, string> = {
   move: "#9be36b", explore: "#6fc3ff", shoot: "#ff8a5a", spell: "#c9a8ff", burn: "#ffb04a",
+};
+
+/** Ikona cíle – pro barvoslepé a pro rychlou orientaci. */
+export const TARGET_ICON: Record<TargetKind, string> = {
+  move: "👣", explore: "🧭", shoot: "🏹", spell: "✦", burn: "♨",
 };
 
 const CAP = new THREE.CircleGeometry(2.55, 6).rotateX(-Math.PI / 2); // šestiúhelník s plochým vrchem jako dlaždice
@@ -52,7 +59,7 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
   const y = empty ? 0.06 : FLOOR_Y + 0.05;
 
   useFrame(({ clock }) => {
-    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2);
+    const pulse = uiPrefs().calm ? 0.5 : 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2); // méně animací → nepulzuje
     mat.opacity = (hover ? 0.34 : 0.07) + pulse * 0.06;
     ringMat.opacity = hover ? 1 : 0.45 + pulse * 0.3;
   });
@@ -73,6 +80,11 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
           if (list.length === 1 && !touch) onPick(list[0].action);
           else onMenu();
         }} />
+      {!hover && !open && (
+        <Html position={[0, y + 0.35, 0]} center zIndexRange={[2, 0]} pointerEvents="none">
+          <div className="target-icon" aria-hidden>{TARGET_ICON[list[0].kind]}</div>
+        </Html>
+      )}
       {(hover || open) && (
         <Html position={[0, 1.6, 0]} center zIndexRange={[20, 10]}>
           {open ? (

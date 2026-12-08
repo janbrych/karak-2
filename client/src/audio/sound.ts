@@ -10,11 +10,12 @@ export type Sfx =
   | "chest" | "pickup" | "spell" | "burn" | "spore" | "turn" | "fall" | "victory" | "defeat";
 
 const PREFS = "sezeru.zvuk";
-type Prefs = { sfx: boolean; music: boolean };
+/** `volume` 0–1 – celková hlasitost (vylepšení 10). */
+type Prefs = { sfx: boolean; music: boolean; volume: number };
 
 function loadPrefs(): Prefs {
-  try { return { sfx: true, music: true, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; }
-  catch { return { sfx: true, music: true }; }
+  try { return { sfx: true, music: true, volume: 1, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; }
+  catch { return { sfx: true, music: true, volume: 1 }; }
 }
 
 let ctx: AudioContext | null = null;
@@ -22,6 +23,7 @@ let master: GainNode, sfxBus: GainNode, musicBus: GainNode;
 let prefs = loadPrefs();
 let noiseBuf: AudioBuffer | null = null;
 const listeners = new Set<() => void>();
+const MASTER = 0.7; // hlasitost při posuvníku na maximu
 
 export const soundPrefs = () => prefs;
 export function onPrefs(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
@@ -30,6 +32,7 @@ export function setPrefs(p: Partial<Prefs>) {
   prefs = { ...prefs, ...p };
   localStorage.setItem(PREFS, JSON.stringify(prefs));
   if (ctx) {
+    master.gain.setTargetAtTime(MASTER * prefs.volume, ctx.currentTime, 0.05);
     sfxBus.gain.setTargetAtTime(prefs.sfx ? 1 : 0, ctx.currentTime, 0.05);
     musicBus.gain.setTargetAtTime(prefs.music ? 0.55 : 0, ctx.currentTime, 0.4);
     if (prefs.music) music.start();
@@ -44,7 +47,7 @@ export function unlock() {
   if (!AC) return;
   ctx = new AC();
   master = ctx.createGain();
-  master.gain.value = 0.7;
+  master.gain.value = MASTER * prefs.volume;
   const comp = ctx.createDynamicsCompressor(); // ať se souběžné zvuky nepřebíjejí
   master.connect(comp).connect(ctx.destination);
   sfxBus = ctx.createGain();

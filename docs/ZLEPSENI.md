@@ -17,7 +17,17 @@ Brainstorming po dokončení větví 1–7. U každé oblasti: co je špatně ne
 
 ## Stav
 
-| # | Stav |
-|---|---|
-| 1–6 | hotovo |
-| 7–10 | zatím neudělané |
+Všech 10 oblastí je hotových.
+
+| # | Co přesně se udělalo | Kde |
+|---|---|---|
+| 1 | hrdina jde po dlaždicích chodbou | `client/src/scene/board/layout.ts` (`moveVia`) |
+| 2 | obsah dlaždice čeká na animaci odkrytí | `Board.tsx` |
+| 3 | ukázky se načítají až na požádání, knihovny ve vlastních souborech | `main.tsx`, `vite.config.ts` |
+| 4 | okno „Jak hrát“ (❔ / klávesa ?) a tipy v HUD | `ui/Help.tsx`, `ui/tips.ts` |
+| 5 | čísla nad figurkou (−1 ❤, +3 ❤, ☠, ★+2) | `Figures.tsx` |
+| 6 | rychlé reakce, server hlídá spam (1 za 1,5 s) | `ui/Emotes.tsx`, `GameRoom.ts` |
+| 7 | 🗺 Celá deska (kamera přeletí nad celou desku, mlha se odsune), klávesy Mezerník / H / E / R; opravena kamera, která po souboji zůstávala přiblížená | `scene/board/overview.ts`, `ui/keys.ts`, `CameraRig.tsx` |
+| 8 | hostitel přidá 🤖 počítačového hráče (1–4); strategie: dořeší rozhodnutí, sbírá poklady, při málo životech odpočívá, prozkoumává | `shared/src/logic/bot.ts`, `GameRoom.ts` (`addBot`) |
+| 9 | u odpojeného hráče na tahu odpočet „tah odehraje počítač za N s“ | `GameRoom.ts` (`autopilotFor`), `Hud.tsx` |
+| 10 | ikona na každém cíli (👣 🧭 🏹 ✦ ♨), ⚙ nastavení: hlasitost a „Méně animací“ (výchozí podle systému) | `Targets.tsx`, `prefs.ts`, `SoundToggle.tsx` |

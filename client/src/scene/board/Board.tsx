@@ -11,22 +11,26 @@ import { Model } from "../Model.tsx";
 import { ItemModel } from "../ItemModel.tsx";
 import { tileCenter } from "../style.ts";
 import { FLOOR_Y } from "../tileLayout.ts";
-import { entryEdge, heroSlot, itemSlot, moveVia, playersByTile } from "./layout.ts";
+import { entryEdge, heroPlace, itemSlot, moveVia, playersByTile } from "./layout.ts";
+import { COUNTER_AFTER, IMPACT_AT, STRIKE_START, type Result } from "../combat/choreo.ts";
 import type { EmoteShow } from "../../ui/Emotes.tsx";
-import { DyingMonster, HeroFigure, MonsterFigure, OpeningChest, type Cue } from "./Figures.tsx";
+import { DyingMonster, HeroFigure, MonsterFigure, OpeningChest, type Cue, type Strike } from "./Figures.tsx";
 
 export type EventBatch = { n: number; list: GameEvent[] };
-export type BoardProps = { game: PublicGame; me: string; events?: EventBatch; emote?: EmoteShow };
+/** Souboj k sehrání (vylepšení grafiky): kdo, kde, jak dopadl; `monster`/`hero` = polohy ve světě. */
+export type Fight = { n: number; hero: string; key: HexKey; result: Result; ranged: boolean; monster: THREE.Vector3; heroAt: THREE.Vector3 };
+export type BoardProps = { game: PublicGame; me: string; events?: EventBatch; emote?: EmoteShow; fight?: Fight };
 
 /** Natočení podle klíče pole – příšery a truhly nestojí všechny stejně. */
 const facing = (key: string) => ([...key].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) * (Math.PI / 3);
 
 /** Jak dlouho čekat s rozpadem příšery, když se v souboji házelo (kostky, krok 5.9). */
-export const COMBAT_REVEAL_DELAY = 1.9;
+export { COMBAT_REVEAL_DELAY } from "../combat/choreo.ts";
+import { COMBAT_REVEAL_DELAY } from "../combat/choreo.ts";
 
 type Ghost = { key: HexKey; monster?: MonsterId; chest?: boolean; delay: number };
 
-export function Board({ game, me, events, emote }: BoardProps) {
+export function Board({ game, me, events, emote, fight }: BoardProps) {
   const [, rerender] = useReducer((x: number) => x + 1, 0);
 
   // dlaždice, které byly na desce při prvním vykreslení, se neodkrývají znovu
@@ -72,14 +76,24 @@ export function Board({ game, me, events, emote }: BoardProps) {
     }
     for (const e of events.list) {
       if (e.type !== "combat") continue;
-      heroes.set(e.player, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.4 });
-      monsters.set(e.target, { n: events.n, clip: "attack", delay: COMBAT_REVEAL_DELAY - 0.6 });
+      // máchnutí zbraní se sejde s výpadem; příšera útočí při protiúderu (prohra), jinak spolu s hrdinou
+      heroes.set(e.player, { n: events.n, clip: "attack", delay: STRIKE_START + 0.04 });
+      monsters.set(e.target, { n: events.n, clip: "attack", delay: e.result === "loss" ? STRIKE_START + IMPACT_AT + COUNTER_AFTER - 0.22 : STRIKE_START });
     }
     const combat = events.list.some((e) => e.type === "combat");
     return { heroes, monsters, routes, combat };
   }, [events]);
 
   const byTile = useMemo(() => playersByTile(game), [game]);
+  // výpady v souboji: hrdina míří na příšeru, příšera na hrdinu
+  const strikes = useMemo(() => {
+    if (!fight) return null;
+    const base = { n: fight.n, result: fight.result, ranged: fight.ranged };
+    return {
+      hero: { ...base, foe: fight.monster } as Strike,
+      monster: { ...base, foe: fight.heroAt.clone().sub(fight.monster) } as Strike,
+    };
+  }, [fight]);
   const removeGhost = (id: string) => {
     ghosts.current.delete(id);
     rerender();
@@ -102,10 +116,10 @@ export function Board({ game, me, events, emote }: BoardProps) {
             <Suspense fallback={null}>
               <group position={[0, FLOOR_Y, 0]}>
                 {t.monster && t.monster !== "queen" && (
-                  <MonsterFigure id={t.monster} rotation={facing(key)} cue={cues.monsters.get(key)} />
+                  <MonsterFigure id={t.monster} rotation={facing(key)} cue={cues.monsters.get(key)} strike={fight?.key === key ? strikes?.monster : undefined} />
                 )}
                 {game.queen.pos === key && (
-                  <group position={[0, 0, 0.35]}><MonsterFigure id="queen" rotation={Math.PI} cue={cues.monsters.get(key)} /></group>
+                  <group position={[0, 0, 0.35]}><MonsterFigure id="queen" rotation={Math.PI} cue={cues.monsters.get(key)} strike={fight?.key === key ? strikes?.monster : undefined} /></group>
                 )}
                 {t.chest && !t.monster && <Model id="truhla" rotation={[0, facing(key), 0]} />}
                 {t.items.map((item, i) => {
@@ -121,7 +135,7 @@ export function Board({ game, me, events, emote }: BoardProps) {
       {[...ghosts.current.entries()].map(([id, g]) => (
         <group key={id} position={tileCenter(g.key).setY(FLOOR_Y)}>
           <Suspense fallback={null}>
-            {g.monster && <DyingMonster id={g.monster} rotation={facing(g.key)} delay={g.delay} onGone={() => removeGhost(id)} />}
+            {g.monster && <DyingMonster id={g.monster} rotation={facing(g.key)} delay={g.delay} strike={fight?.key === g.key ? strikes?.monster : undefined} onGone={() => removeGhost(id)} />}
             {g.chest && <OpeningChest rotation={facing(g.key)} onGone={() => removeGhost(id)} />}
           </Suspense>
         </group>
@@ -130,17 +144,15 @@ export function Board({ game, me, events, emote }: BoardProps) {
       {game.order.map((id) => {
         const p = game.players[id];
         if (!p.hero) return null;
-        const here = byTile.get(p.pos) ?? [id];
-        const t = game.board[p.pos];
-        const centerTaken = !!t?.monster || !!t?.chest || game.queen.pos === p.pos;
-        const s = heroSlot(here.indexOf(id), here.length, centerTaken);
+        const s = heroPlace(game, id, byTile);
         const target = tileCenter(p.pos).add(new THREE.Vector3(s.x, FLOOR_Y, s.z));
         const face = s.x === 0 && s.z === 0 ? 0 : Math.atan2(s.x, s.z);
         return (
           <Suspense key={id} fallback={null}>
             <HeroFigure hero={p.hero} target={target} facing={face} hp={p.hp} falls={p.stats.falls}
-              cue={cues.heroes.get(id)} route={cues.routes.get(id)} scale={id === me ? 1.06 : 1}
-              fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY : 0}
+              cue={cues.heroes.get(id)} route={cues.routes.get(id)} scale={id === me ? 1.06 : 1} mine={id === me}
+              strike={fight?.hero === id ? strikes?.hero : undefined}
+              fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY + COUNTER_AFTER : 0}
               emote={emote?.player === id ? emote : undefined} />
           </Suspense>
         );

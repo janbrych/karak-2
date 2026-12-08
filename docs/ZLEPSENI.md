@@ -31,3 +31,14 @@ Všech 10 oblastí je hotových.
 | 8 | hostitel přidá 🤖 počítačového hráče (1–4); strategie: dořeší rozhodnutí, sbírá poklady, při málo životech odpočívá, prozkoumává | `shared/src/logic/bot.ts`, `GameRoom.ts` (`addBot`) |
 | 9 | u odpojeného hráče na tahu odpočet „tah odehraje počítač za N s“ | `GameRoom.ts` (`autopilotFor`), `Hud.tsx` |
 | 10 | ikona na každém cíli (👣 🧭 🏹 ✦ ♨), ⚙ nastavení: hlasitost a „Méně animací“ (výchozí podle systému) | `Targets.tsx`, `prefs.ts`, `SoundToggle.tsx` |
+
+## Grafika a souboj (2. kolo)
+
+Zpětná vazba: „vypadá to dost ploše“. Styl (low-poly hexy) zůstal, přidala se hloubka a pohyb.
+
+| Co | Jak | Kde |
+|---|---|---|
+| Hloubka scény | stíny jdou za kamerou, zadní (rim) světlo, ambientní okluze (GTAO), vinětace; sloupky tmavnou k zemi, podlaha u stěn je tmavší | `Lights.tsx`, `effects/Bloom.tsx`, `columnMaterial.ts` |
+| Figurky | hrdina při chůzi poskakuje a naklání se, pod sebou má hex kroužek své barvy | `Figures.tsx` |
+| Souboj | hrdina se napřáhne a vyrazí, zásah = záblesk, jiskry, rázová vlna a otřes kamery; výhra – příšera odletí a rozpadne se; prohra – příšera vrátí úder a hrdina odletí; střelba = světelná střela | `combat/choreo.ts` (časová osa, testy), `combat/CombatFx.tsx`, `CameraRig.tsx` |
+| Méně animací | volba v ⚙ vypne otřes, výpady i většinu efektů | `prefs.ts` |

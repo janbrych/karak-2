@@ -21,6 +21,15 @@ export function heroSlot(index: number, count: number, centerTaken: boolean): Sl
   return { x: Math.sin(a) * r, z: Math.cos(a) * r };
 }
 
+/** Kde přesně na desce stojí hrdina: pole + místo na něm (stejně jako ho kreslí deska). */
+export function heroPlace(g: PublicGame, id: string, byTile = playersByTile(g)): Slot & { key: HexKey } {
+  const p = g.players[id];
+  const here = byTile.get(p.pos) ?? [id];
+  const t = g.board[p.pos];
+  const centerTaken = !!t?.monster || !!t?.chest || g.queen.pos === p.pos;
+  return { key: p.pos, ...heroSlot(here.indexOf(id), here.length, centerTaken) };
+}
+
 /** Místo předmětu na zemi (kruh u okraje, začíná na „severovýchodě“, ať se nepere s hrdiny). */
 export function itemSlot(index: number): Slot {
   const a = -Math.PI / 3 + index * (Math.PI / 3.2);

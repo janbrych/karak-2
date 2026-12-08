@@ -11,6 +11,8 @@ import * as THREE from "three";
 import { ViewShift } from "./ViewShift.tsx";
 import { palette } from "./style.ts";
 import { useUiPrefs } from "../prefs.ts";
+import { cameraShake } from "./combat/CombatFx.tsx";
+import { shakeAmount } from "./combat/choreo.ts";
 
 export const CAMERA_OFFSET = new THREE.Vector3(0, 12, 10.5); // výchozí pohled šikmo shora od jihu
 
@@ -102,6 +104,17 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp: wan
     c.target.add(delta);
     camera.position.add(delta);
     c.update();
+  });
+
+  // otřes kamery při zásahu v souboji: posun se přidá až po všech výpočtech kamery a na začátku
+  // dalšího snímku se zase odečte – OrbitControls si ho tak „nezapamatují“
+  const shakeOff = useRef(new THREE.Vector3());
+  useFrame(() => { camera.position.sub(shakeOff.current); shakeOff.current.set(0, 0, 0); }, -2);
+  useFrame(() => {
+    const a = calm ? 0 : shakeAmount(performance.now() / 1000 - cameraShake.at, cameraShake.strength);
+    if (a <= 0) return;
+    shakeOff.current.set((Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * 2 * a);
+    camera.position.add(shakeOff.current);
   });
 
   return (

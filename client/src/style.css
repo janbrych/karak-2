@@ -251,4 +251,5 @@ kbd { font-family: inherit; font-size: 12px; padding: 1px 5px; border-radius: 4p
 @keyframes bubble { 0% { opacity: 0; transform: translateY(10px) scale(0.5); } 12% { opacity: 1; transform: scale(1.15); }
   20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @media (min-width: 761px) { .overlay.side .panel.lobby { margin-top: 44px; max-height: calc(100vh - 76px); } }
-@media (max-width: 760px) { .emote-bar { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(44vh + 16px); } }
+@media (max-width: 760px) { .emote-bar { top: calc(38vh + 58px); right: 8px; flex-direction: column; } /* svisle u okraje, střed desky zůstane volný */
+  .emote-bar button { padding: 4px 6px; } }

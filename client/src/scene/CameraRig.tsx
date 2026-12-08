@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { ViewShift } from "./ViewShift.tsx";
+import { palette } from "./style.ts";
 
 export const CAMERA_OFFSET = new THREE.Vector3(0, 12, 10.5); // výchozí pohled šikmo shora od jihu
 
@@ -20,13 +21,17 @@ type Props = {
   closeUp?: boolean;
   /** Konec hry: kamera pomalu krouží kolem desky. */
   spin?: boolean;
+  /** „Celá deska“ (vylepšení 7): při každé změně `n` kamera přeletí nad střed desky do vzdálenosti `dist`. */
+  overview?: { n: number; center: THREE.Vector3; dist: number };
 };
 
 const CLOSE_DIST = 8.5;
+const DEFAULT_DIST = CAMERA_OFFSET.length();
 
-export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false, spin = false }: Props) {
+export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = false, spin = false, overview }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const scene = useThree((s) => s.scene);
 
   const placed = useRef(false);
   const dragStart = useRef<THREE.Vector3 | null>(null);
@@ -43,19 +48,50 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
     controls.current.update();
   }, [focus, camera]);
 
-  const savedDist = useRef<number | null>(null);
+  const savedDist = useRef<number | null>(null); // vzdálenost před přiblížením souboje
+  const back = useRef<number | null>(null); // vzdálenost před „Celou deskou“ – vrátí se při sledování
+
+  // přelet na celou desku: cíl a poloha kamery, ke kterým se plynule dojede
+  const flight = useRef<{ target: THREE.Vector3; pos: THREE.Vector3 } | null>(null);
+  useEffect(() => {
+    const c = controls.current;
+    if (!overview?.n || !c) return;
+    const dir = camera.position.clone().sub(c.target).normalize(); // úhel, který si hráč nastavil, zůstane
+    back.current ??= camera.position.distanceTo(c.target);
+    flight.current = { target: overview.center.clone(), pos: overview.center.clone().addScaledVector(dir, overview.dist) };
+    savedDist.current = null;
+  }, [overview?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
-    // přiblížení při souboji: plynule ke CLOSE_DIST, po souboji zpět
-    const dist = camera.position.distanceTo(c.target);
-    const want = closeUp ? CLOSE_DIST : savedDist.current;
-    if (closeUp && savedDist.current === null) savedDist.current = Math.max(dist, CLOSE_DIST);
-    if (want !== null && Math.abs(dist - want) > 0.02) {
-      const next = dist + (want - dist) * (1 - Math.exp(-Math.min(dt, 0.1) * 4));
-      camera.position.sub(c.target).setLength(next).add(c.target);
+    // mlha se odsouvá s kamerou – z dálky (celá deska) by jinak byla deska celá v mlze
+    const fog = scene.fog as THREE.Fog | null;
+    if (fog) {
+      const extra = Math.max(0, camera.position.distanceTo(c.target) - DEFAULT_DIST);
+      fog.near = palette.fog.near + extra;
+      fog.far = palette.fog.far + extra * 1.3;
+    }
+    const ease = 1 - Math.exp(-Math.min(dt, 0.1) * 4);
+    if (follow || closeUp) flight.current = null;
+    if (flight.current) {
+      c.target.lerp(flight.current.target, ease);
+      camera.position.lerp(flight.current.pos, ease);
       c.update();
-    } else if (!closeUp) savedDist.current = null;
+      if (camera.position.distanceTo(flight.current.pos) < 0.05) flight.current = null;
+      return;
+    }
+    // přiblížení při souboji: plynule ke CLOSE_DIST, po souboji zpět; po celé desce zpět, když se zase sleduje
+    const dist = camera.position.distanceTo(c.target);
+    if (closeUp && savedDist.current === null) savedDist.current = Math.max(dist, CLOSE_DIST);
+    const want = closeUp ? CLOSE_DIST : savedDist.current ?? (follow ? back.current : null);
+    if (want !== null && Math.abs(dist - want) > 0.02) {
+      camera.position.sub(c.target).setLength(dist + (want - dist) * ease).add(c.target);
+      c.update();
+    } else if (!closeUp) {
+      savedDist.current = null;
+      if (follow) back.current = null;
+    }
     if (!focus || !follow) return;
     const delta = focus.clone().sub(c.target);
     if (delta.lengthSq() < 1e-5) return;
@@ -69,9 +105,9 @@ export function CameraRig({ focus, follow, onPanned, leftInset = 0, closeUp = fa
     <>
     <ViewShift px={leftInset / 2} />
     <OrbitControls ref={controls} makeDefault autoRotate={spin} autoRotateSpeed={0.5} enableDamping dampingFactor={0.12}
-      minDistance={4.5} maxDistance={28} minPolarAngle={0.25} maxPolarAngle={1.2}
+      minDistance={4.5} maxDistance={Math.max(28, (overview?.dist ?? 0) + 2)} minPolarAngle={0.25} maxPolarAngle={1.2}
       screenSpacePanning={false} panSpeed={0.8}
-      onStart={() => { dragStart.current = controls.current?.target.clone() ?? null; }}
+      onStart={() => { flight.current = null; back.current = null; dragStart.current = controls.current?.target.clone() ?? null; }}
       onEnd={() => {
         const c = controls.current;
         if (c && dragStart.current && c.target.distanceTo(dragStart.current) > 0.4) onPanned?.();

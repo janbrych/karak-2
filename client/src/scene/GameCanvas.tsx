@@ -25,7 +25,7 @@ export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }
     <Canvas
       shadows={LOW ? "basic" : true}
       dpr={dpr}
-      camera={{ fov: 45, near: 0.1, far: 120, ...camera }}
+      camera={{ fov: 45, near: 0.1, far: 200, ...camera }}
       gl={{ antialias: !EFFECTS_ON, powerPreference: "high-performance" }} // s efekty vyhlazuje composer (MSAA)
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;

@@ -5,6 +5,7 @@ import { isRoomCode, normalizeRoomCode } from "@game/shared";
 import { GameCanvas } from "./scene/GameCanvas.tsx";
 import { MenuScene } from "./scene/MenuScene.tsx";
 import { ViewShift } from "./scene/ViewShift.tsx";
+import { ignoreKey, keyCommand } from "./ui/keys.ts";
 import { GameScene } from "./scene/board/GameScene.tsx";
 import type { EventBatch } from "./scene/board/Board.tsx";
 import {
@@ -54,6 +55,8 @@ export function App() {
   const [follow, setFollow] = useState(true);
   const [preview, setPreview] = useState<HeroId | null>(null);
   const [emote, setEmote] = useState<EmoteShow | undefined>(); // poslední reakce (vylepšení 6) // hrdina pod myší v lobby → zvýraznit ve scéně
+  const [overview, setOverview] = useState(0); // počítadlo „Celá deska“ (vylepšení 7)
+  const showAll = useCallback(() => { setFollow(false); setOverview((n) => n + 1); }, []);
   const turnPlayer = game?.turn?.player;
   useEffect(() => setFollow(true), [turnPlayer]);
   /** Hráč odešel sám (tlačítko Odejít) – nehlásit to jako výpadek. */
@@ -148,6 +151,25 @@ export function App() {
     if (events) for (const [sfx, delay] of soundsFor(events.list, meRef.current)) play(sfx, delay);
   }, [events]);
 
+  // klávesové zkratky ve hře (vylepšení 7)
+  const legalRef = useRef(legal);
+  legalRef.current = legal;
+  const inGame = !!game;
+  useEffect(() => {
+    if (!inGame) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (ignoreKey(e)) return;
+      const cmd = keyCommand(e.key, legalRef.current);
+      if (!cmd) return;
+      e.preventDefault(); // mezerník by jinak „klikl“ na tlačítko s fokusem
+      if (cmd.kind === "follow") setFollow(true);
+      else if (cmd.kind === "overview") showAll();
+      else if (roomRef.current) send.action(roomRef.current, cmd.action);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [inGame, showAll]);
+
   const leave = useCallback(() => {
     const inGame = roomRef.current && (roomRef.current.state as { phase?: string }).phase === "playing";
     if (inGame && !confirm("Opravdu opustit rozehranou hru? Tahy za tebe pak bude hrát počítač.")) return;
@@ -160,7 +182,7 @@ export function App() {
       <GameCanvas camera={{ position: [5.5, 6.5, 8] }} dust>
         {game && view ? (
           <GameScene game={game} me={view.me} events={events} legal={legal} emote={emote}
-            onAction={(a) => roomRef.current && send.action(roomRef.current, a)} follow={follow} onPanned={() => setFollow(false)} />
+            onAction={(a) => roomRef.current && send.action(roomRef.current, a)} follow={follow} onPanned={() => setFollow(false)} overview={overview} />
         ) : (
           <>
             <MenuScene highlight={view ? preview : null} heroes={view ? view.players.filter((p) => p.hero).map((p) => ({
@@ -184,7 +206,7 @@ export function App() {
         )}
         {view && view.phase !== "lobby" && game && (
           <>
-            <Hud view={view} game={game} legal={legal} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} />
+            <Hud view={view} game={game} legal={legal} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} onOverview={showAll} />
             <HeroCard game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
             <CombatPanel game={game} me={view.me} legal={legal} events={events}
               onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />

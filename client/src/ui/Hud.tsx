@@ -21,7 +21,7 @@ const EVENT_MARK: Record<GameEvent["type"], [string, string]> = {
 
 export function Hud(props: {
   view: LobbyView; game: PublicGame; notice: string | null; legal: Action[];
-  onLeave: () => void; follow: boolean; onFollow: () => void;
+  onLeave: () => void; follow: boolean; onFollow: () => void; onOverview: () => void;
 }) {
   const { view, game } = props;
   const turn = game.turn;
@@ -62,7 +62,8 @@ export function Hud(props: {
         </ol>
       )}
       <div className="row">
-        {!props.follow && <button className="secondary small grow" onClick={props.onFollow}>📷 Sledovat tah</button>}
+        {!props.follow && <button className="secondary small grow" title="Mezerník" onClick={props.onFollow}>📷 Sledovat tah</button>}
+        <button className="secondary small grow" title="Kamera ukáže všechny dlaždice (H)" onClick={props.onOverview}>🗺 Celá deska</button>
         <button className="secondary small grow" onClick={props.onLeave}>Odejít</button>
       </div>
       <TurnToast show={mine && game.phase === "playing"} round={game.round} />

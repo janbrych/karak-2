@@ -1,7 +1,44 @@
-# karak-2 – Sežeru haze jako jerky
+# Sežeru haze jako jerky
 
-Online multiplayer dungeon-crawler s low-poly 3D grafikou (hexagonové plošiny, hranaté figurky).
-Vlastní svět (zarostlé chrámy hub), postavy a pravidla – viz [docs/SVET.md](docs/SVET.md).
+**Online hra pro 2–5 hráčů v prohlížeči.** Hrdinové prozkoumávají chrám zarostlý houbou, bojují s příšerami,
+sbírají poklady a slávu – a zároveň musí společně držet na uzdě houbu, která chrámem prorůstá.
+Když Sporoměr dojde na 12, prohrají všichni. Kdo porazí Houbovou královnu, rozhodne sláva.
+
+Low-poly 3D svět ze šestiúhelníků, vlastní svět, postavy i pravidla ([svět](docs/SVET.md), [pravidla](docs/PRAVIDLA.md)).
+
+![Rozehraná hra](docs/img/6.2-cela-hra.jpg)
+
+## Hrát
+- **Online:** `https://janbrych.github.io/karak-2/` _(zapne se po nasazení – [docs/NASAZENI.md](docs/NASAZENI.md))_
+- **Lokálně:** viz [Spuštění](#spuštění-lokálně) níž, pak http://localhost:5173
+
+Jak se hraje: jeden hráč založí hru a pošle kamarádům **4místný kód** (nebo odkaz). Každý si vybere hrdinu,
+hostitel spustí hru. Chybí kamarádi? Hostitel přidá 🤖 **počítačového hráče**. Pravidla na jednu obrazovku
+ukáže ve hře tlačítko ❔, plná pravidla jsou v [docs/PRAVIDLA.md](docs/PRAVIDLA.md).
+
+## Co hra umí
+| | |
+|---|---|
+| 🌐 **Online multiplayer** | autoritativní server (Colyseus) – pravidla a kostky hlídá server, podvádět nejde; návrat po výpadku spojení |
+| 🧱 **3D ze šestiúhelníků** | 6 hrdinů, 7 příšer + královna, 11 typů dlaždic – modely z Python skriptů v Blenderu |
+| 🎲 **Souboje** | 3D kostky dopadnou na čísla od serveru, šance na výhru předem, kamera se přiblíží |
+| 🍄 **Společná hrozba** | spory se šíří každé kolo, Sporoměr – soutěžit, nebo pálit spory pro všechny? |
+| 🤖 **Počítačoví hráči** | hostitel je přidá v lobby; za odpojeného hráče dohraje tah autopilot (s odpočtem) |
+| 😂 **Rychlé reakce** | 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou |
+| 📱 **Mobil** | dotykové ovládání, nižší kvalita grafiky na slabých zařízeních |
+| ♿ **Přístupnost** | ikony na cílech (nejen barvy), hlasitost, „Méně animací“, klávesové zkratky |
+| 🔊 **Zvuk** | zvuky a hudba generované v prohlížeči (Web Audio), žádné soubory |
+
+## Snímky
+| Lobby s počítačovými hráči | Celá deska (klávesa H) |
+|---|---|
+| ![Lobby](docs/img/z8-pocitacovi-hraci.jpg) | ![Celá deska](docs/img/z7-cela-deska.jpg) |
+| **Souboj a HUD** | **Konec hry** |
+| ![HUD](docs/img/5.7-hud.jpg) | ![Konec](docs/img/5.10-konec.jpg) |
+| **Nastavení a ikony cílů** | **Mobil** |
+| ![Nastavení](docs/img/z10-nastaveni-ikony.jpg) | ![Mobil](docs/img/5.12-mobil.jpg) |
+
+Další snímky z každého kroku jsou v [docs/img](docs/img) a v dokumentaci jednotlivých větví.
 
 ## Spuštění lokálně
 Potřebuješ Node.js 22+.
@@ -9,36 +46,39 @@ Potřebuješ Node.js 22+.
 ```bash
 npm install
 npm run dev        # server (ws://localhost:2567) + klient (http://localhost:5173)
-npm test           # testy pravidel a serveru
+npm test           # všechny testy (pravidla, server, multiplayer, klient)
 npm run coverage   # testy + pokrytí kódu
 npm run typecheck  # kontrola typů ve všech balíčcích
+npm run build      # produkční build klienta a serveru
 ```
 
-Pro test multiplayeru otevři http://localhost:5173 ve více oknech: v jednom založ hru,
-v dalších zadej kód místnosti (nebo otevři odkaz `?kod=XXXX`).
-Bez kamarádů pomůžou testovací boti: `npx tsx tools/bots.ts KOD 2` (připojí 2 boty, kteří hrají náhodně).
+Multiplayer na jednom počítači: otevři http://localhost:5173 ve více oknech, v jednom založ hru,
+v dalších zadej kód (nebo otevři odkaz `?kod=XXXX`). Nebo v lobby přidej počítačové hráče.
+Testovací boti zvenku (náhodné tahy přes síť): `npx tsx tools/bots.ts KOD 2`.
 
-3D grafika zvlášť: [localhost:5173/?galerie](http://localhost:5173/?galerie) (všechny figurky, animace, rozpad příšery) a
-[localhost:5173/?dlazdice](http://localhost:5173/?dlazdice) (11 typů dlaždic, odkrytí, spory a mlha).
-Modely se staví z Python skriptů v Blenderu: `npm run models`.
-Že server žije, ukáže http://localhost:2567/health.
-
-![První scéna](docs/img/2.1-prvni-scena.png)
+Ukázky grafiky: [?galerie](http://localhost:5173/?galerie) (figurky, animace) · [?dlazdice](http://localhost:5173/?dlazdice) (dlaždice, spory) ·
+[?kostky](http://localhost:5173/?kostky) (hod kostkami) · [?konec](http://localhost:5173/?konec) (obrazovka konce).
+Modely se staví z Python skriptů v Blenderu: `npm run models`. Server žije: http://localhost:2567/health.
 
 ## Struktura
 | Složka | Co obsahuje |
 |---|---|
-| `shared/` | Kód společný pro klienta i server – datový model a pravidla |
-| `server/` | Colyseus server – místnosti, stav hry, validace tahů |
+| `shared/` | pravidla hry a datový model – stejný kód běží na serveru i v klientu |
+| `server/` | Colyseus server – místnosti, lobby, ověřování tahů, počítačoví hráči, autopilot |
 | `client/` | Vite + React + React Three Fiber – 3D hra v prohlížeči |
-| `tools/` | Pomocné skripty (balanční simulátor) |
-| `docs/` | Pravidla, svět, balanc |
+| `tools/` | Blender skripty (modely), balanční simulátor, testovací boti |
+| `docs/` | pravidla, svět, architektura, testy, nasazení |
+
+Jak to do sebe zapadá: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
 
 ## Dokumentace
-- [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Datový model](docs/DATOVY-MODEL.md) · [Testy](docs/TESTY.md) · [Server](docs/SERVER.md) · [Styl](docs/STYL.md) · [Klient](docs/KLIENT.md) · [Nasazení](docs/NASAZENI.md) · [Roadmapa](ROADMAP.md)
+- **Hra:** [Pravidla](docs/PRAVIDLA.md) · [Svět](docs/SVET.md) · [Balanc](docs/BALANC.md) · [Styl](docs/STYL.md)
+- **Technika:** [Architektura](docs/ARCHITEKTURA.md) · [Datový model](docs/DATOVY-MODEL.md) · [Server](docs/SERVER.md) · [Klient](docs/KLIENT.md) · [Testy](docs/TESTY.md) · [Nasazení](docs/NASAZENI.md)
+- **Projekt:** [Roadmapa](ROADMAP.md) · [10 vylepšení](docs/ZLEPSENI.md) · [Prezentace](docs/PREZENTACE.md)
 
 ## Stack
-- Klient: Vite + TypeScript + React Three Fiber (Three.js)
-- Server: Node + Colyseus (autoritativní – místnosti, tahy, kostky)
+- Klient: Vite + TypeScript + React 19 + React Three Fiber (Three.js)
+- Server: Node.js + Colyseus 0.18 (autoritativní – místnosti, tahy, kostky)
 - Modely: Blender (Python skripty → .glb), dlaždice procedurálně v kódu
-- Hosting: klient na GitHub Pages / Cloudflare Pages, server na Fly.io
+- Testy: Vitest (pravidla, server, multiplayer 2–5 hráčů, klient)
+- Hosting: klient na GitHub Pages, server na Fly.io (Docker), CI v GitHub Actions

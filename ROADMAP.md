@@ -147,8 +147,8 @@ Pořadí: **1 → 2 → 3 → 4 + 5 souběžně → 6 → 7 → 8**. Hotový kro
 - [ ] 7.5 Ověřit hru online přes odkaz
 
 ### 8 Odevzdání do školy
-- [ ] 8.1 README: o hře, jak spustit, odkaz na hru
+- [x] 8.1 README: o hře, jak spustit, odkaz na hru
 - [x] 8.2 `docs/PRAVIDLA.md` finální verze
-- [ ] 8.3 Screenshoty a krátké video
-- [ ] 8.4 Popis architektury (klient / server / modely)
-- [ ] 8.5 Prezentace
+- [ ] 8.3 Screenshoty a krátké video – *snímky hotové (README, docs/img), video natočí Jan*
+- [x] 8.4 Popis architektury (klient / server / modely)
+- [x] 8.5 Prezentace

@@ -60,7 +60,8 @@ function TargetTile({ hexKey, list, game, open, onPick, onMenu }: {
 
   useFrame(({ clock }) => {
     const pulse = uiPrefs().calm ? 0.5 : 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2); // méně animací → nepulzuje
-    mat.opacity = (hover ? 0.34 : 0.07) + pulse * 0.06;
+    // prázdné místo (pokládání dlaždice) svítí jen jemně – je jich kolem desky hodně
+    mat.opacity = empty ? (hover ? 0.16 : 0.02) + pulse * 0.02 : (hover ? 0.34 : 0.07) + pulse * 0.06;
     ringMat.opacity = hover ? 1 : 0.45 + pulse * 0.3;
   });
 

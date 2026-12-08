@@ -6,6 +6,7 @@
  * Nikdy nevrátí akci, která není v `legalActions` – server ji navíc stejně zkontroluje.
  */
 import type { GameState, PlayerId } from "../types.ts";
+import { placementScore } from "./board.ts";
 import { legalActions, type Action } from "./actions.ts";
 
 /** Kdo teď musí jednat: adresát nabídky výměny, jinak hráč na tahu. */
@@ -27,7 +28,14 @@ export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Ma
   if (decline) return decline;
   if (of("cancelTrade").length) return of("cancelTrade")[0];
   if (of("chooseTile").length) return pick(of("chooseTile"));
-  if (of("rotateTile").length) return pick(of("rotateTile"));
+  const place = of("placeTile");
+  if (place.length && state.turn?.pending?.kind === "placeTile") {
+    // nejvíc navázaných a nových průchodů; mezi stejně dobrými náhodně
+    const card = state.turn.pending.card;
+    const score = (a: (typeof place)[number]) => placementScore(state.board, a.at, card, a.rotation);
+    const best = Math.max(...place.map(score));
+    return pick(place.filter((a) => score(a) === best));
+  }
   const reroll = of("combatReroll");
   if (reroll.length) return reroll.find((a) => a.use) ?? reroll[0]; // přehoz osudu vždy využít
   const roll = of("combatRoll");
@@ -43,8 +51,8 @@ export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Ma
   if (rest.length && p.hp <= Math.ceil(p.maxHp / 3)) return rest[0];
 
   // průzkum posouvá hru dopředu
-  const explore = of("explore");
-  if (explore.length && rnd() < 0.85) return pick(explore);
+  const draw = of("drawPile");
+  if (draw.length && rnd() < 0.85) return pick(draw);
 
   // pohyb: k truhle nebo předmětům, jinak náhodně; se zraněním ne k příšeře
   const moves = of("move").filter((a) => p.hp > 2 || !state.board[a.to]?.monster);

@@ -38,8 +38,12 @@
     "svatyne": { "floor": "#c9cbbf", "wall": "#9fa296", "glow": "#6fc3ff" },
     "koren": { "floor": "#5b4630", "wall": "#45341f", "glow": "#3fe0c8" },
     "zamoreny": { "floor": "#4b3f57", "wall": "#3a3044", "accent": "#7a9a3a", "glow": "#9a5cd6" },
-    "srdce": { "floor": "#3a2a45", "wall": "#2c1f36", "glow": "#b06cff" }
+    "srdce": { "floor": "#3a2a45", "wall": "#2c1f36", "glow": "#b06cff" },
+    "haj": { "floor": "#4a4258", "wall": "#3a3347", "accent": "#86c96a" },
+    "potok": { "floor": "#58634c", "wall": "#434c3c" }
   },
+  "water": { "deep": "#1d5a7e", "shallow": "#2f88ad", "surface": "#5fd0f0" },
+  "moss": { "glow": "#9be36b", "dim": "#4f7a34" },
   "mushroom": { "orange": "#e07a3a", "red": "#d0423a", "purple": "#9a5cd6", "turquoise": "#3fd0c0", "cap": "#f1e6c8" },
   "spore": { "infected": "#a46cff", "particles": "#c9a8ff" },
   "heroes": {

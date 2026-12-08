@@ -11,7 +11,7 @@ import { Model } from "../Model.tsx";
 import { ItemModel } from "../ItemModel.tsx";
 import { tileCenter } from "../style.ts";
 import { FLOOR_Y } from "../tileLayout.ts";
-import { entryEdge, heroPlace, itemSlot, moveVia, playersByTile } from "./layout.ts";
+import { heroPlace, itemSlot, moveVia, playersByTile, revealEdge } from "./layout.ts";
 import { COUNTER_AFTER, IMPACT_AT, STRIKE_START, type Result } from "../combat/choreo.ts";
 import type { EmoteShow } from "../../ui/Emotes.tsx";
 import { DyingMonster, HeroFigure, MonsterFigure, OpeningChest, type Cue, type Strike } from "./Figures.tsx";
@@ -37,7 +37,7 @@ export function Board({ game, me, events, emote, fight }: BoardProps) {
   const known = useRef<Set<string> | null>(null);
   // odkrytí: objekt se vytvoří jednou na dlaždici (stejná identita → animace neběží znovu);
   // obsah dlaždice (příšera, truhla, předměty) se ukáže až po dojetí sloupků
-  const reveals = useRef(new Map<string, { from: ReturnType<typeof entryEdge>; onDone: () => void }>());
+  const reveals = useRef(new Map<string, { from: ReturnType<typeof revealEdge>; onDone: () => void }>());
   const rising = useRef(new Set<string>());
   if (known.current === null) known.current = new Set(Object.keys(game.board));
   for (const key of Object.keys(game.board)) {
@@ -45,7 +45,7 @@ export function Board({ game, me, events, emote, fight }: BoardProps) {
       known.current.add(key);
       rising.current.add(key);
       reveals.current.set(key, {
-        from: entryEdge(key as HexKey, game.turn?.cameFrom ?? null),
+        from: revealEdge(game, key as HexKey),
         onDone: () => { rising.current.delete(key); rerender(); },
       });
     }

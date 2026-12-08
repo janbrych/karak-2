@@ -6,23 +6,33 @@
  * (jinak by šlo předpovědět, co padne). Z balíčků se posílá jen počet zbývajících karet.
  */
 import type { HexKey } from "./hex.ts";
+import { PILE_IDS, type PileId, type TileCard } from "./content/tiles.ts";
 import type { GameEvent, GameResult, GameState, PendingChoice, PlayerState, TileState, TradeOffer, TurnState } from "./types.ts";
 
-export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" | "rng"> & {
+/** Kupka v pohledu klienta: kolik v ní zbývá a vrchní dvě karty (druhou smí vzít Kamenec). */
+export type PileView = { left: number; top: TileCard[] };
+
+export type PublicGame = Omit<GameState, "piles" | "monsterBag" | "treasureBag" | "rng"> & {
   deckLeft: number;
+  piles: Record<PileId, PileView>;
   monstersLeft: number;
   treasuresLeft: number;
 };
 
 /** Úplný stav → veřejný pohled (hluboká kopie, bez tajných částí). */
 export function publicView(g: GameState): PublicGame {
-  const { deck, monsterBag, treasureBag, rng: _rng, ...rest } = g;
+  const { piles, monsterBag, treasureBag, rng: _rng, ...rest } = g;
   return structuredClone({
     ...rest,
-    deckLeft: deck.length,
+    deckLeft: PILE_IDS.reduce((n, p) => n + piles[p].length, 0),
+    piles: pileViews(piles),
     monstersLeft: monsterBag.length,
     treasuresLeft: treasureBag.length,
   });
+}
+
+export function pileViews(piles: Record<PileId, TileCard[]>): Record<PileId, PileView> {
+  return Object.fromEntries(PILE_IDS.map((p) => [p, { left: piles[p].length, top: piles[p].slice(0, 2) }])) as Record<PileId, PileView>;
 }
 
 // ------------------------------------------------------------------ přenos
@@ -37,7 +47,9 @@ export function publicView(g: GameState): PublicGame {
 export type WirePlayer = Omit<PlayerState, "hero" | "curse"> & { hero: string; curse: string };
 export type WireTile = Omit<TileState, "monster"> & { monster: string };
 export type WireTurn = Omit<TurnState, "cameFrom" | "pending" | "trade"> & { cameFrom: string; pending: string; trade: string };
-export type WireGame = Omit<PublicGame, "players" | "board" | "turn" | "queen" | "result" | "log"> & {
+export type WireGame = Omit<PublicGame, "players" | "board" | "turn" | "queen" | "result" | "log" | "piles"> & {
+  /** Kupky jako JSON text (malé, mění se jednou za průzkum). */
+  piles: string;
   players: Record<string, WirePlayer>;
   board: Record<string, WireTile>;
   turn?: WireTurn;
@@ -98,6 +110,7 @@ export function fromWire(w: WireGame): PublicGame {
     result: json<GameResult>(w.result),
     log: (w.log ?? []).map((e) => JSON.parse(e) as GameEvent),
     deckLeft: w.deckLeft,
+    piles: json<Record<PileId, PileView>>(w.piles) ?? pileViews({ chodby: [], saly: [], jeskyne: [] }),
     monstersLeft: w.monstersLeft,
     treasuresLeft: w.treasuresLeft,
   };

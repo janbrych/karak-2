@@ -15,6 +15,7 @@ import {
 import type { Action, GameEvent, HeroId, PublicGame } from "@game/shared";
 import { LobbyRoom, Menu } from "./ui/Lobby.tsx";
 import { Hud } from "./ui/Hud.tsx";
+import { Piles } from "./ui/Piles.tsx";
 import { HeroCard } from "./ui/HeroCard.tsx";
 import { CombatPanel } from "./ui/CombatPanel.tsx";
 import { EndScreen } from "./ui/EndScreen.tsx";
@@ -212,6 +213,7 @@ export function App() {
           <>
             <Hud view={view} game={game} legal={legal} notice={notice} onLeave={leave} follow={follow} onFollow={() => setFollow(true)} onOverview={showAll} />
             <HeroCard game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
+            <Piles game={game} me={view.me} legal={legal} onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
             <CombatPanel game={game} me={view.me} legal={legal} events={events}
               onAction={(a) => roomRef.current && send.action(roomRef.current, a)} />
             {game.phase === "ended" && <EndScreen game={game} me={view.me} onLeave={leave} />}

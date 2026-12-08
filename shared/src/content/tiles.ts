@@ -2,7 +2,7 @@ import { maskOf, type EdgeMask } from "../hex.ts";
 
 export type TileDefId =
   | "brana" | "chodba" | "rozcesti" | "sin" | "doupe" | "pokladnice"
-  | "straznice" | "svatyne" | "koren" | "zamoreny" | "srdce";
+  | "straznice" | "svatyne" | "koren" | "zamoreny" | "srdce" | "haj" | "potok";
 
 export type TileSymbol = "none" | "monster" | "chest" | "key" | "shrine" | "portal" | "infected" | "queen" | "start";
 
@@ -18,6 +18,8 @@ export type TileDef = {
   safe: boolean;
   /** Smí se odebrat při zmenšování balíčku pro méně hráčů. */
   removable: boolean;
+  /** Kolik kusů v balíčku zůstane vždycky (i když je typ odebratelný). */
+  keepMin?: number;
 };
 
 const P = maskOf;
@@ -34,14 +36,31 @@ export const TILES: Record<TileDefId, TileDef> = {
   koren: { id: "koren", name: "Kořenový průchod", count: 3, patterns: [P([0, 3])], symbol: "portal", safe: false, removable: false },
   zamoreny: { id: "zamoreny", name: "Zamořený sál", count: 4, patterns: [P([0, 2, 4]), P([0, 1, 3])], symbol: "infected", safe: false, removable: true },
   srdce: { id: "srdce", name: "Srdce chrámu", count: 1, patterns: [P([0])], symbol: "queen", safe: false, removable: false },
+  // podzemní divočina – obří houby, kořeny, potoky (vzhled; suroviny pro stavění)
+  haj: { id: "haj", name: "Houbový háj", count: 4, patterns: [P([0, 2, 4]), P([0, 3]), P([0, 1, 3])], symbol: "none", safe: false, removable: true, keepMin: 2 },
+  potok: { id: "potok", name: "Podzemní potok", count: 4, patterns: [P([0, 3]), P([0, 2]), P([0, 1, 3, 4])], symbol: "none", safe: false, removable: true, keepMin: 2 },
 };
+
+/** Kupky, ze kterých se táhnou dlaždice – vrchní karta každé je vidět, hráč si vybere. */
+export type PileId = "chodby" | "saly" | "jeskyne";
+export const PILE_IDS: readonly PileId[] = ["chodby", "saly", "jeskyne"];
+export const PILES: Record<PileId, { name: string; icon: string; hint: string; tiles: readonly TileDefId[] }> = {
+  chodby: { name: "Chodby", icon: "🧭", hint: "chodby, rozcestí, síně, kořenové průchody", tiles: ["chodba", "rozcesti", "sin", "koren"] },
+  saly: { name: "Sály", icon: "💀", hint: "doupata s příšerami, pokladnice, strážnice, zamořené sály – a Srdce chrámu", tiles: ["doupe", "pokladnice", "straznice", "zamoreny", "srdce"] },
+  jeskyne: { name: "Jeskyně", icon: "🍄", hint: "houbové háje, podzemní potoky, svatyně", tiles: ["haj", "potok", "svatyne"] },
+};
+
+/** Do které kupky dlaždice patří. */
+export function pileOf(def: TileDefId): PileId {
+  return PILE_IDS.find((p) => PILES[p].tiles.includes(def)) ?? "chodby";
+}
 
 export const TILE_IDS = Object.keys(TILES) as TileDefId[];
 
 /** Jedna konkrétní karta dlaždice v balíčku (typ + vzor průchodů). */
 export type TileCard = { def: TileDefId; pattern: EdgeMask };
 
-/** Plná sada karet dlaždic bez Brány a Srdce (55 − 1 = 54 karet). */
+/** Plná sada karet dlaždic bez Brány a Srdce. */
 export function fullTileCards(): TileCard[] {
   const out: TileCard[] = [];
   for (const def of Object.values(TILES)) {

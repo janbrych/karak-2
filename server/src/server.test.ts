@@ -193,10 +193,10 @@ describe("výběr hrdinů a start", () => {
     await tick();
     host.send("start");
     await tick();
-    const room = colyseus.getRoomById(host.roomId) as unknown as { game: { players: Record<string, { hero: string; hp: number }>; deck: unknown[] } };
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: { players: Record<string, { hero: string; hp: number }>; piles: Record<string, unknown[]> } };
     expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 7 });
     expect(room.game.players[guest.sessionId]).toMatchObject({ hero: "sedka", hp: 5 });
-    expect(room.game.deck.length).toBeGreaterThan(20);
+    expect(Object.values(room.game.piles).reduce((n, p) => n + p.length, 0)).toBeGreaterThan(20);
     // kostky a míchání: bezpečná náhoda, ve stavu není seed k předpovědi
     expect((room.game as unknown as { rng: { secure: boolean; seed: number } }).rng).toEqual({ seed: 0, secure: true });
   });

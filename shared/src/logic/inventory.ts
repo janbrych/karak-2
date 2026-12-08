@@ -159,7 +159,6 @@ export function castSpell(state: GameState, playerId: PlayerId, spell: SpellId, 
     p.poison = 0;
     p.curse = null;
   } else if (spell === "skok") {
-    if (turn.explored) return fail("Po průzkumu se už v tomto tahu nesmíš hýbat.");
     if (!target || !shrines(state).includes(target)) return fail("Vyber objevenou svatyni.");
     if (target === p.pos) return fail("Na svatyni už stojíš.");
     events.push({ type: "move", player: p.id, from: p.pos, to: target });

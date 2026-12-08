@@ -70,7 +70,7 @@ export function autopilotChoice(acts: Action[]): Action | null {
     (a) => a.type === "cancelTrade",
     (a) => a.type === "combatReroll" && !a.use,
     (a) => a.type === "combatRoll" && !a.jiskra,
-    (a) => a.type === "chooseTile" || a.type === "rotateTile",
+    (a) => a.type === "chooseTile" || a.type === "placeTile",
   ];
   for (const test of prefer) {
     const found = acts.find(test);

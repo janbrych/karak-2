@@ -34,7 +34,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   kamenec: {
     id: "kamenec", name: "Kamenec", title: "chrámový strážník", hp: 7, strength: 0,
     ability: "Znalost chrámu",
-    abilityText: "Při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček (Srdce chrámu vrátit nesmí).",
+    abilityText: "Vidí 2 vrchní karty každé kupky. Při průzkumu táhne obě z vybrané kupky, jednu položí a druhou vrátí pod kupku (Srdce chrámu vrátit nesmí).",
     startSpells: [],
   },
   zar: {

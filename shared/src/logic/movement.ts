@@ -75,7 +75,6 @@ export function reachable(state: GameState, playerId: PlayerId, budget: number):
 export function legalMoves(state: GameState, playerId: PlayerId): Map<HexKey, Reach> {
   if (checkActor(state, playerId)) return new Map();
   const turn = state.turn!;
-  if (turn.explored) return new Map();
   const all = reachable(state, playerId, turn.ab);
   all.delete(state.players[playerId].pos);
   return all;
@@ -89,7 +88,6 @@ export function move(state: GameState, playerId: PlayerId, target: HexKey): Acti
   const err = checkActor(state, playerId);
   if (err) return fail(err);
   const turn = state.turn!;
-  if (turn.explored) return fail("Po průzkumu se už v tomto tahu nesmíš hýbat.");
   const p = state.players[playerId];
   if (target === p.pos) return fail("Na tomhle poli už stojíš.");
   if (!state.board[target]) return fail("Tam není žádná dlaždice.");

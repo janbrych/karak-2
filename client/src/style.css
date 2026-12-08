@@ -276,3 +276,31 @@ button.add-bot { margin: -4px 0 10px; width: 100%; }
   flex: 1; font: inherit; font-size: 15px; padding: 9px 11px; border-radius: 6px;
   background: #1c2316; color: #e8eadf; border: 1px solid #4a5c38; min-width: 0;
 }
+
+/* kupky dlaždic (pravidla v2) */
+.panel.piles { position: absolute; bottom: 12px; left: 50%; transform: translateX(-62%); width: auto; padding: 8px 10px;
+  gap: 4px; font-size: 13px; }
+.panel.piles.idle { opacity: 0.72; }
+.panel.piles .label { margin: 0 0 2px; }
+.pile-row { display: flex; gap: 6px; }
+button.pile { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; padding: 6px 4px;
+  background: #1c2316; border: 1px solid #3a4a2c; color: #e8eadf; border-radius: 8px; font-size: 12px; }
+button.pile.ready { border-color: #6fc3ff; box-shadow: 0 0 0 1px rgba(111,195,255,0.25), 0 0 14px rgba(111,195,255,0.18); }
+button.pile.ready:hover { background: #22301f; }
+button.pile:disabled { opacity: 0.85; cursor: default; }
+.pile-name { font-weight: 700; white-space: nowrap; }
+.pile-tile { color: #c9d6b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pile-next { font-size: 11px; }
+.pile-go { color: #6fc3ff; font-weight: 700; }
+.pile-empty { height: 44px; display: flex; align-items: center; color: #7f8b6c; }
+.glyph-hex { fill: #2b3a22; stroke: #6b8a4e; stroke-width: 1.5; }
+.glyph-way { stroke: #e7d9a8; stroke-width: 5; stroke-linecap: round; }
+.glyph-core { fill: #e7d9a8; }
+.glyph-haj .glyph-hex { fill: #2f2a3d; stroke: #b48cff; }
+.glyph-potok .glyph-way { stroke: #7fd4ff; }
+.glyph-srdce .glyph-hex { fill: #3d1f2b; stroke: #ff7aa8; }
+@media (max-width: 760px) {
+  .panel.piles { left: 8px; right: 8px; transform: none; bottom: calc(44vh + 16px); }
+  .pile-row { justify-content: space-between; }
+  button.pile { flex: 1; width: auto; }
+}

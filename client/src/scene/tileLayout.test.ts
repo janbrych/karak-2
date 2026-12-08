@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { maskOf, TILE_IDS, type Edge } from "@game/shared";
-import { cellEdge, edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, STAGGER, tileColumns } from "./tileLayout.ts";
+import { cellEdge, edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, STAGGER, tileColumns, tileDecor } from "./tileLayout.ts";
 import { TILE_CELLS, SIZE } from "./style.ts";
 
 describe("procedurální dlaždice (krok 4.8)", () => {
@@ -72,5 +72,17 @@ describe("odkrytí dlaždice (krok 4.9)", () => {
   it("bez směru jde od středu ven", () => {
     const center = cols.find((c) => c.ring === 0)!;
     expect(revealDelay(center, null)).toBeLessThan(0.15 * STAGGER + 1e-9);
+  });
+});
+
+describe("podzemní divočina", () => {
+  it("háj má obří houby, potok vodu mimo cestu, střed zůstane suchý pro figurky", () => {
+    const haj = tileColumns("haj", maskOf([0, 3]), "2,1");
+    expect(tileDecor("haj", haj, "2,1").mushrooms.length).toBeGreaterThanOrEqual(2);
+    const potok = tileColumns("potok", maskOf([0, 3]), "1,1");
+    const d = tileDecor("potok", potok, "1,1");
+    expect(d.water.length).toBeGreaterThan(4);
+    expect(potok.find((c) => c.ring === 0)!.kind).toBe("floor");
+    expect(tileDecor("chodba", tileColumns("chodba", maskOf([0, 3]), "0,1"), "0,1").water).toHaveLength(0);
   });
 });

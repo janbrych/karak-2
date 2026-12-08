@@ -46,3 +46,13 @@ Zpětná vazba: „vypadá to dost ploše“. Styl (low-poly hexy) zůstal, při
 ## Hra sám proti počítači
 
 V menu **🤖 Hrát sám** + počet soupeřů (1–4). Server založí místnost rovnou s počítačovými hráči a zamkne ji (nikdo další se nepřipojí, lobby neukazuje kód). Hrdinu, kterého má počítač, si člověk může vzít – počítač si vybere jiného. Kód: `GameRoom.ts` (`solo`, `spawnBot`), `net.ts` (`createSolo`), `ui/Lobby.tsx`.
+
+## Kupky dlaždic a volné pokládání (pravidla 2.0)
+
+| Co | Jak | Kde |
+|---|---|---|
+| 3 kupky | Chodby / Sály / Jeskyně, vrchní karta je vidět, hráč vybere, ze které táhne; Srdce chrámu je ve spodní třetině Sálů; Kamenec vidí 2 karty a vybírá | `content/tiles.ts` (`PILES`), `logic/explore.ts`, `ui/Piles.tsx` |
+| Pokládání kamkoli | dlaždice jde na libovolné prázdné místo u desky a v libovolném natočení (⟲ ⟳), aspoň jeden průchod musí navazovat – jinak by vznikly ostrovy, kam se nedá dojít | `logic/board.ts` (`placementOptions`), `board/TilePreview.tsx` |
+| Prorazit zeď | když nic nejde položit nikam (a Srdce ještě není), za 2 AB vedle hrdiny | `breakWallOptions` |
+| Podzemní krajina | nové dlaždice Houbový háj (obří houby) a Podzemní potok (voda), svítící mech na stěnách, louže v síních | `tileLayout.ts` (`tileDecor`), `Tile.tsx` |
+| Bot | pokládá na místo s nejvíc napojeními a novými průchody | `logic/bot.ts` (`placementScore`) |

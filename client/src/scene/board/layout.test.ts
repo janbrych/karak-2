@@ -25,13 +25,13 @@ describe("rozmístění na dlaždici", () => {
 });
 
 describe("cíle kliknutí z povolených akcí", () => {
-  it("pohyb a průzkum míří na sousední pole", () => {
+  it("pohyb míří na sousední pole; průzkum už se na desce neklikám (kupky)", () => {
     const s = playing(["borek", "mirra"]);
     put(s, K(0, -1), "chodba", [0, 3]);
     const g = publicView(s) as PublicGame;
     const t = clickTargets(legalActions(s, "p1"), g, "p1");
     expect(t.get(K(0, -1))?.[0].kind).toBe("move");
-    expect([...t.values()].flat().some((x) => x.kind === "explore")).toBe(true);
+    expect([...t.values()].flat().some((x) => x.kind === "explore")).toBe(false);
     expect(playersByTile(g).get(START_KEY)).toEqual(["p1", "p2"]);
   });
   it("hráč, který není na tahu, nemá kam kliknout", () => {

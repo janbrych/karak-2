@@ -154,5 +154,5 @@ function TurnToast({ show, round }: { show: boolean; round: number }) {
 
 /** Akce, které se dělají jinde než v panelu (klikem na desku, v náhledu dlaždice). */
 export const BOARD_ACTION = (a: Action) =>
-  a.type === "move" || a.type === "explore" || a.type === "shoot" || a.type === "rotateTile" || a.type === "chooseTile" ||
+  a.type === "move" || a.type === "drawPile" || a.type === "shoot" || a.type === "placeTile" || a.type === "chooseTile" ||
   (a.type === "castSpell" && !!a.target) || (a.type === "burn" && !!a.target);

@@ -80,13 +80,13 @@ export function GameScene({ game, me, events, legal, onAction, follow, onPanned,
   }, [overview, tiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const targets = useMemo(() => clickTargets(legal, game, me), [legal, game, me]);
   const pending = game.turn?.pending;
-  const placing = pending && (pending.kind === "rotateTile" || pending.kind === "chooseTile") ? pending : null;
+  const placing = pending?.kind === "placeTile" ? pending : null;
   return (
     <>
       <Board game={game} me={me} events={events} emote={emote} fight={fight} />
       <CombatFx fight={fight} />
       <Targets targets={targets} game={game} onAction={onAction} />
-      {placing && <TilePreview pending={placing} mine={game.turn?.player === me} onAction={onAction} />}
+      {placing && <TilePreview pending={placing} game={game} legal={legal} mine={game.turn?.player === me} onAction={onAction} />}
       {roll && <Suspense fallback={null}><CombatDice key={roll.n} roll={roll} floorY={FLOOR_Y} /></Suspense>}
       <CameraRig focus={focus} follow={follow || !!fighting} onPanned={onPanned} leftInset={180} closeUp={!!fighting} spin={game.phase === "ended"} overview={fit} />{/* HUD vlevo, karta hrdiny vpravo dole → střed jen mírně doprava */}
     </>

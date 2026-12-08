@@ -1,7 +1,9 @@
 # Pravidla – Sežeru haze jako jerky
 
-> **Verze 1.1 – finální.** Kompletní pravidla po balancu simulací ([BALANC.md](BALANC.md)), odpovídají hodnotám v kódu
-> (`shared/src/config.ts`) a hře v prohlížeči. Proti 1.0 přibyla kapitola [14. Hraní online](#14-hraní-online).
+> **Verze 2.0.** Kompletní pravidla, odpovídají hodnotám v kódu (`shared/src/config.ts`) a hře v prohlížeči.
+> Proti 1.1: **průzkum z kupek** – dlaždice se táhne z jedné ze tří kupek a pokládá kamkoli k desce v libovolném natočení
+> (kap. [4.2](#42-akce--hráč-má-3-akční-body-ab-ve-hře-2-hráčů-4-ab) a [10.2](#102-pokládání-při-průzkumu)), nové dlaždice
+> Houbový háj a Podzemní potok, hra sám proti počítači (kap. [14](#14-hraní-online)).
 > Odkazy _(krok X.Y)_ ukazují na kroky v [ROADMAP.md](../ROADMAP.md), které z pravidel vycházejí.
 
 ## Obsah
@@ -61,7 +63,7 @@ s titulem **„Poslední, kdo ještě dýchal“** pro hráče s nejvíc slávou
    (Mirra navíc kouzlo Léčivý pyl).
 2. Na střed se položí startovní dlaždice **Brána chrámu**, všechny figurky stojí na ní.
 3. Balíček dlaždic se upraví podle počtu hráčů (viz 10.4) a zamíchá, dlaždice **Srdce chrámu** (doupě královny) se vmíchá
-   do **spodní třetiny** balíčku, aby se neobjevila hned _(viz 10)_.
+   do **spodní třetiny** a pak se dlaždice rozdělí do **tří kupek** podle typu _(viz 10.2)_.
 4. Sporoměr se nastaví na **0**.
 5. Začínající hráč se vylosuje, hraje se po směru (pořadí připojení v lobby).
 
@@ -77,7 +79,7 @@ Tah hráče má 3 fáze:
 | Akce | Cena | Popis |
 |---|---|---|
 | **Pohyb** | 1 AB | Posun na sousední propojenou dlaždici |
-| **Průzkum** | 1 AB | Pohyb chodbou, za kterou ještě nic není → táhne se nová dlaždice a položí se. **Po průzkumu se už nesmíš hýbat.** |
+| **Průzkum** | 1 AB | Táhneš dlaždici z jedné ze tří kupek a položíš ji **kamkoli k desce** _(viz 10.2)_. **Jednou za tah**, pak se můžeš dál hýbat. |
 | **Souboj** | – | Povinný, když vstoupíš na dlaždici s příšerou. Po souboji tah končí _(viz 6)_ |
 | **Otevřít truhlu** | 1 AB | Potřebuješ klíč _(viz 9.2)_ |
 | **Kořenový průchod** | 1 AB | Z kořenového průchodu na jiný objevený kořenový průchod |
@@ -86,7 +88,7 @@ Tah hráče má 3 fáze:
 | **Odpočinek** | 2 AB | Na svatyni: vyléčíš 2 životy, odstraníš všechen jed a kletbu; jinde: 1 život a 1 jed |
 | **Spálit spory** | 2 AB | Odstraní zamoření z tvé dlaždice, Sporoměr −1 |
 | **Schopnost hrdiny** | dle karty | Např. Mirra – Odvar 1 AB, Vesna – Foukačka 1 AB _(viz 7)_ |
-| **Prorazit zeď** | 2 AB | **Jen když na stole není žádný volný průchod** a Srdce chrámu ještě nebylo objeveno: průzkum přes libovolnou hranu tvé dlaždice |
+| **Prorazit zeď** | 2 AB | **Jen když vrchní dlaždici žádné kupky nejde položit nikam** a Srdce chrámu ještě nebylo objeveno: dlaždice se položí vedle tebe a otevře ti průchod |
 
 Akce lze libovolně kombinovat a opakovat, dokud máš AB. Nevyužité AB propadají.
 
@@ -161,7 +163,7 @@ Každý hrdina je ve hře jen jednou. Po balancu mají všichni sílu 0 – bonu
 | 1 | **Mirra, bylinkářka** | 6 | 0 | **Odvar** – Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici. **Začíná s kouzlem Léčivý pyl.** |
 | 2 | **Borek, mechový rytíř** | 7 | 0 | **Mechová zbroj** – na zamořené dlaždici nedostává jed na konci tahu. |
 | 3 | **Vesna, sporová lovkyně** | 5 | 0 | **Foukačka** – může bojovat s příšerou na **sousední** dlaždici, aniž by na ni vstoupila. Střelba stojí 1 AB a ukončí tah. Když prohraje, nezraní se, příšera jen zůstane. |
-| 4 | **Kamenec, chrámový strážník** | 7 | 0 | **Znalost chrámu** – při průzkumu táhne 2 dlaždice, jednu položí a druhou vrátí pod balíček. **Srdce chrámu vrátit nesmí.** |
+| 4 | **Kamenec, chrámový strážník** | 7 | 0 | **Znalost chrámu** – vidí 2 vrchní karty každé kupky; při průzkumu táhne obě z vybrané kupky, jednu položí a druhou vrátí pod kupku. **Srdce chrámu vrátit nesmí.** |
 | 5 | **Žár, plamenný mnich** | 6 | 0 | **Plamenná dlaň** – Spálit spory stojí jen 1 AB a může pálit i na sousední dlaždici. |
 | 6 | **Šedka, lupička** | 5 | 0 | **Stín** – může projít dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře i bez klíče, když hodí **6** (max. 1 pokus za tah, stojí 1 AB). |
 
@@ -293,15 +295,24 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 - Mezi dvěma dlaždicemi se dá projít, jen když mají průchod **obě** společné hrany.
 
 ### 10.2 Pokládání při průzkumu
-1. Hrdina stojí na dlaždici a vybere průchod, za kterým zatím nic není (1 AB).
-2. Server táhne vrchní dlaždici balíčku (Kamenec táhne 2 a vybírá).
-3. Hráč dlaždici **natočí** (v UI otáčí šipkami, server hlídá platnost) – průchod musí navazovat na hranu, odkud přišel.
-   Ostatní hrany se nemusí shodovat s okolím (nesedící hrany jsou prostě zeď).
-4. Hrdina se na dlaždici přesune a vyhodnotí se její symbol:
-   - **příšera** → vylosuje se žeton příšery a začne souboj
-   - **truhla / klíč** → položí se na dlaždici, sebrat (klíč) nebo otevřít (truhla) lze hned
+Dlaždice leží ve **třech kupkách** podle typu, **vrchní karta každé kupky je vidět**:
+
+| Kupka | Co v ní je |
+|---|---|
+| 🧭 **Chodby** | Chodba, Rozcestí, Velká síň, Kořenový průchod |
+| 💀 **Sály** | Doupě, Pokladnice, Strážnice, Zamořený sál – a Srdce chrámu (ve spodní třetině) |
+| 🍄 **Jeskyně** | Houbový háj, Podzemní potok, Svatyně |
+
+1. Hráč si vybere kupku a táhne vrchní dlaždici (1 AB, s kletbou Kořeny v nohou 2 AB). Kamenec táhne 2 a vybírá.
+2. Dlaždici položí na **libovolné prázdné místo sousedící s deskou** a **natočí ji jakkoli** (v UI šipky ⟲ ⟳).
+   Jediná podmínka: **aspoň jeden průchod musí navazovat** na průchod sousední dlaždice – jinak by se na ni nedalo dojít.
+   Ostatní hrany se nemusí shodovat (nesedící hrany jsou prostě zeď).
+3. Hned se vyhodnotí symbol:
+   - **příšera** → vylosuje se žeton příšery a **čeká na dlaždici**; souboj začne, až na ni někdo vstoupí
+   - **truhla / klíč** → položí se na dlaždici
    - **zamořeno** → dlaždice se zamoří
-5. Průzkum ukončuje pohyb v tomto tahu.
+   - **Srdce chrámu** → objeví se Houbová královna
+4. Hrdina na novou dlaždici sám nevstupuje. Prozkoumat jde **jednou za tah**, hýbat se můžeš před i po průzkumu.
 
 ### 10.3 Seznam dlaždic
 
@@ -318,8 +329,10 @@ Sídlí na dlaždici **Srdce chrámu**, která se objeví ve spodní třetině b
 | **Kořenový průchod** | 2 | 3 | Portál – za 1 AB přesun na jiný objevený kořenový průchod |
 | **Zamořený sál** | 3 | 4 | Hned po položení zamořený |
 | **Srdce chrámu** | 1 | 1 | Doupě Houbové královny |
+| **Houbový háj** | 2–3 | 4 | Obří houby (podzemní les) |
+| **Podzemní potok** | 2–4 | 4 | Voda kolem kamenné hráze |
 
-Plná sada má **55 dlaždic** + startovní Bránu.
+Plná sada má **63 dlaždic** + startovní Bránu.
 
 ### 10.4 Velikost balíčku podle počtu hráčů
 Aby hra netrvala moc dlouho, před hrou se náhodně odeberou dlaždice
@@ -332,7 +345,7 @@ ze všech typů **kromě Svatyní a Kořenových průchodů**:
 | 4 | 38 |
 | 5 | 44 |
 
-Srdce chrámu se vždy vmíchá do spodní třetiny.
+Srdce chrámu se vždy vmíchá do spodní třetiny. Zbytek se rozdělí do tří kupek _(viz 10.2)_.
 
 ### 10.5 Spory a jejich šíření
 - Zamořená dlaždice má na sobě **žeton spor** (ve 3D zelená mlha a svítící houbičky).
@@ -433,6 +446,8 @@ Pravidla hlídá **server** – klient jen ukazuje, co smí hráč udělat. Kost
 ### 14.1 Lobby
 - Hostitel založí hru a dostane **4místný kód** (nebo odkaz `?kod=XXXX`), kamarádi se připojí kódem.
 - Každý si vybere jiného hrdinu. Hru spustí hostitel, když mají hrdinu všichni (2–5 hráčů).
+- **Hra sám:** v menu **🤖 Hrát sám** + počet soupeřů (1–4) – místnost rovnou s počítači, nikdo další se nepřipojí.
+  Hrdinu, kterého má počítač, si můžeš vzít (počítač si vybere jiného).
 - **Počítačový hráč:** hostitel může v lobby přidat 🤖 počítač (místo chybějících kamarádů, i hru jen s počítači).
   Počítač dostane první volného hrdinu a hraje podle jednoduché strategie: dořeší souboj a dlaždici,
   sbírá poklady a otevírá truhly, při málo životech odpočívá, prozkoumává. Nabídku výměny vždy odmítne.

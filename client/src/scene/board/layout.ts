@@ -5,7 +5,7 @@
  * předměty na zemi leží dál u okraje.
  */
 import {
-  edgeBetween, exploreTarget, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
+  EDGES, edgeBetween, isConnected, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
 } from "@game/shared";
 
 export type Slot = { x: number; z: number };
@@ -64,7 +64,6 @@ export function clickTargets(legal: readonly Action[], g: PublicGame, me: string
   const add = (key: HexKey, kind: TargetKind, action: Action) => out.set(key, [...(out.get(key) ?? []), { key, kind, action }]);
   for (const a of legal) {
     if (a.type === "move") add(a.to, "move", a);
-    else if (a.type === "explore" && pos) add(exploreTarget(pos, a.edge), "explore", a);
     else if (a.type === "shoot") add(a.target, "shoot", a);
     else if (a.type === "castSpell" && a.target) add(a.target, "spell", a);
     else if (a.type === "burn" && a.target) add(a.target, "burn", a);
@@ -72,6 +71,11 @@ export function clickTargets(legal: readonly Action[], g: PublicGame, me: string
   const rank: Record<TargetKind, number> = { move: 0, explore: 1, shoot: 2, burn: 3, spell: 4 };
   for (const list of out.values()) list.sort((a, b) => rank[a.kind] - rank[b.kind]);
   return out;
+}
+
+/** Ze které hrany se nová dlaždice „vysune“: první průchod navázaný na sousední dlaždici. */
+export function revealEdge(g: PublicGame, key: HexKey): Edge | null {
+  return EDGES.find((e) => isConnected(g.board, key, e)) ?? null;
 }
 
 /** Hrana nové dlaždice, kterou se do ní vchází (pro náhled pokládání). */

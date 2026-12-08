@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   startGame, endTurn, endRound, currentPlayer, applyAction, legalActions, RULES, START_KEY, HERO_IDS,
-  createRng, int, totalFame, type GameEvent, type GameState, type HeroId, type LobbyPlayer,
+  createRng, int, totalFame, tilesLeft, type GameEvent, type GameState, type HeroId, type LobbyPlayer,
 } from "../index.ts";
 import { K, forceRolls, playing, put } from "../test/fixtures.ts";
 
@@ -20,7 +20,7 @@ describe("start hry", () => {
     }
     expect(currentPlayer(state)).toBe(state.order[0]);
     expect(state.turn!.ab).toBe(3);
-    expect(state.deck).toHaveLength(RULES.deckByPlayers[3] + 1);
+    expect(tilesLeft(state)).toBe(RULES.deckByPlayers[3] + 1);
   });
 
   it("2 hráči mají 4 AB", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   START_KEY, move, combatRoll, combatReroll, shoot, shootTargets, winChance, attackBonus, enemyStrength,
-  totalFame, explore, RULES, type HeroId, type MonsterId,
+  totalFame, drawPile, placeTile, RULES, type HeroId, type MonsterId,
 } from "../index.ts";
 import { K, forceRolls, playing, put } from "../test/fixtures.ts";
 
@@ -284,10 +284,13 @@ describe("Houbová královna", () => {
     expect(s.result).toEqual({ kind: "win", winners: ["p2"], lastHit: "p1" });
   });
 
-  it("královna objevená průzkumem → souboj hned", () => {
+  it("královna objevená průzkumem → souboj, když na ni hrdina vstoupí", () => {
     const s = playing(["borek", "mirra", "zar"]);
-    s.deck = [{ def: "srdce", pattern: 1 }];
-    explore(s, "p1", 3);
+    s.piles.saly = [{ def: "srdce", pattern: 1 }];
+    drawPile(s, "p1", "saly");
+    placeTile(s, "p1", K(0, 1), 0); // průchod 0 míří na Bránu
+    expect(s.queen.pos).toBe(K(0, 1));
+    move(s, "p1", K(0, 1));
     forceRolls(s, [1, 2]);
     expect(combatRoll(s, "p1").ok).toBe(true);
     expect(s.players.p1.pos).toBe(START_KEY);

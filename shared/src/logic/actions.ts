@@ -4,13 +4,14 @@
  * Klient posílá serveru `Action`, server zavolá `applyAction` a stav se změní jen tehdy,
  * když je akce podle pravidel platná. `legalActions` vypíše, co hráč teď smí – pro UI i boty.
  */
-import type { Edge, HexKey } from "../hex.ts";
+import type { HexKey } from "../hex.ts";
+import type { PileId } from "../content/tiles.ts";
 import type { ItemId, SpellId } from "../content/items.ts";
 import type { GameState, PlayerId } from "../types.ts";
 import { availableAbilities, burn, mirraHeal } from "./abilities.ts";
 import { combatReroll, combatRoll, shoot } from "./combat.ts";
 import { checkActor, fail, type ActionResult } from "./common.ts";
-import { chooseTile, explore, legalExploreEdges, rotateTile } from "./explore.ts";
+import { cardOptions, chooseTile, drawPile, legalPiles, placeTile } from "./explore.ts";
 import { castSpell, drop, offerTrade, openChest, pickUp, respondTrade, cancelTrade, shrines } from "./inventory.ts";
 import { hasSpell } from "./items.ts";
 import { legalMoves, move } from "./movement.ts";
@@ -21,9 +22,9 @@ import { RULES } from "../config.ts";
 
 export type Action =
   | { type: "move"; to: HexKey }
-  | { type: "explore"; edge: Edge }
+  | { type: "drawPile"; pile: PileId }
   | { type: "chooseTile"; index: 0 | 1 }
-  | { type: "rotateTile"; rotation: number }
+  | { type: "placeTile"; at: HexKey; rotation: number }
   | { type: "combatRoll"; jiskra?: boolean }
   | { type: "combatReroll"; use: boolean }
   | { type: "shoot"; target: HexKey }
@@ -42,9 +43,9 @@ export type Action =
 export function applyAction(state: GameState, playerId: PlayerId, a: Action): ActionResult {
   switch (a.type) {
     case "move": return move(state, playerId, a.to);
-    case "explore": return explore(state, playerId, a.edge);
+    case "drawPile": return drawPile(state, playerId, a.pile);
     case "chooseTile": return chooseTile(state, playerId, a.index);
-    case "rotateTile": return rotateTile(state, playerId, a.rotation);
+    case "placeTile": return placeTile(state, playerId, a.at, a.rotation);
     case "combatRoll": return combatRoll(state, playerId, { jiskra: a.jiskra });
     case "combatReroll": return combatReroll(state, playerId, a.use);
     case "shoot": return shoot(state, playerId, a.target);
@@ -78,7 +79,9 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
   const pend = turn.pending;
   if (pend) {
     if (pend.kind === "chooseTile") out.push({ type: "chooseTile", index: 0 }, { type: "chooseTile", index: 1 });
-    if (pend.kind === "rotateTile") for (const r of pend.allowedRotations) out.push({ type: "rotateTile", rotation: r });
+    if (pend.kind === "placeTile") {
+      for (const o of cardOptions(state, pend.card, pend)) for (const rotation of o.rotations) out.push({ type: "placeTile", at: o.at, rotation });
+    }
     if (pend.kind === "combat") {
       if (pend.stage === "before") {
         out.push({ type: "combatRoll" });
@@ -92,7 +95,7 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
   if (turn.over || checkActor(state, playerId)) return [{ type: "endTurn" }];
 
   for (const to of legalMoves(state, playerId).keys()) out.push({ type: "move", to });
-  for (const edge of legalExploreEdges(state, playerId).edges) out.push({ type: "explore", edge });
+  for (const pile of legalPiles(state, playerId).piles) out.push({ type: "drawPile", pile });
 
   const tile = state.board[p.pos];
   for (const item of new Set(tile.items)) {
@@ -109,7 +112,7 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
     for (const spell of new Set(p.spells)) {
       if (SPELLS[spell].timing !== "anytime") continue;
       if (spell === "skok") {
-        if (!turn.explored) for (const t of shrines(state)) if (t !== p.pos) out.push({ type: "castSpell", spell, target: t });
+        for (const t of shrines(state)) if (t !== p.pos) out.push({ type: "castSpell", spell, target: t });
       } else out.push({ type: "castSpell", spell });
     }
   }

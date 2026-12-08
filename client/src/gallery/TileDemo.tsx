@@ -22,6 +22,9 @@ const LAYOUT: { hex: Hex; def: TileDefId; open: Edge[] }[] = [
   { hex: { q: 2, r: -1 }, def: "straznice", open: [5, 2] },
   { hex: { q: -2, r: 1 }, def: "zamoreny", open: [2, 4, 0] },
   { hex: { q: 1, r: 1 }, def: "srdce", open: [5] },
+  { hex: { q: -1, r: -1 }, def: "haj", open: [2, 4, 0] },
+  { hex: { q: 2, r: 0 }, def: "potok", open: [4, 1] },
+  { hex: { q: -2, r: 2 }, def: "haj", open: [1, 3] },
 ];
 
 export function TileDemo() {

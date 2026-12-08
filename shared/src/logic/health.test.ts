@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  START_KEY, rest, canRest, applyTurnStart, addPoison, damage, heal, fall, nearestSafe, move, explore,
+  START_KEY, rest, canRest, applyTurnStart, addPoison, damage, heal, fall, nearestSafe, move, drawPile,
   castSpell, maskOf, RULES, type GameEvent,
 } from "../index.ts";
 import { K, forceRolls, playing, put } from "../test/fixtures.ts";
@@ -67,8 +67,8 @@ describe("jed a kletby", () => {
     put(s, K(0, -1), "chodba", [3, 0]);
     const p = s.players.p1;
     p.curse = "mist";
-    s.deck = [{ def: "pokladnice", pattern: maskOf([0]) }];
-    expect(explore(s, "p1", 2).ok).toBe(false);
+    s.piles.saly = [{ def: "pokladnice", pattern: maskOf([0]) }];
+    expect(drawPile(s, "p1", "saly").ok).toBe(false);
     p.curse = "hands";
     expect(castSpell(s, "p1", "pyl").ok).toBe(false);
     p.curse = "roots";

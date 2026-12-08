@@ -9,7 +9,7 @@
 import { edgesOf, hasEdge, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
 import { SIZE, TILE_CELLS, noise, palette, type Cell } from "./style.ts";
 
-export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar";
+export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar" | "water";
 export type Column = Cell & { h: number; color: string; kind: ColumnKind; edge: Edge | null };
 
 type TilePalette = { floor: string; wall: string; glow?: string; accent?: string };
@@ -17,6 +17,9 @@ export const tilePalette = (def: TileDefId): TilePalette => (palette.tiles as Re
 
 /** Typy dlaždic, které jsou chodbou (kolem cesty kámen), ostatní jsou otevřené síně. */
 export const NARROW: ReadonlySet<TileDefId> = new Set(["chodba", "rozcesti", "doupe", "straznice", "pokladnice", "koren"]);
+
+/** Hladina vody (potok, louže) – kousek pod podlahou. */
+export const WATER_Y = SIZE.floor - 0.09;
 
 /** Výška podlahy ve středu dlaždice – sem se stavějí figurky. */
 export const FLOOR_Y = SIZE.floor;
@@ -73,12 +76,17 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
     else if (c.ring === 0) kind = "floor";
     else if (narrow && open.every((e) => distToPath(c, e) > STEP * 0.75)) kind = "rubble";
     else kind = narrow ? "path" : "floor";
+    // podzemní potok: voda všude mimo cestu (cesta je kamenná hráz, uprostřed ostrůvek pro figurky)
+    if (def === "potok" && c.ring > 0 && c.ring < R && open.every((e) => distToPath(c, e) > STEP * 0.6)) kind = "water";
+    // velká síň: občas louže
+    if (def === "sin" && c.ring === 2 && noise(c.q + 3, c.r - 2, s) > 0.8 && open.every((e) => distToPath(c, e) > STEP * 0.6)) kind = "water";
 
     let h: number, color: string;
     switch (kind) {
       case "pillar": h = (SIZE.wall + 0.14 + n1 * 0.16) * tall; color = shade(pal.wall, -0.3 + n2 * 0.08); break;
       case "wall": h = (SIZE.wall + n1 * 0.15) * tall; color = shade(pal.wall, -0.22 + n2 * 0.12); break;
       case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
+      case "water": h = WATER_Y - 0.02; color = mix(palette.water.deep, palette.water.shallow, n2 * 0.6); break;
       default: {
         // nerovná dlažba: dál od středu (kde stojí figurky) víc – deska nevypadá jako rovná deska
         h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * (c.ring === 1 ? 0.05 : 0.11);
@@ -90,6 +98,51 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
     if (infected) color = mix(color, palette.spore.infected, 0.28);
     return { ...c, h, color, kind, edge };
   });
+}
+
+// ------------------------------------------------------------------ ozdoby (podzemní divočina)
+/** Obří houba: poloha, výška třeně, poloměr klobouku, barva. */
+export type GiantMushroom = { x: number; z: number; h: number; r: number; color: string; tilt: number; turn: number };
+/** Chomáč svítícího mechu na vršku sloupku. */
+export type MossTuft = { x: number; y: number; z: number; s: number };
+export type TileDecor = { mushrooms: GiantMushroom[]; moss: MossTuft[]; water: Column[] };
+
+const MUSHROOM_COLORS = [palette.mushroom.purple, palette.mushroom.turquoise, palette.mushroom.orange, palette.mushroom.red];
+
+/**
+ * Co na dlaždici roste: Houbový háj = obří houby (podzemní „stromy“), úzké chodby = menší houby v sutinách,
+ * stěny = svítící mech. Deterministické podle pole – stejné pole vypadá vždycky stejně.
+ */
+export function tileDecor(def: TileDefId, cols: readonly Column[], seed: string): TileDecor {
+  const s = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+  const mushrooms: GiantMushroom[] = [];
+  const add = (c: Column, big: boolean, i: number) => {
+    const n = noise(c.q * 3 + i, c.r * 5, s + 11);
+    mushrooms.push({
+      x: c.x + (noise(c.r, c.q, s + 12) - 0.5) * 0.2, z: c.z + (noise(c.q, c.r, s + 13) - 0.5) * 0.2,
+      h: big ? 0.75 + n * 0.85 : 0.22 + n * 0.22, r: big ? 0.32 + n * 0.3 : 0.12 + n * 0.08,
+      color: MUSHROOM_COLORS[Math.floor(noise(c.q, c.r, s + 14) * MUSHROOM_COLORS.length) % MUSHROOM_COLORS.length],
+      tilt: (noise(c.q + 1, c.r, s + 15) - 0.5) * 0.35, turn: noise(c.q, c.r + 1, s + 16) * Math.PI * 2,
+    });
+  };
+  if (def === "haj") {
+    // obří houby na volné podlaze mimo cestu a střed, aspoň kousek od sebe
+    const spots = cols.filter((c) => c.ring >= 2 && (c.kind === "floor" || c.kind === "rubble"))
+      .sort((a, b) => noise(a.q, a.r, s + 17) - noise(b.q, b.r, s + 17));
+    for (const c of spots) {
+      if (mushrooms.length >= 5) break;
+      if (mushrooms.some((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.85)) continue;
+      add(c, true, mushrooms.length);
+    }
+  } else if (NARROW.has(def) || def === "zamoreny") {
+    const rubble = cols.filter((c) => c.kind === "rubble" && noise(c.q, c.r, s + 18) > 0.62);
+    rubble.slice(0, 3).forEach((c, i) => add(c, false, i));
+  }
+  // svítící mech na stěnách (v háji a u potoka víc)
+  const lush = def === "haj" || def === "potok" || def === "koren";
+  const moss = cols.filter((c) => (c.kind === "wall" || c.kind === "pillar") && noise(c.q - 4, c.r + 7, s + 19) > (lush ? 0.45 : 0.78))
+    .map((c) => ({ x: c.x, y: c.h, z: c.z, s: 0.6 + noise(c.q, c.r, s + 20) * 0.6 }));
+  return { mushrooms, moss, water: cols.filter((c) => c.kind === "water") };
 }
 
 // ------------------------------------------------------------------ odkrytí dlaždice (krok 4.9)

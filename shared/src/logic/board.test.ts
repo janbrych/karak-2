@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   RULES, TILES, createRng, createGameState, buildDeck, buildMonsterBag, buildTreasureBag,
   START_KEY, isConnected, adjacentConnected, frontierEdges, anyFrontier, wallEdges, portalTargets,
-  allowedRotations, bestRotations, placeTile, drawTile, returnTileToBottom, infectedCount,
+  allowedRotations, bestRotations, placeTileFrom, placeTileAt, placementOptions, placementScore, tilesLeft, PILE_IDS, drawTile, returnTileToBottom, infectedCount,
   maskOf, hexKey, neighbor, ORIGIN, type Edge, type TileCard,
 } from "../index.ts";
 
@@ -69,7 +69,7 @@ describe("pokládání dlaždic", () => {
   it("položená dlaždice je napojená na Bránu", () => {
     const s = createGameState(1, 2);
     s.monsterBag = [];
-    placeTile(s, START_KEY, 2, card("chodba", [0, 3]), 2);
+    placeTileFrom(s, START_KEY, 2, card("chodba", [0, 3]), 2);
     const pos = keyAt(2);
     expect(isConnected(s.board, START_KEY, 2)).toBe(true);
     expect(isConnected(s.board, pos, 5)).toBe(true);
@@ -80,8 +80,8 @@ describe("pokládání dlaždic", () => {
   it("nesedící hrany jsou zeď", () => {
     const s = createGameState(1, 2);
     // dlaždice na hraně 0 s průchody 3 (dolů) a 1 → hrana 2 sousedí s místem keyAt(1)
-    placeTile(s, START_KEY, 0, card("chodba", [0, 3]), 0); // průchody 0 a 3
-    placeTile(s, START_KEY, 1, card("pokladnice", [0]), 4); // jen průchod 4 (zpět k Bráně)
+    placeTileFrom(s, START_KEY, 0, card("chodba", [0, 3]), 0); // průchody 0 a 3
+    placeTileFrom(s, START_KEY, 1, card("pokladnice", [0]), 4); // jen průchod 4 (zpět k Bráně)
     // keyAt(0) a keyAt(1) sousedí, ale nemají průchod → nespojené
     expect(adjacentConnected(s.board, keyAt(0))).toEqual([START_KEY]);
     expect(adjacentConnected(s.board, keyAt(1))).toEqual([START_KEY]);
@@ -89,32 +89,32 @@ describe("pokládání dlaždic", () => {
 
   it("odmítne špatné natočení, obsazené místo i chybějící průchod", () => {
     const s = createGameState(1, 2);
-    expect(() => placeTile(s, START_KEY, 0, card("chodba", [0, 3]), 1)).toThrow();
-    placeTile(s, START_KEY, 0, card("chodba", [0, 3]), 0);
-    expect(() => placeTile(s, START_KEY, 0, card("chodba", [0, 3]), 0)).toThrow();
-    expect(() => placeTile(s, keyAt(0), 1, card("chodba", [0, 3]), 1)).toThrow();
+    expect(() => placeTileFrom(s, START_KEY, 0, card("chodba", [0, 3]), 1)).toThrow();
+    placeTileFrom(s, START_KEY, 0, card("chodba", [0, 3]), 0);
+    expect(() => placeTileFrom(s, START_KEY, 0, card("chodba", [0, 3]), 0)).toThrow();
+    expect(() => placeTileFrom(s, keyAt(0), 1, card("chodba", [0, 3]), 1)).toThrow();
   });
 
   it("prorazit zeď otevře i původní dlaždici", () => {
     const s = createGameState(1, 2);
-    placeTile(s, START_KEY, 0, card("chodba", [0, 3]), 0);
+    placeTileFrom(s, START_KEY, 0, card("chodba", [0, 3]), 0);
     const from = keyAt(0);
     expect(wallEdges(s.board, from)).toContain(1);
-    placeTile(s, from, 1, card("chodba", [0, 3]), 1, { breakWall: true });
+    placeTileFrom(s, from, 1, card("chodba", [0, 3]), 1, { breakWall: true });
     expect(isConnected(s.board, from, 1)).toBe(true);
   });
 
   it("symboly: příšera, truhla, klíč, zamoření, královna", () => {
     const s = createGameState(1, 2);
     s.monsterBag = ["obr"];
-    const r1 = placeTile(s, START_KEY, 0, card("doupe", [0, 3]), 0, { player: "p1" });
+    const r1 = placeTileFrom(s, START_KEY, 0, card("doupe", [0, 3]), 0, { player: "p1" });
     expect(r1.tile.monster).toBe("obr");
     expect(r1.events.map((e) => e.type)).toEqual(["explore", "monsterAppears"]);
-    expect(placeTile(s, START_KEY, 1, card("pokladnice", [0]), 4).tile.chest).toBe(true);
-    expect(placeTile(s, START_KEY, 2, card("straznice", [0, 3]), 2).tile.items).toEqual(["key"]);
-    expect(placeTile(s, START_KEY, 3, card("zamoreny", [0, 2, 4]), 0).tile.infected).toBe(true);
+    expect(placeTileFrom(s, START_KEY, 1, card("pokladnice", [0]), 4).tile.chest).toBe(true);
+    expect(placeTileFrom(s, START_KEY, 2, card("straznice", [0, 3]), 2).tile.items).toEqual(["key"]);
+    expect(placeTileFrom(s, START_KEY, 3, card("zamoreny", [0, 2, 4]), 0).tile.infected).toBe(true);
     expect(infectedCount(s.board)).toBe(1);
-    const q = placeTile(s, START_KEY, 4, card("srdce", [0]), 1);
+    const q = placeTileFrom(s, START_KEY, 4, card("srdce", [0]), 1);
     expect(q.tile.monster).toBe("queen");
     expect(s.queen.pos).toBe(keyAt(4));
   });
@@ -122,13 +122,13 @@ describe("pokládání dlaždic", () => {
   it("prázdný sáček příšer = doupě bez příšery", () => {
     const s = createGameState(1, 2);
     s.monsterBag = [];
-    expect(placeTile(s, START_KEY, 0, card("doupe", [0, 3]), 0).tile.monster).toBeNull();
+    expect(placeTileFrom(s, START_KEY, 0, card("doupe", [0, 3]), 0).tile.monster).toBeNull();
   });
 
   it("kořenové průchody se propojí jako portál", () => {
     const s = createGameState(1, 2);
-    placeTile(s, START_KEY, 0, card("koren", [0, 3]), 0);
-    placeTile(s, START_KEY, 3, card("koren", [0, 3]), 0);
+    placeTileFrom(s, START_KEY, 0, card("koren", [0, 3]), 0);
+    placeTileFrom(s, START_KEY, 3, card("koren", [0, 3]), 0);
     expect(portalTargets(s.board, keyAt(0))).toEqual([keyAt(3)]);
     expect(portalTargets(s.board, START_KEY)).toEqual([]);
   });
@@ -143,30 +143,37 @@ describe("pokládání dlaždic", () => {
 
   it("tahání a vrácení karty (Kamenec)", () => {
     const s = createGameState(3, 2);
-    const len = s.deck.length;
-    const first = drawTile(s)!;
-    expect(s.deck).toHaveLength(len - 1);
-    if (first.def !== "srdce") {
-      returnTileToBottom(s, first);
-      expect(s.deck[s.deck.length - 1]).toBe(first);
-    }
+    const len = s.piles.chodby.length;
+    const first = drawTile(s, "chodby")!;
+    expect(s.piles.chodby).toHaveLength(len - 1);
+    returnTileToBottom(s, first);
+    expect(s.piles.chodby[s.piles.chodby.length - 1]).toBe(first);
     expect(() => returnTileToBottom(s, { def: "srdce", pattern: 1 })).toThrow();
   });
 
-  it("celý balíček se dá vyložit bez zaseknutí (100 náhodných map)", () => {
-    for (let seed = 0; seed < 100; seed++) {
+  it("háj a potok zůstanou v každé hře aspoň dvakrát (ozdoby podzemí)", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const deck = buildDeck(createRng(seed), 2);
+      expect(deck.filter((c) => c.def === "haj").length).toBeGreaterThanOrEqual(2);
+      expect(deck.filter((c) => c.def === "potok").length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("kupky se dají vyložit pokládáním jako bot a Srdce se objeví (30 náhodných map)", () => {
+    for (let seed = 0; seed < 30; seed++) {
       const s = createGameState(seed, 2 + (seed % 4));
-      const rng = createRng(seed + 1000);
-      while (s.deck.length) {
-        const fronts = (Object.keys(s.board) as (keyof typeof s.board)[])
-          .flatMap((k) => frontierEdges(s.board, k).map((e) => [k, e] as const));
-        if (!fronts.length) break;
-        const [from, e] = fronts[Math.floor((rng.seed >>> 0) % fronts.length)];
-        rng.seed = (rng.seed * 1103515245 + 12345) | 0;
-        const c = drawTile(s)!;
-        const rot = bestRotations(s.board, hexKey(neighbor({ q: +from.split(",")[0], r: +from.split(",")[1] }, e)), c, e)[0];
-        placeTile(s, from, e, c, rot);
+      for (let guard = 0; guard < 80 && tilesLeft(s) > 0; guard++) {
+        const pile = PILE_IDS.find((p) => s.piles[p].length && placementOptions(s.board, s.piles[p][0]).length);
+        if (!pile) break;
+        const c = drawTile(s, pile)!;
+        let best = { at: "" as keyof typeof s.board, rot: 0, score: -1 };
+        for (const o of placementOptions(s.board, c)) for (const rot of o.rotations) {
+          const score = placementScore(s.board, o.at, c, rot);
+          if (score > best.score) best = { at: o.at, rot, score };
+        }
+        placeTileAt(s, best.at, c, best.rot);
       }
+      expect(tilesLeft(s)).toBe(0);
       expect(s.queen.pos).not.toBeNull();
     }
   });

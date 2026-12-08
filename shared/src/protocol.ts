@@ -7,6 +7,7 @@
  */
 import { EDGES, type Edge, type HexKey } from "./hex.ts";
 import { SPELLS, TREASURES, type ItemId, type SpellId } from "./content/items.ts";
+import { PILE_IDS, type PileId } from "./content/tiles.ts";
 import type { Action } from "./logic/actions.ts";
 
 const KEY_RE = /^-?\d{1,3},-?\d{1,3}$/;
@@ -25,10 +26,11 @@ export function parseAction(raw: unknown): Action | null {
   const a = raw;
   switch (a.type) {
     case "move": return isKey(a.to) ? { type: "move", to: a.to } : null;
-    case "explore": return isEdge(a.edge) ? { type: "explore", edge: a.edge } : null;
+    case "drawPile": return typeof a.pile === "string" && (PILE_IDS as readonly string[]).includes(a.pile)
+      ? { type: "drawPile", pile: a.pile as PileId } : null;
     case "chooseTile": return a.index === 0 || a.index === 1 ? { type: "chooseTile", index: a.index } : null;
-    case "rotateTile": return Number.isInteger(a.rotation) && (a.rotation as number) >= 0 && (a.rotation as number) < 6
-      ? { type: "rotateTile", rotation: a.rotation as number } : null;
+    case "placeTile": return isKey(a.at) && Number.isInteger(a.rotation) && (a.rotation as number) >= 0 && (a.rotation as number) < 6
+      ? { type: "placeTile", at: a.at, rotation: a.rotation as number } : null;
     case "combatRoll": return optBool(a.jiskra) ? { type: "combatRoll", ...(a.jiskra ? { jiskra: true } : {}) } : null;
     case "combatReroll": return typeof a.use === "boolean" ? { type: "combatReroll", use: a.use } : null;
     case "shoot": return isKey(a.target) ? { type: "shoot", target: a.target } : null;

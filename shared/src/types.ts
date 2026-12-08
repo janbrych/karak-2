@@ -9,7 +9,7 @@ import type { Edge, EdgeMask, HexKey } from "./hex.ts";
 import type { HeroId } from "./content/heroes.ts";
 import type { MonsterId } from "./content/monsters.ts";
 import type { ItemId, RelicId, SpellId, TreasureId, WeaponId } from "./content/items.ts";
-import type { TileCard, TileDefId } from "./content/tiles.ts";
+import type { PileId, TileCard, TileDefId } from "./content/tiles.ts";
 import type { RngState } from "./rng.ts";
 
 export type PlayerId = string;
@@ -95,21 +95,20 @@ export type TurnState = {
   trade: TradeOffer | null;
 };
 
-/** Rozhodnutí, na které server čeká, než tah může pokračovat. */
-export type ExploreInfo = {
-  /** Dlaždice, ze které se prozkoumává. */
+/** Tažená dlaždice čeká na položení. */
+export type PlaceInfo = {
+  /** Z které kupky. */
+  pile: PileId;
+  /** Kde stál hrdina, když táhl (pro Prorazit zeď). */
   from: HexKey;
-  /** Hrana dlaždice `from`, přes kterou se jde. */
-  edge: Edge;
-  /** Nové místo. */
-  pos: HexKey;
-  /** Prorazit zeď (otevře i hranu na `from`). */
+  /** Prorazit zeď: dlaždice jde jen vedle hrdiny a otevře mu průchod (když jinak nejde položit nikam). */
   breakWall: boolean;
 };
 
+/** Rozhodnutí, na které server čeká, než tah může pokračovat. */
 export type PendingChoice =
-  | ({ kind: "rotateTile"; card: TileCard; allowedRotations: number[] } & ExploreInfo)
-  | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & ExploreInfo)
+  | ({ kind: "placeTile"; card: TileCard } & PlaceInfo)
+  | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & PlaceInfo)
   | CombatPending;
 
 /**
@@ -176,8 +175,9 @@ export type GameState = {
   queen: QueenState;
   spore: number;
 
+  /** Kupky dlaždic (vidět je jen vrch – viz `view.ts`). */
+  piles: Record<PileId, TileCard[]>;
   /** Skryté před klienty: */
-  deck: TileCard[];
   monsterBag: MonsterId[];
   treasureBag: TreasureId[];
   rng: RngState;

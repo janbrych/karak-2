@@ -73,6 +73,7 @@ export const GameSchema = schema({
   queen: t.ref(QueenSchema),
   spore: t.uint8(),
   deckLeft: t.uint8(),
+  piles: t.string(),
   monstersLeft: t.uint8(),
   treasuresLeft: t.uint8(),
   result: t.string(),
@@ -113,6 +114,8 @@ const TURN_KEYS = ["player", "ab", "explored", "burnFameGiven", "lockpickUsed", 
 export function syncGame(s: GameSchemaType, game: GameState): void {
   const v = publicView(game);
   assign(s as unknown as Obj, v as unknown as Obj, ["phase", "round", "spore", "deckLeft", "monstersLeft", "treasuresLeft"]);
+  const piles = JSON.stringify(v.piles);
+  if (s.piles !== piles) s.piles = piles;
   syncArray(s.order, v.order);
 
   syncMap(s.players, v.players, () => new GamePlayerSchema(), (ps, p) => {

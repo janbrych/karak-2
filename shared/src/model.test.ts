@@ -35,10 +35,10 @@ describe("obsah hry odpovídá docs/PRAVIDLA.md", () => {
     expect(w + sp + r).toBe(31);
   });
 
-  it("55 dlaždic + Brána", () => {
+  it("63 dlaždic + Brána (55 původních + 4 háje + 4 potoky)", () => {
     const all = sum(Object.values(TILES).map((t) => t.count));
-    expect(all).toBe(56);
-    expect(fullTileCards()).toHaveLength(54); // bez Brány a Srdce
+    expect(all).toBe(64);
+    expect(fullTileCards()).toHaveLength(62); // bez Brány a Srdce
   });
 
   it("průchody dlaždic odpovídají tabulce", () => {
@@ -147,6 +147,6 @@ describe("bezpečná náhoda (server)", () => {
     const g1 = startGame(lobby, 1, { secure: true }).state;
     const g2 = startGame(lobby, 1, { secure: true }).state;
     expect(g1.rng.secure).toBe(true);
-    expect(JSON.stringify(g1.deck)).not.toBe(JSON.stringify(g2.deck));
+    expect(JSON.stringify(g1.piles)).not.toBe(JSON.stringify(g2.piles));
   });
 });

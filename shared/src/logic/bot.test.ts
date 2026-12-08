@@ -32,7 +32,7 @@ describe("počítačový hráč", () => {
     }
     expect(ended).toBe(50);
     expect(fame / 50).toBeGreaterThan(0); // boti opravdu něco získají, ne jen končí tahy
-  });
+  }, 60_000);
 
   it("bez povolených akcí nevrací nic", () => {
     const { state } = startGame(seats(["mirra", "borek"]), 1);

@@ -6,12 +6,12 @@
  */
 import { RULES } from "../config.ts";
 import {
-  EDGES, ORIGIN, type Edge, type HexKey, hasEdge, hexKey, neighbor, opposite, parseKey,
+  EDGES, ORIGIN, type Edge, type HexKey, hasEdge, hexDistance, hexKey, neighbor, opposite, parseKey,
   rotateMask, rotationsWithEdge, edgesOf,
 } from "../hex.ts";
 import { MONSTERS, type MonsterId } from "../content/monsters.ts";
 import { TREASURES, type TreasureId } from "../content/items.ts";
-import { PILE_IDS, TILES, fullTileCards, pileOf, type PileId, type TileCard } from "../content/tiles.ts";
+import { TILES, fullTileCards, spawnsMonster, type TileCard } from "../content/tiles.ts";
 import { int, shuffle, type RngState } from "../rng.ts";
 import type { GameEvent, GameState, TileState } from "../types.ts";
 
@@ -44,16 +44,9 @@ export function buildDeck(rng: RngState, players: number): TileCard[] {
   return deck;
 }
 
-/** Balíček rozdělený do kupek podle typu (pořadí zůstane – Srdce bude ve spodní části Sálů). */
-export function buildPiles(rng: RngState, players: number): Record<PileId, TileCard[]> {
-  const piles = Object.fromEntries(PILE_IDS.map((p) => [p, [] as TileCard[]])) as Record<PileId, TileCard[]>;
-  for (const card of buildDeck(rng, players)) piles[pileOf(card.def)].push(card);
-  return piles;
-}
-
-/** Kolik dlaždic zbývá ve všech kupkách. */
-export function tilesLeft(state: Pick<GameState, "piles">): number {
-  return PILE_IDS.reduce((n, p) => n + state.piles[p].length, 0);
+/** Kolik dlaždic zbývá v balíčku. */
+export function tilesLeft(state: Pick<GameState, "deck">): number {
+  return state.deck.length;
 }
 
 export function buildMonsterBag(rng: RngState): MonsterId[] {
@@ -145,29 +138,15 @@ export function bestRotations(board: Board, pos: HexKey, card: TileCard, fromEdg
   return best;
 }
 
-/** Vrchní karta kupky (nebo undefined, když je prázdná). Mění `state.piles`. */
-export function drawTile(state: GameState, pile: PileId): TileCard | undefined {
-  return state.piles[pile].shift();
+/** Vrchní karta balíčku (nebo undefined, když je prázdný). */
+export function drawTile(state: GameState): TileCard | undefined {
+  return state.deck.shift();
 }
 
-/** Vrátí kartu pod její kupku (Kamenec). Srdce chrámu vrátit nelze. */
+/** Vrátí kartu pod balíček (Kamenec). Srdce chrámu vrátit nelze. */
 export function returnTileToBottom(state: GameState, card: TileCard): void {
   if (card.def === "srdce") throw new Error("Srdce chrámu se nesmí vrátit do balíčku");
-  state.piles[pileOf(card.def)].push(card);
-}
-
-// ---------------------------------------------------------------- volné pokládání
-/** Prázdná místa sousedící s deskou. */
-export function emptySpots(board: Board): HexKey[] {
-  const out = new Set<HexKey>();
-  for (const key of Object.keys(board) as HexKey[]) {
-    const h = parseKey(key);
-    for (const e of EDGES) {
-      const n = hexKey(neighbor(h, e));
-      if (!board[n]) out.add(n);
-    }
-  }
-  return [...out];
+  state.deck.push(card);
 }
 
 /** Různá natočení karty (souměrné vzory mají méně než 6). */
@@ -181,47 +160,33 @@ export function distinctRotations(card: TileCard): number[] {
   return out;
 }
 
-/** Kolika průchody by karta na `pos` v natočení `rotation` navázala na desku. */
-export function connections(board: Board, pos: HexKey, openings: number): number {
-  const h = parseKey(pos);
-  return EDGES.filter((e) => {
-    const n = board[hexKey(neighbor(h, e))];
-    return hasEdge(openings, e) && !!n && hasEdge(n.openings, opposite(e));
-  }).length;
+// ---------------------------------------------------------------- příšery
+/**
+ * Nejvyšší síla příšery, která se může objevit na místě `pos` (pravidla 10.2):
+ * čím dál od Brány, tím silnější. Doupě je o 2 silnější.
+ */
+export function monsterCap(pos: HexKey, def: TileState["def"]): number {
+  const d = hexDistance(parseKey(pos), ORIGIN);
+  const cap = d <= 1 ? 5 : d === 2 ? 6 : d === 3 ? 7 : d <= 5 ? 8 : 99;
+  return def === "doupe" ? cap + 2 : cap;
 }
 
 /**
- * Kam a jak jde kartu položit: libovolné prázdné místo u desky, libovolné natočení,
- * jen aspoň jeden průchod musí navazovat (jinak by se na dlaždici nedalo dojít).
- * Průchody, které narazí na zeď sousední dlaždice, prostě zůstanou zavřené.
+ * Vytáhne ze sáčku příšeru do síly `cap` (nejbližší ke dnu sáčku = náhodná). Když žádná taková není,
+ * vezme nejslabší, co v sáčku je. Prázdný sáček se znovu naplní (bez Sporové matky).
  */
-export function placementOptions(board: Board, card: TileCard): { at: HexKey; rotations: number[] }[] {
-  const rots = distinctRotations(card);
-  const out: { at: HexKey; rotations: number[] }[] = [];
-  for (const at of emptySpots(board)) {
-    const ok = rots.filter((r) => connections(board, at, rotateMask(card.pattern, r)) > 0);
-    if (ok.length) out.push({ at, rotations: ok });
+export function drawMonster(state: GameState, cap: number): MonsterId {
+  if (state.monsterBag.length === 0) {
+    state.monsterBag = buildMonsterBag(state.rng).filter((m) => m !== "matka");
   }
-  return out;
-}
-
-/** Prorazit zeď: místa vedle hrdiny, kam karta jde položit průchodem k němu. */
-export function breakWallOptions(board: Board, from: HexKey, card: TileCard): { at: HexKey; rotations: number[] }[] {
-  const h = parseKey(from);
-  const out: { at: HexKey; rotations: number[] }[] = [];
-  for (const e of wallEdges(board, from)) {
-    const rots = distinctRotations(card).filter((r) => hasEdge(rotateMask(card.pattern, r), opposite(e)));
-    if (rots.length) out.push({ at: hexKey(neighbor(h, e)), rotations: rots });
+  const bag = state.monsterBag;
+  let i = -1;
+  for (let k = bag.length - 1; k >= 0; k--) if (MONSTERS[bag[k]].strength <= cap) { i = k; break; }
+  if (i < 0) {
+    i = 0;
+    for (let k = 1; k < bag.length; k++) if (MONSTERS[bag[k]].strength < MONSTERS[bag[i]].strength) i = k;
   }
-  return out;
-}
-
-/** Jak dobré je položení pro boty: navázané průchody + nové volné průchody. */
-export function placementScore(board: Board, at: HexKey, card: TileCard, rotation: number): number {
-  const open = rotateMask(card.pattern, rotation);
-  const h = parseKey(at);
-  const fresh = EDGES.filter((e) => hasEdge(open, e) && !board[hexKey(neighbor(h, e))]).length;
-  return connections(board, at, open) * 2 + fresh;
+  return bag.splice(i, 1)[0];
 }
 
 export type PlaceResult = { tile: TileState; events: GameEvent[] };
@@ -274,15 +239,14 @@ export function placeTileAt(
   const events: GameEvent[] = [];
   if (opts.player) events.push({ type: "explore", player: opts.player, pos, tile: card.def });
 
+  // na každé nové dlaždici (kromě Brány, Svatyně a Srdce) se hned objeví příšera
+  if (spawnsMonster(card.def)) {
+    const m = drawMonster(state, monsterCap(pos, card.def));
+    tile.monster = m;
+    events.push({ type: "monsterAppears", pos, monster: m });
+  }
+
   switch (def.symbol) {
-    case "monster": {
-      const m = state.monsterBag.pop();
-      if (m) {
-        tile.monster = m;
-        events.push({ type: "monsterAppears", pos, monster: m });
-      }
-      break;
-    }
     case "chest":
       tile.chest = true;
       break;

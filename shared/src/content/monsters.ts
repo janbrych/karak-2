@@ -16,18 +16,18 @@ export type MonsterDef = {
 };
 
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
-  bedla: { id: "bedla", name: "Plíživá bedla", strength: 5, count: 4, fame: 1,
+  bedla: { id: "bedla", name: "Plíživá bedla", strength: 5, count: 9, fame: 1,
     onLoss: "damage1", onDefeat: "none", infectsNeighbors: false, text: "–" },
-  oblacek: { id: "oblacek", name: "Sporový obláček", strength: 6, count: 3, fame: 1,
+  oblacek: { id: "oblacek", name: "Sporový obláček", strength: 6, count: 6, fame: 1,
     onLoss: "poison", onDefeat: "infectTile", infectsNeighbors: false,
     text: "Při prohře jed místo zranění. Po porážce zamoří svou dlaždici." },
-  had: { id: "had", name: "Kořenový had", strength: 7, count: 3, fame: 2,
+  had: { id: "had", name: "Kořenový had", strength: 7, count: 5, fame: 2,
     onLoss: "damage1Stun", onDefeat: "none", infectsNeighbors: false,
     text: "Při prohře −1 život a omráčení." },
-  kostlivec: { id: "kostlivec", name: "Plesnivý kostlivec", strength: 8, count: 3, fame: 2,
+  kostlivec: { id: "kostlivec", name: "Plesnivý kostlivec", strength: 8, count: 4, fame: 2,
     onLoss: "damage1", onDefeat: "dropKey", infectsNeighbors: false,
     text: "Po porážce upustí klíč." },
-  mimik: { id: "mimik", name: "Lišejníkový mimik", strength: 9, count: 2, fame: 2,
+  mimik: { id: "mimik", name: "Lišejníkový mimik", strength: 9, count: 3, fame: 2,
     onLoss: "damage1", onDefeat: "giveTreasure", infectsNeighbors: false,
     text: "Po porážce dá poklad z truhly." },
   obr: { id: "obr", name: "Muchomůrkový obr", strength: 10, count: 2, fame: 3,

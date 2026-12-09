@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   START_KEY, move, combatRoll, combatReroll, shoot, shootTargets, winChance, attackBonus, enemyStrength,
-  totalFame, drawPile, placeTile, RULES, type HeroId, type MonsterId,
+  totalFame, explore, RULES, type HeroId, type MonsterId,
 } from "../index.ts";
 import { K, forceRolls, playing, put } from "../test/fixtures.ts";
 
@@ -15,9 +15,9 @@ function arena(monster: MonsterId, heroes: HeroId[] = ["borek", "mirra", "zar"])
 
 describe("výpočty", () => {
   it("šance odpovídají tabulce v pravidlech", () => {
-    expect(Math.round(winChance(0, 5) * 100)).toBe(72);
-    expect(Math.round(winChance(2, 9) * 100)).toBe(42);
-    expect(Math.round(winChance(6, 11) * 100)).toBe(72);
+    expect(Math.round(winChance(0, 5) * 100)).toBe(83);
+    expect(Math.round(winChance(2, 9) * 100)).toBe(58);
+    expect(Math.round(winChance(6, 11) * 100)).toBe(83);
     expect(Math.round(winChance(10, 5) * 100)).toBe(97); // dvě jedničky
     expect(Math.round(winChance(-5, 11) * 100)).toBe(3); // dvě šestky
   });
@@ -47,14 +47,15 @@ describe("souboj s příšerou", () => {
     expect(move(s, "p1", START_KEY).ok).toBe(false);
   });
 
-  it("remíza: ústup bez zranění", () => {
+  it("útok rovný síle = výhra (jako v Karaku II) a kořist", () => {
     const s = arena("obr");
     move(s, "p1", K(0, -1));
     forceRolls(s, [5, 5]); // 10 = 10
-    combatRoll(s, "p1");
-    expect(s.players.p1.pos).toBe(START_KEY);
-    expect(s.players.p1.hp).toBe(7);
-    expect(s.board[K(0, -1)].monster).toBe("obr");
+    const r = combatRoll(s, "p1");
+    expect(s.board[K(0, -1)].monster).toBeNull();
+    expect(s.players.p1.pos).toBe(K(0, -1));
+    expect(s.players.p1.res.houby + s.players.p1.res.krystaly).toBe(1);
+    expect(r.ok && r.events.some((e) => e.type === "loot")).toBe(true);
   });
 
   it("prohra s obrem: −2 životy a ústup", () => {
@@ -128,7 +129,7 @@ describe("souboj s příšerou", () => {
     const s = arena("obr");
     s.players.p1.poison = 1;
     move(s, "p1", K(0, -1));
-    forceRolls(s, [6, 5]); // 11 − 1 = 10 = remíza
+    forceRolls(s, [5, 5]); // 10 − 1 = 9 < 10 = prohra
     combatRoll(s, "p1");
     expect(s.board[K(0, -1)].monster).toBe("obr");
     expect(s.players.p1.pos).toBe(START_KEY);
@@ -284,13 +285,10 @@ describe("Houbová královna", () => {
     expect(s.result).toEqual({ kind: "win", winners: ["p2"], lastHit: "p1" });
   });
 
-  it("královna objevená průzkumem → souboj, když na ni hrdina vstoupí", () => {
+  it("královna objevená průzkumem → souboj hned", () => {
     const s = playing(["borek", "mirra", "zar"]);
-    s.piles.saly = [{ def: "srdce", pattern: 1 }];
-    drawPile(s, "p1", "saly");
-    placeTile(s, "p1", K(0, 1), 0); // průchod 0 míří na Bránu
-    expect(s.queen.pos).toBe(K(0, 1));
-    move(s, "p1", K(0, 1));
+    s.deck = [{ def: "srdce", pattern: 1 }];
+    explore(s, "p1", 3);
     forceRolls(s, [1, 2]);
     expect(combatRoll(s, "p1").ok).toBe(true);
     expect(s.players.p1.pos).toBe(START_KEY);

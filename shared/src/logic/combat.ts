@@ -5,7 +5,8 @@
  *  1. `combatRoll({ jiskra })` – volitelně Ohnivá jiskra (+3), server hodí 2k6.
  *  2. Když hráč neprohrál/neremízoval, nebo nemá Přehoz osudu, souboj se hned vyhodnotí.
  *     Jinak čeká `combatReroll(use)`.
- *  útok = 2k6 + síla hrdiny + zbraně + družina a Kovárna + jiskra − jed. Dvě 6 = výhra, dvě 1 = prohra.
+ *  útok = 2k6 + síla hrdiny + zbraně + družina a Kovárna + jiskra − jed; útok ≥ síla = výhra.
+ *  Dvě 6 = výhra, dvě 1 = prohra.
  * Po souboji tah končí.
  */
 import { RULES } from "../config.ts";
@@ -13,7 +14,8 @@ import { HEROES } from "../content/heroes.ts";
 import { MONSTERS } from "../content/monsters.ts";
 import { SPELL_JISKRA_BONUS } from "../content/items.ts";
 import { edgeBetween, parseKey, type HexKey } from "../hex.ts";
-import { d6 } from "../rng.ts";
+import { d6, int } from "../rng.ts";
+import { RES_IDS } from "../content/camp.ts";
 import type { CombatPending, GameEvent, GameState, PlayerId, PlayerState } from "../types.ts";
 import { adjacentConnected } from "./board.ts";
 import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
@@ -42,7 +44,8 @@ export function attackBonus(p: PlayerState, vsQueen: boolean): number {
 export function outcome(dice: [number, number], attack: number, strength: number): CombatOutcome {
   if (dice[0] === 6 && dice[1] === 6) return "win";
   if (dice[0] === 1 && dice[1] === 1) return "loss";
-  return attack > strength ? "win" : attack === strength ? "draw" : "loss";
+  // jako v Karaku II: útok aspoň tak velký jako síla = výhra (remíza už není)
+  return attack >= strength ? "win" : "loss";
 }
 
 /** Pravděpodobnost výhry pro daný bonus a sílu (pro UI nápovědu). */
@@ -181,6 +184,10 @@ function resolve(state: GameState, p: PlayerState, c: CombatPending, events: Gam
       if (t) gainTreasure(state, p, t, events);
     }
     if (!c.ranged && p.weapons.includes("sekera") && tile.infected) burnSpores(state, p, c.target, events);
+    // kořist: každá poražená příšera dá surovinu na stavby a družinu (pravidla 15)
+    const res = RES_IDS[int(state.rng, 0, RES_IDS.length - 1)];
+    p.res[res] += 1;
+    events.push({ type: "loot", player: p.id, res });
   } else if (result === "draw") {
     retreat();
   } else {

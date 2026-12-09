@@ -47,16 +47,6 @@ Zpětná vazba: „vypadá to dost ploše“. Styl (low-poly hexy) zůstal, při
 
 V menu **🤖 Hrát sám** + počet soupeřů (1–4). Server založí místnost rovnou s počítačovými hráči a zamkne ji (nikdo další se nepřipojí, lobby neukazuje kód). Hrdinu, kterého má počítač, si člověk může vzít – počítač si vybere jiného. Kód: `GameRoom.ts` (`solo`, `spawnBot`), `net.ts` (`createSolo`), `ui/Lobby.tsx`.
 
-## Kupky dlaždic a volné pokládání (pravidla 2.0)
-
-| Co | Jak | Kde |
-|---|---|---|
-| 3 kupky | Chodby / Sály / Jeskyně, vrchní karta je vidět, hráč vybere, ze které táhne; Srdce chrámu je ve spodní třetině Sálů; Kamenec vidí 2 karty a vybírá | `content/tiles.ts` (`PILES`), `logic/explore.ts`, `ui/Piles.tsx` |
-| Pokládání kamkoli | dlaždice jde na libovolné prázdné místo u desky a v libovolném natočení (⟲ ⟳), aspoň jeden průchod musí navazovat – jinak by vznikly ostrovy, kam se nedá dojít | `logic/board.ts` (`placementOptions`), `board/TilePreview.tsx` |
-| Prorazit zeď | když nic nejde položit nikam (a Srdce ještě není), za 2 AB vedle hrdiny | `breakWallOptions` |
-| Podzemní krajina | nové dlaždice Houbový háj (obří houby) a Podzemní potok (voda), svítící mech na stěnách, louže v síních | `tileLayout.ts` (`tileDecor`), `Tile.tsx` |
-| Bot | pokládá na místo s nejvíc napojeními a novými průchody | `logic/bot.ts` (`placementScore`) |
-
 ## Těžba, stavby a družina (pravidla 2.1)
 
 Inspirace „jako Karak 2“ – budovy a jednotky, ale pravidla vlastní (viz PRAVIDLA.md, kapitola 15).
@@ -68,3 +58,19 @@ Inspirace „jako Karak 2“ – budovy a jednotky, ale pravidla vlastní (viz P
 | Družina | Skřet +1, Golem +2 a schytá zásah, max. 2, při pádu uteče | `train`, `armyBonus`, `armyTakesLoss`, `Escort` (cupitají za hrdinou) |
 | UI | suroviny, družina a budovy na kartě hrdiny i v řádku hráče, tlačítka akcí s popisem, tipy | `HeroCard.tsx`, `Hud.tsx`, `tips.ts` |
 | Bot | těží, staví Tábor → Kasárna → Kovárna, cvičí golema; opraven nekonečný přehazovací cyklus předmětů | `logic/bot.ts` |
+
+## Průzkum jako v Karaku II (pravidla 3.0)
+
+Hra se předtím hrála „vedle“ – dlaždice se pokládaly kamkoli z kupek a příšery jen čekaly. Teď to funguje jako
+deskovka Karak II (vlastní téma a jména):
+
+| Co | Jak | Kde |
+|---|---|---|
+| Jeden balíček rubem nahoru | žádné kupky, nikdo neví, co přijde; Srdce chrámu ve spodní třetině | `logic/board.ts` (`drawTile`), `ui/Deck.tsx` |
+| Vykročit do neznáma | modré pole 🧭 za otevřeným průchodem → tah dlaždice → natočit s průchodem zpět (⟲ ⟳, jediné natočení se položí samo) → hrdina vstoupí | `logic/explore.ts`, `board/TilePreview.tsx`, `board/layout.ts` |
+| Příšera hned | na každé nové dlaždici kromě Svatyně a Srdce vyskočí příšera a bojuje se okamžitě | `spawnsMonster`, `drawMonster` |
+| Hloubka = nebezpečí | strop síly podle vzdálenosti od Brány (5/6/7/8/∞), Doupě +2; sáček 30 žetonů se při vyprázdnění doplní | `monsterCap`, `content/monsters.ts` |
+| Útok ≥ síla = výhra | žádné remízy, každá výhra dá kořist (náhodná surovina) – stavby a družina se tak opravdu dají postavit | `logic/combat.ts` |
+| Chytřejší boti | jdou k nejbližšímu neprozkoumanému průchodu nebo ke královně, nebojují s nízkou šancí, pálí spory | `logic/bot.ts` (`distances`) |
+
+Simulace 60 her botů: Srdce najdou v ~88 % her, vyhrají ~⅓ (lidé víc), hra trvá ~35 kol.

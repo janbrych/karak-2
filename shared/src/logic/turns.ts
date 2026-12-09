@@ -7,7 +7,7 @@ import { type Edge, type HexKey, hexKey, neighbor, parseKey } from "../hex.ts";
 import { createRng, d6, int } from "../rng.ts";
 import type { GameEvent, GameState, PlayerId } from "../types.ts";
 import { poisonAtTurnEnd } from "./abilities.ts";
-import { adjacentConnected, buildPiles, buildMonsterBag, buildTreasureBag, infectedCount, initialBoard, isConnected } from "./board.ts";
+import { adjacentConnected, buildDeck, buildMonsterBag, buildTreasureBag, infectedCount, initialBoard, isConnected } from "./board.ts";
 import { beginTurn, createPlayer, fail, ok, pushLog, type ActionResult } from "./common.ts";
 import { applyTurnStart } from "./rest.ts";
 import { campHealAtTurnEnd } from "./camp.ts";
@@ -43,7 +43,7 @@ export function startGame(
     turn: null,
     queen: { hp: RULES.queen.hp, pos: null },
     spore: 0,
-    piles: buildPiles(rng, players.length),
+    deck: buildDeck(rng, players.length),
     monsterBag: buildMonsterBag(rng),
     treasureBag: buildTreasureBag(rng),
     rng,

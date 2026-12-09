@@ -1,8 +1,10 @@
 /** České texty pro akce a události – sdílí je panel akcí, log i budoucí 3D UI. */
 import {
-  BUILDINGS, CURSES, MONSTERS, PILES, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
+  BUILDINGS, CURSES, MONSTERS, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
 } from "@game/shared";
 
+
+const ARROWS = ["↑", "↗", "↘", "↓", "↙", "↖"];
 
 export const itemName = (id: ItemId) => (id === "key" ? "Klíč" : TREASURES[id].name);
 const monsterName = (m: string | null) => (m === "queen" ? "Houbová královna" : m ? MONSTERS[m as keyof typeof MONSTERS].name : "?");
@@ -12,15 +14,12 @@ const who = (g: PublicGame, id: string) => g.players[id]?.name ?? "?";
 export function actionLabel(a: Action, g: PublicGame): string {
   switch (a.type) {
     case "move": return `Jít → ${tileName(g, a.to)} (${a.to})`;
-    case "drawPile": return `Táhnout z kupky ${PILES[a.pile].name}`;
+    case "explore": return `Prozkoumat ${ARROWS[a.edge]}`;
     case "chooseTile": {
       const p = g.turn?.pending;
       return p?.kind === "chooseTile" ? `Položit ${TILES[p.cards[a.index].def].name}` : `Vybrat dlaždici ${a.index + 1}`;
     }
-    case "placeTile": {
-      const p = g.turn?.pending;
-      return `Položit ${p?.kind === "placeTile" ? TILES[p.card.def].name : "dlaždici"} sem`;
-    }
+    case "rotateTile": return `Natočit dlaždici ${"↻".repeat(a.rotation) || "0"}`;
     case "combatRoll": return a.jiskra ? "Hodit s Ohnivou jiskrou (+3)" : "Hodit kostkami ⚄⚄";
     case "combatReroll": return a.use ? "Použít Přehoz osudu" : "Přijmout výsledek";
     case "shoot": return `Foukačka na ${monsterName(g.board[a.target]?.monster ?? null)}`;
@@ -69,6 +68,7 @@ export function eventText(e: GameEvent, g: PublicGame): string {
     case "infect": return `Spory zamořily ${tileName(g, e.pos)}.`;
     case "sporeRoll": return `Konec kola – kostka ${e.die}, Sporoměr ${e.spore}.`;
     case "mine": return `${who(g, e.player)} vytěžil(a) ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
+    case "loot": return `${who(g, e.player)} má kořist z příšery: ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
     case "build": return `${who(g, e.player)} postavil(a) ${BUILDINGS[e.building].name} na ${tileName(g, e.pos)}.`;
     case "train": return `${who(g, e.player)} vycvičil(a): ${UNITS[e.unit].name}.`;
     case "unitLost": return e.saved

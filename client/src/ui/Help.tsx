@@ -13,15 +13,15 @@ export function Help({ onClose }: { onClose: () => void }) {
         <ul>
           <li>Máš <b>{RULES.ab} akční body</b> (ve dvou hráčích {RULES.abTwoPlayers}). Zelené šestiúhelníčky u jména.</li>
           <li><span className="dot move" /> 👣 <b>Jít</b> na sousední pole – 1 AB za krok, jen otevřenými průchody.</li>
-          <li>🧭 <b>Prozkoumat</b> (1 AB, jednou za tah) – táhni dlaždici z jedné ze tří kupek dole, polož ji kamkoli k desce a otoč ⟲ ⟳ (aspoň jeden průchod musí navazovat).</li>
+          <li>🧭 <b>Prozkoumat</b> (1 AB) – klikni na modré pole za otevřeným průchodem: vytáhne se náhodná dlaždice z balíčku, otočíš ji ⟲ ⟳, vstoupíš na ni a skoro vždy na tebe hned vyskočí příšera. Čím dál od Brány, tím silnější.</li>
           <li>♨ <b>Spálit spory</b> na zamořené dlaždici ({RULES.cost.burn} AB) – sníží Sporoměr a dá slávu.</li>
           <li>Odpočinek ({RULES.cost.rest} AB) léčí, na svatyni víc. Truhlu otevře klíč.</li>
           <li>⛏ <b>Těžit</b> ({RULES.cost.mine} AB) na Houbovém háji 🍄 a Podzemním potoce 💎. Za suroviny <b>postav</b> Tábor ⛺, Kovárnu ⚒ nebo Kasárna 🛡
             a v Kasárnách <b>vycvič družinu</b> (skřet +1, golem +2 a schytá zásah).</li>
         </ul>
         <h2>Souboj</h2>
-        <p>Vstup na příšeru = souboj. Hodíš <b>2 kostkami</b> + síla hrdiny + zbraně + družina. Víc než síla příšery = výhra
-          (trofej a sláva), stejně = ústup, míň = zranění. Dvě šestky vždy vyhrají, dvě jedničky vždy prohrají.</p>
+        <p>Vstup na příšeru = souboj. Hodíš <b>2 kostkami</b> + síla hrdiny + zbraně + družina. Aspoň tolik jako síla příšery = výhra
+          (sláva a kořist – houba nebo krystal), míň = zranění a ústup. Dvě šestky vždy vyhrají, dvě jedničky vždy prohrají.</p>
         <h2>Ovládání</h2>
         <p className="keys">
           <kbd>myš</kbd> otáčení · <kbd>kolečko</kbd> zoom · <kbd>pravé tl.</kbd> posun · <kbd>Mezerník</kbd> sledovat tah ·

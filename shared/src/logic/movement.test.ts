@@ -96,15 +96,12 @@ describe("akce pohyb", () => {
     expect(again.ok).toBe(false);
   });
 
-  it("odmítne: cizí tah, moc daleko, mimo desku; po průzkumu se hýbat smí", () => {
+  it("odmítne: cizí tah, moc daleko, mimo desku", () => {
     const s = map(["borek", "mirra", "zar"]);
     expect(move(s, "p2", K(0, -1)).ok).toBe(false);
     expect(move(s, "p1", K(9, 9)).ok).toBe(false);
     s.turn!.ab = 1;
     expect(move(s, "p1", K(0, -2)).ok).toBe(false);
-    s.turn!.ab = 3;
-    s.turn!.explored = true;
-    expect(move(s, "p1", K(0, -1)).ok).toBe(true); // pravidla v2: dlaždice se pokládá, hrdina dál chodí
   });
 
   it("ostatní hrdinové neblokují", () => {

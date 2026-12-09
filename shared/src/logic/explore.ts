@@ -1,132 +1,141 @@
 /**
- * Průzkum z kupek (pravidla 4.2 a 10.2, verze 2 – volné pokládání).
+ * Průzkum (pravidla 4.2 a 10.2, verze 3 – jeden balíček rubem nahoru).
  *
  * Průběh:
- *  1. `drawPile(pile)` – hráč si vybere jednu ze tří kupek (vrchní karta je vidět), zaplatí AB (jako krok) a táhne.
- *     Kamenec táhne z kupky 2 → čeká se na `chooseTile` (Srdce chrámu se vybere samo).
- *  2. `placeTile(at, rotation)` – dlaždici položí na libovolné prázdné místo u desky a natočí ji jakkoli;
- *     aspoň jeden průchod musí navazovat na sousední dlaždici. Ostatní hrany bez protějšku jsou zeď.
- *  3. Symbol se vyhodnotí hned (příšera, truhla, klíč, zamoření, královna). Hrdina na dlaždici
- *     sám nevstupuje a v tahu se může dál hýbat. Prozkoumat jde jednou za tah.
+ *  1. `explore(edge)` – hrdina vyrazí volným průchodem své dlaždice do neznáma (1 AB jako krok).
+ *     Táhne se vrchní karta balíčku – nikdo neví, co přijde. Kamenec táhne 2 → `chooseTile`
+ *     (Srdce chrámu se vybere samo).
+ *  2. `rotateTile(rotation)` – hráč dlaždici natočí; musí mít průchod zpátky k hrdinovi.
+ *     Když jde natočit jen jedním způsobem, položí se sama.
+ *  3. Hrdina na novou dlaždici hned vstoupí. Na každé nové dlaždici (kromě Svatyně a Srdce)
+ *     se objeví příšera → okamžitý souboj. Výhra = hrdina zůstává, prohra / remíza = ústup.
+ *     Souboj končí tah; bez příšery (Svatyně) může hrdina pokračovat dál.
  *
- * Prorazit zeď (2 AB): když vrchní kartu žádné kupky nejde položit nikam a Srdce ještě nebylo objeveno –
- * dlaždice pak jde jen vedle hrdiny a otevře mu průchod.
+ * Prorazit zeď (2 AB): jen když na stole není žádný volný průchod a Srdce ještě nebylo objeveno.
  */
 import { RULES } from "../config.ts";
-import { edgeBetween, hexKey, neighbor, parseKey, rotateMask, type Edge, type HexKey } from "../hex.ts";
-import { PILE_IDS, type PileId, type TileCard } from "../content/tiles.ts";
-import type { GameState, PlaceInfo, PlayerId } from "../types.ts";
-import { breakWallOptions, connections, drawTile, placeTileAt, placementOptions, returnTileToBottom } from "./board.ts";
-import { checkActor, fail, ok, pushLog, type ActionResult } from "./common.ts";
+import { type Edge, type HexKey, hexKey, neighbor, parseKey, rotateMask } from "../hex.ts";
+import type { TileCard } from "../content/tiles.ts";
+import type { ExploreInfo, GameEvent, GameState, PlayerId } from "../types.ts";
+import {
+  allowedRotations, anyFrontier, drawTile, frontierEdges, placeTileFrom, returnTileToBottom, wallEdges,
+} from "./board.ts";
+import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
 import { walkCost } from "./movement.ts";
 
-export type PlaceOptions = { at: HexKey; rotations: number[] }[];
-
-/** Kam jde kartu položit v daném režimu. */
-export function cardOptions(state: Pick<GameState, "board">, card: TileCard, info: Pick<PlaceInfo, "breakWall" | "from">): PlaceOptions {
-  return info.breakWall ? breakWallOptions(state.board, info.from, card) : placementOptions(state.board, card);
+/** Může se teď prorazit zeď? (žádný volný průchod na celém stole, Srdce ještě není) */
+export function canBreakWall(state: GameState): boolean {
+  return state.queen.pos === null && !anyFrontier(state.board) && state.deck.length > 0;
 }
 
-/** Jde z kupky táhnout tak, aby se karta dala položit? (Kamenec může vzít i druhou kartu.) */
-function pileUsable(state: GameState, pile: PileId, hero: string | null, breakWall: boolean, from: HexKey): boolean {
-  const cards = state.piles[pile].slice(0, hero === "kamenec" ? 2 : 1);
-  return cards.some((c) => cardOptions(state, c, { breakWall, from }).length > 0);
-}
-
-/** Z kterých kupek teď hráč může táhnout (a jestli jde o Prorazit zeď). */
-export function legalPiles(state: GameState, playerId: PlayerId): { piles: PileId[]; breakWall: boolean } {
-  const none = { piles: [] as PileId[], breakWall: false };
+/** Hrany, přes které hráč teď může prozkoumávat (prázdné, když nemůže). */
+export function legalExploreEdges(state: GameState, playerId: PlayerId): { edges: Edge[]; breakWall: boolean } {
+  const none = { edges: [] as Edge[], breakWall: false };
   if (checkActor(state, playerId)) return none;
   const turn = state.turn!;
   const p = state.players[playerId];
-  if (turn.explored || p.curse === "mist") return none;
-  const normal = PILE_IDS.filter((k) => pileUsable(state, k, p.hero, false, p.pos));
-  if (normal.length) return turn.ab >= walkCost(p) ? { piles: normal, breakWall: false } : none;
-  if (state.queen.pos !== null || turn.ab < RULES.cost.breakWall) return none;
-  const wall = PILE_IDS.filter((k) => pileUsable(state, k, p.hero, true, p.pos));
-  return wall.length ? { piles: wall, breakWall: true } : none;
+  if (p.curse === "mist" || state.deck.length === 0) return none;
+  if (state.board[p.pos]?.monster) return none;
+  const edges = frontierEdges(state.board, p.pos);
+  if (edges.length) return turn.ab >= walkCost(p) ? { edges, breakWall: false } : none;
+  if (canBreakWall(state) && turn.ab >= RULES.cost.breakWall) return { edges: wallEdges(state.board, p.pos), breakWall: true };
+  return none;
 }
 
-/** Akce: táhnout z kupky. */
-export function drawPile(state: GameState, playerId: PlayerId, pile: PileId): ActionResult {
+/** Akce: vyrazit do neznáma přes hranu `edge` své dlaždice. */
+export function explore(state: GameState, playerId: PlayerId, edge: Edge): ActionResult {
   const err = checkActor(state, playerId);
   if (err) return fail(err);
   const turn = state.turn!;
   const p = state.players[playerId];
-  if (turn.explored) return fail("V tomto tahu už jsi prozkoumával.");
   if (p.curse === "mist") return fail("Kletba Mlha v hlavě – nemůžeš prozkoumávat.");
-  if (!PILE_IDS.includes(pile)) return fail("Neznámá kupka.");
-  if (state.piles[pile].length === 0) return fail("Kupka je prázdná.");
-  const legal = legalPiles(state, playerId);
-  const cost = legal.breakWall ? RULES.cost.breakWall : walkCost(p);
-  if (!legal.piles.includes(pile)) {
-    if (turn.ab < cost) return fail("Nemáš dost akčních bodů.");
-    return fail("Dlaždici z téhle kupky teď nejde nikam položit.");
-  }
-  turn.ab -= cost;
-  const info: PlaceInfo = { pile, from: p.pos, breakWall: legal.breakWall };
+  if (state.deck.length === 0) return fail("Balíček dlaždic je prázdný.");
 
-  const first = drawTile(state, pile)!;
-  if (p.hero === "kamenec" && state.piles[pile].length > 0) {
-    const second = drawTile(state, pile)!;
-    const usable = (c: TileCard) => cardOptions(state, c, info).length > 0;
-    // Srdce chrámu vrátit nesmí → vybere se samo; nepoložitelná karta se nenabízí
-    const forced = first.def === "srdce" ? first : second.def === "srdce" ? second
-      : !usable(second) ? first : !usable(first) ? second : null;
-    if (forced) {
-      returnTileToBottom(state, forced === first ? second : first);
-      turn.pending = { kind: "placeTile", card: forced, ...info };
-      return ok();
+  const legal = legalExploreEdges(state, playerId);
+  const cost = legal.breakWall ? RULES.cost.breakWall : walkCost(p);
+  if (!legal.edges.includes(edge)) {
+    if (turn.ab < cost) return fail("Nemáš dost akčních bodů.");
+    return fail("Tímhle směrem prozkoumávat nejde.");
+  }
+
+  turn.ab -= cost;
+  const info: ExploreInfo = { from: p.pos, edge, pos: hexKey(neighbor(parseKey(p.pos), edge)), breakWall: legal.breakWall };
+
+  const first = drawTile(state)!;
+  if (p.hero === "kamenec" && state.deck.length > 0) {
+    const second = drawTile(state)!;
+    // Srdce chrámu vrátit nesmí → vybere se samo
+    if (first.def === "srdce" || second.def === "srdce") {
+      const [heart, other] = first.def === "srdce" ? [first, second] : [second, first];
+      returnTileToBottom(state, other);
+      return askRotation(state, playerId, heart, info);
     }
     turn.pending = { kind: "chooseTile", cards: [first, second], ...info };
     return ok();
   }
-  turn.pending = { kind: "placeTile", card: first, ...info };
-  return ok();
+  return askRotation(state, playerId, first, info);
 }
 
-/** Akce (Kamenec): vybrat jednu ze dvou tažených dlaždic, druhá jde pod kupku. */
+/** Akce (Kamenec): vybrat jednu ze dvou tažených dlaždic, druhá jde pod balíček. */
 export function chooseTile(state: GameState, playerId: PlayerId, index: 0 | 1): ActionResult {
   const turn = state.turn;
   if (!turn || turn.player !== playerId || turn.pending?.kind !== "chooseTile") return fail("Teď nevybíráš dlaždici.");
   if (index !== 0 && index !== 1) return fail("Neplatná volba.");
   const { cards, kind: _k, ...info } = turn.pending;
+  turn.pending = null;
   returnTileToBottom(state, cards[1 - index]);
-  turn.pending = { kind: "placeTile", card: cards[index], ...info };
+  return askRotation(state, playerId, cards[index], info);
+}
+
+/** Akce: natočit a položit taženou dlaždici. */
+export function rotateTile(state: GameState, playerId: PlayerId, rotation: number): ActionResult {
+  const turn = state.turn;
+  if (!turn || turn.player !== playerId || turn.pending?.kind !== "rotateTile") return fail("Teď nepokládáš dlaždici.");
+  const pending = turn.pending;
+  if (!Number.isInteger(rotation) || rotation < 0 || rotation > 5) return fail("Neplatné natočení.");
+  // souměrná dlaždice: jiné natočení se stejným tvarem je taky v pořádku
+  const shape = rotateMask(pending.card.pattern, rotation);
+  const ok2 = pending.allowedRotations.find((r) => rotateMask(pending.card.pattern, r) === shape);
+  if (ok2 === undefined) return fail("Takhle dlaždice nenavazuje na průchod.");
+  turn.pending = null;
+  return finishExplore(state, playerId, pending.card, ok2, pending);
+}
+
+/** Natočení, která navazují na průchod (bez souměrných duplicit). */
+export function exploreRotations(card: TileCard, edge: Edge): number[] {
+  const seen = new Set<number>();
+  return allowedRotations(card, edge).filter((r) => {
+    const shape = rotateMask(card.pattern, r);
+    if (seen.has(shape)) return false;
+    seen.add(shape);
+    return true;
+  });
+}
+
+function askRotation(state: GameState, playerId: PlayerId, card: TileCard, info: ExploreInfo): ActionResult {
+  const rotations = exploreRotations(card, info.edge);
+  if (rotations.length === 1) return finishExplore(state, playerId, card, rotations[0], info);
+  state.turn!.pending = { kind: "rotateTile", card, allowedRotations: rotations, ...info };
   return ok();
 }
 
-/** Akce: položit taženou dlaždici na místo `at` v natočení `rotation` (0–5). */
-export function placeTile(state: GameState, playerId: PlayerId, at: HexKey, rotation: number): ActionResult {
-  const turn = state.turn;
-  if (!turn || turn.player !== playerId || turn.pending?.kind !== "placeTile") return fail("Teď nepokládáš dlaždici.");
-  const pend = turn.pending;
-  if (!Number.isInteger(rotation) || rotation < 0 || rotation > 5) return fail("Neplatné natočení.");
-  const spot = cardOptions(state, pend.card, pend).find((o) => o.at === at);
-  if (!spot) return fail("Sem dlaždici položit nejde.");
-  const shape = rotateMask(pend.card.pattern, rotation);
-  // souměrná dlaždice: jiné natočení se stejným tvarem je taky v pořádku
-  if (!spot.rotations.some((r) => rotateMask(pend.card.pattern, r) === shape)) {
-    return fail("Takhle dlaždice nenavazuje na žádný průchod.");
-  }
-  if (pend.breakWall) {
-    const e = edgeBetween(parseKey(pend.from), parseKey(at));
-    if (e !== null) state.board[pend.from].openings |= 1 << e;
-  }
-  turn.pending = null;
-  const { events } = placeTileAt(state, at, pend.card, rotation, { player: playerId });
-  state.players[playerId].stats.explored++;
+function finishExplore(state: GameState, playerId: PlayerId, card: TileCard, rotation: number, info: ExploreInfo): ActionResult {
+  const turn = state.turn!;
+  const p = state.players[playerId];
+  const { tile, events } = placeTileFrom(state, info.from, info.edge, card, rotation, {
+    breakWall: info.breakWall, player: playerId,
+  });
+  const all: GameEvent[] = [...events, { type: "move", player: playerId, from: info.from, to: info.pos }];
+  p.pos = info.pos;
+  p.stats.explored++;
   turn.explored = true;
-  pushLog(state, events);
-  return ok(events);
+  turn.cameFrom = info.from;
+  if (tile.monster) turn.pending = combatPending(info.pos);
+  pushLog(state, all);
+  return ok(all);
 }
 
-/** Navazuje karta na `at` v natočení `rotation` aspoň jedním průchodem? */
-export function connectsAt(state: Pick<GameState, "board">, card: TileCard, at: HexKey, rotation: number): boolean {
-  return connections(state.board, at, rotateMask(card.pattern, rotation)) > 0;
-}
-
-/** Sousední místo přes hranu. */
+/** Pro UI: kam vede hrana (klíč nového místa). */
 export function exploreTarget(from: HexKey, edge: Edge): HexKey {
   return hexKey(neighbor(parseKey(from), edge));
 }

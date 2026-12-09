@@ -20,8 +20,8 @@ describe("obsah hry odpovídá docs/PRAVIDLA.md", () => {
     for (const h of Object.values(HEROES)) expect(h.strength).toBe(0);
   });
 
-  it("18 žetonů příšer, síly 5–11", () => {
-    expect(sum(Object.values(MONSTERS).map((m) => m.count))).toBe(18);
+  it("30 žetonů příšer, síly 5–11", () => {
+    expect(sum(Object.values(MONSTERS).map((m) => m.count))).toBe(30);
     const s = Object.values(MONSTERS).map((m) => m.strength);
     expect(Math.min(...s)).toBe(5);
     expect(Math.max(...s)).toBe(11);
@@ -35,7 +35,7 @@ describe("obsah hry odpovídá docs/PRAVIDLA.md", () => {
     expect(w + sp + r).toBe(31);
   });
 
-  it("63 dlaždic + Brána (55 původních + 4 háje + 4 potoky)", () => {
+  it("63 dlaždic + Brána", () => {
     const all = sum(Object.values(TILES).map((t) => t.count));
     expect(all).toBe(64);
     expect(fullTileCards()).toHaveLength(62); // bez Brány a Srdce
@@ -147,6 +147,6 @@ describe("bezpečná náhoda (server)", () => {
     const g1 = startGame(lobby, 1, { secure: true }).state;
     const g2 = startGame(lobby, 1, { secure: true }).state;
     expect(g1.rng.secure).toBe(true);
-    expect(JSON.stringify(g1.piles)).not.toBe(JSON.stringify(g2.piles));
+    expect(JSON.stringify(g1.deck)).not.toBe(JSON.stringify(g2.deck));
   });
 });

@@ -1,7 +1,7 @@
 import { RULES } from "../config.ts";
 import { createRng } from "../rng.ts";
 import type { GameState } from "../types.ts";
-import { buildPiles, buildMonsterBag, buildTreasureBag, initialBoard } from "./board.ts";
+import { buildDeck, buildMonsterBag, buildTreasureBag, initialBoard } from "./board.ts";
 
 /**
  * Nový stav hry s připravenou deskou, balíčkem a sáčky pro `playerCount` hráčů.
@@ -21,7 +21,7 @@ export function createGameState(seed: number, playerCount: number): GameState {
     turn: null,
     queen: { hp: RULES.queen.hp, pos: null },
     spore: 0,
-    piles: buildPiles(rng, playerCount),
+    deck: buildDeck(rng, playerCount),
     monsterBag: buildMonsterBag(rng),
     treasureBag: buildTreasureBag(rng),
     rng,

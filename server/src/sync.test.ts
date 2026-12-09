@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Encoder, Decoder, Reflection } from "@colyseus/schema";
 import {
-  applyAction, createRng, fromWire, int, legalActions, publicView, startGame, tilesLeft, type HeroId, type WireGame,
+  applyAction, createRng, fromWire, int, legalActions, publicView, startGame, type HeroId, type WireGame,
 } from "@game/shared";
 import { GameSchema, syncGame } from "./sync.ts";
 
@@ -49,11 +49,7 @@ describe("synchronizace stavu do Schema", () => {
     const { state: game } = startGame(lobby(["zar", "sedka"]), 5);
     const v = publicView(game) as Record<string, unknown>;
     for (const secret of ["deck", "monsterBag", "treasureBag", "rng"]) expect(v).not.toHaveProperty(secret);
-    expect(v.deckLeft).toBe(tilesLeft(game));
-    // z kupek je vidět jen počet a vrchní 2 karty
-    const piles = v.piles as Record<string, { left: number; top: unknown[] }>;
-    expect(piles.saly.top.length).toBeLessThanOrEqual(2);
-    expect(piles.saly.left).toBe(game.piles.saly.length);
+    expect(v.deckLeft).toBe(game.deck.length);
     const s = new GameSchema();
     syncGame(s, game);
     const wire = JSON.stringify(s.toJSON());

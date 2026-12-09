@@ -36,24 +36,10 @@ export const TILES: Record<TileDefId, TileDef> = {
   koren: { id: "koren", name: "Kořenový průchod", count: 3, patterns: [P([0, 3])], symbol: "portal", safe: false, removable: false },
   zamoreny: { id: "zamoreny", name: "Zamořený sál", count: 4, patterns: [P([0, 2, 4]), P([0, 1, 3])], symbol: "infected", safe: false, removable: true },
   srdce: { id: "srdce", name: "Srdce chrámu", count: 1, patterns: [P([0])], symbol: "queen", safe: false, removable: false },
-  // podzemní divočina – obří houby, kořeny, potoky (vzhled; suroviny pro stavění)
+  // podzemní divočina – obří houby, kořeny, potoky (suroviny pro stavění)
   haj: { id: "haj", name: "Houbový háj", count: 4, patterns: [P([0, 2, 4]), P([0, 3]), P([0, 1, 3])], symbol: "none", safe: false, removable: true, keepMin: 2 },
   potok: { id: "potok", name: "Podzemní potok", count: 4, patterns: [P([0, 3]), P([0, 2]), P([0, 1, 3, 4])], symbol: "none", safe: false, removable: true, keepMin: 2 },
 };
-
-/** Kupky, ze kterých se táhnou dlaždice – vrchní karta každé je vidět, hráč si vybere. */
-export type PileId = "chodby" | "saly" | "jeskyne";
-export const PILE_IDS: readonly PileId[] = ["chodby", "saly", "jeskyne"];
-export const PILES: Record<PileId, { name: string; icon: string; hint: string; tiles: readonly TileDefId[] }> = {
-  chodby: { name: "Chodby", icon: "🧭", hint: "chodby, rozcestí, síně, kořenové průchody", tiles: ["chodba", "rozcesti", "sin", "koren"] },
-  saly: { name: "Sály", icon: "💀", hint: "doupata s příšerami, pokladnice, strážnice, zamořené sály – a Srdce chrámu", tiles: ["doupe", "pokladnice", "straznice", "zamoreny", "srdce"] },
-  jeskyne: { name: "Jeskyně", icon: "🍄", hint: "houbové háje, podzemní potoky, svatyně", tiles: ["haj", "potok", "svatyne"] },
-};
-
-/** Do které kupky dlaždice patří. */
-export function pileOf(def: TileDefId): PileId {
-  return PILE_IDS.find((p) => PILES[p].tiles.includes(def)) ?? "chodby";
-}
 
 export const TILE_IDS = Object.keys(TILES) as TileDefId[];
 
@@ -69,3 +55,9 @@ export function fullTileCards(): TileCard[] {
   }
   return out;
 }
+
+/**
+ * Objeví se na nové dlaždici příšera? Na každé kromě Brány, Svatyně a Srdce chrámu (tam je královna).
+ * Pravidla 10.2 – průzkum je vždycky risk.
+ */
+export const spawnsMonster = (def: TileDefId): boolean => def !== "brana" && def !== "svatyne" && def !== "srdce";

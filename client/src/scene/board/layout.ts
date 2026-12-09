@@ -5,7 +5,7 @@
  * předměty na zemi leží dál u okraje.
  */
 import {
-  EDGES, edgeBetween, isConnected, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
+  EDGES, edgeBetween, exploreTarget, isConnected, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
 } from "@game/shared";
 
 export type Slot = { x: number; z: number };
@@ -64,6 +64,7 @@ export function clickTargets(legal: readonly Action[], g: PublicGame, me: string
   const add = (key: HexKey, kind: TargetKind, action: Action) => out.set(key, [...(out.get(key) ?? []), { key, kind, action }]);
   for (const a of legal) {
     if (a.type === "move") add(a.to, "move", a);
+    else if (a.type === "explore" && pos) add(exploreTarget(pos, a.edge), "explore", a);
     else if (a.type === "shoot") add(a.target, "shoot", a);
     else if (a.type === "castSpell" && a.target) add(a.target, "spell", a);
     else if (a.type === "burn" && a.target) add(a.target, "burn", a);

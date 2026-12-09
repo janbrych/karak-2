@@ -1,86 +1,60 @@
 /**
- * Pokládání dlaždice z kupky (pravidla v2): modrá místa kolem desky = kam jde položit.
- * Klik na místo tam ukáže náhled, ⟲ ⟳ ho otočí do libovolné polohy (potvrdit jde jen takovou,
- * kde aspoň jeden průchod navazuje), „Položit“ pošle akci. Kamenec vybírá ze dvou v panelu kupek.
+ * Pokládání dlaždice (pravidla 10.2): tažená karta z balíčku se ukáže na místě, kam hrdina vyrazil.
+ * ⟲ ⟳ ji natočí (jen tak, aby měla průchod zpátky k hrdinovi), „Položit“ potvrdí – hrdina vstoupí
+ * a když se objeví příšera, hned se bojuje. Kamenec nejdřív vybírá ze dvou karet.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Html } from "@react-three/drei";
-import {
-  TILES, distinctRotations, placementScore, rotateMask,
-  type Action, type GameState, type HexKey, type PendingChoice, type PublicGame,
-} from "@game/shared";
+import { exploreRotations, opposite, rotateMask, TILES, spawnsMonster, type Action, type PendingChoice } from "@game/shared";
 import { Tile } from "../Tile.tsx";
 import { tileCenter } from "../style.ts";
-import { Targets } from "./Targets.tsx";
-import type { Target } from "./layout.ts";
 
-type Placing = Extract<PendingChoice, { kind: "placeTile" }>;
+type Placing = Extract<PendingChoice, { kind: "rotateTile" | "chooseTile" }>;
 
-export function TilePreview({ pending, game, legal, mine, onAction }: {
-  pending: Placing; game: PublicGame; legal: readonly Action[]; mine: boolean; onAction: (a: Action) => void;
-}) {
-  const card = pending.card;
-  // povolená natočení podle místa (ze serveru – stejná pravidla jako v shared)
-  const spots = useMemo(() => {
-    const m = new Map<HexKey, Set<number>>();
-    for (const a of legal) if (a.type === "placeTile") m.set(a.at, (m.get(a.at) ?? new Set()).add(a.rotation));
-    return m;
-  }, [legal]);
-  const rots = useMemo(() => distinctRotations(card), [card]);
-  const board = game.board as GameState["board"];
-  // výchozí místo: nejlepší podle stejného skóre jako bot
-  const best = useMemo(() => {
-    let out: { at: HexKey; rot: number; score: number } | null = null;
-    for (const [at, set] of spots) for (const rot of set) {
-      const score = placementScore(board, at, card, rot);
-      if (!out || score > out.score) out = { at, rot, score };
-    }
-    return out;
-  }, [spots, card, board]);
+export function TilePreview({ pending, mine, onAction }: { pending: Placing; mine: boolean; onAction: (a: Action) => void }) {
+  const [choice, setChoice] = useState<0 | 1>(0);
+  const [rotIndex, setRotIndex] = useState(0);
+  useEffect(() => { setRotIndex(0); setChoice(0); }, [pending.pos, pending.kind]);
 
-  const [at, setAt] = useState<HexKey | null>(null);
-  const [rot, setRot] = useState(0);
-  useEffect(() => { setAt(best?.at ?? null); setRot(best?.rot ?? 0); }, [pending.card, best?.at]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (!mine || !at) return null;
-  const shape = rotateMask(card.pattern, rot);
-  const allowed = [...(spots.get(at) ?? [])];
-  const valid = allowed.some((r) => rotateMask(card.pattern, r) === shape);
-  const turn = (dir: 1 | -1) => {
-    const i = rots.indexOf(rot);
-    setRot(rots[(i + dir + rots.length) % rots.length] ?? 0);
-  };
-  const pick = (key: HexKey) => {
-    setAt(key);
-    const set = spots.get(key);
-    if (set && ![...set].some((r) => rotateMask(card.pattern, r) === shape)) setRot([...set][0]);
-  };
-
-  const others = new Map<HexKey, Target[]>();
-  for (const [key, set] of spots) {
-    if (key === at) continue;
-    others.set(key, [{ key, kind: "explore", action: { type: "placeTile", at: key, rotation: [...set][0] } }]);
-  }
+  const card = pending.kind === "rotateTile" ? pending.card : pending.cards[choice];
+  const rotations = pending.kind === "rotateTile" ? pending.allowedRotations : exploreRotations(card, pending.edge);
+  const rotation = rotations[rotIndex % rotations.length] ?? 0;
+  const openings = rotateMask(card.pattern, rotation);
+  const def = TILES[card.def];
 
   return (
-    <>
-      <Targets targets={others} game={game} onAction={(a) => a.type === "placeTile" && pick(a.at)} />
-      <group position={tileCenter(at)}>
-        <group position={[0, valid ? 0 : 0.25, 0]}>
-          <Tile key={`${card.def}-${rot}-${at}`} def={card.def} openings={shape} seed={at} />
-        </group>
-        <Html position={[0, 2.4, 0]} center zIndexRange={[20, 10]}>
+    <group position={tileCenter(pending.pos)}>
+      <Tile key={`${card.def}-${rotation}`} def={card.def} openings={openings} seed={pending.pos}
+        reveal={{ from: opposite(pending.edge) }} />
+      {mine && (
+        <Html position={[0, 2.2, 0]} center zIndexRange={[20, 10]}>
           <div className="target-menu place">
+            <p className="place-title">
+              <b>{def.name}</b>{spawnsMonster(card.def) ? " – objeví se příšera!" : " – bezpečné místo"}
+            </p>
+            {pending.kind === "chooseTile" && (
+              <div className="row">
+                {pending.cards.map((c, i) => (
+                  <button key={i} className={i === choice ? "small" : "secondary small"} onClick={() => setChoice(i as 0 | 1)}>
+                    {TILES[c.def].name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row">
-              <button className="secondary small" title="Otočit doleva" onClick={() => turn(-1)}>⟲</button>
-              <button className="small" disabled={!valid} onClick={() => onAction({ type: "placeTile", at, rotation: rot })}>
-                {valid ? `Položit ${TILES[card.def].name}` : "Nenavazuje – otoč"}
+              <button className="secondary small" disabled={rotations.length < 2} title="Otočit doleva"
+                onClick={() => setRotIndex((r) => (r + rotations.length - 1) % rotations.length)}>⟲</button>
+              <button className="small" onClick={() => onAction(pending.kind === "chooseTile"
+                ? { type: "chooseTile", index: choice }
+                : { type: "rotateTile", rotation })}>
+                {pending.kind === "chooseTile" ? `Vybrat ${def.name}` : `Položit a vstoupit`}
               </button>
-              <button className="secondary small" title="Otočit doprava" onClick={() => turn(1)}>⟳</button>
+              <button className="secondary small" disabled={rotations.length < 2} title="Otočit doprava"
+                onClick={() => setRotIndex((r) => (r + 1) % rotations.length)}>⟳</button>
             </div>
           </div>
         </Html>
-      </group>
-    </>
+      )}
+    </group>
   );
 }

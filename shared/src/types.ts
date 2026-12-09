@@ -9,7 +9,7 @@ import type { Edge, EdgeMask, HexKey } from "./hex.ts";
 import type { HeroId } from "./content/heroes.ts";
 import type { MonsterId } from "./content/monsters.ts";
 import type { ItemId, RelicId, SpellId, TreasureId, WeaponId } from "./content/items.ts";
-import type { PileId, TileCard, TileDefId } from "./content/tiles.ts";
+import type { TileCard, TileDefId } from "./content/tiles.ts";
 import type { BuildingId, Cost, ResId, UnitId } from "./content/camp.ts";
 import type { RngState } from "./rng.ts";
 
@@ -94,7 +94,7 @@ export type TileState = {
 export type TurnState = {
   player: PlayerId;
   ab: number;
-  /** Po průzkumu se hrdina už nesmí hýbat. */
+  /** V tomto tahu už hrdina prozkoumával (jen pro přehled – průzkumů může být víc). */
   explored: boolean;
   /** Sláva za spálení spor už v tomto tahu přidělena (max 1× za tah). */
   burnFameGiven: boolean;
@@ -110,20 +110,22 @@ export type TurnState = {
   trade: TradeOffer | null;
 };
 
-/** Tažená dlaždice čeká na položení. */
-export type PlaceInfo = {
-  /** Z které kupky. */
-  pile: PileId;
-  /** Kde stál hrdina, když táhl (pro Prorazit zeď). */
+/** Průzkum: odkud, přes kterou hranu a kam se nová dlaždice položí. */
+export type ExploreInfo = {
+  /** Dlaždice, na které hrdina stál. */
   from: HexKey;
-  /** Prorazit zeď: dlaždice jde jen vedle hrdiny a otevře mu průchod (když jinak nejde položit nikam). */
+  /** Hrana dlaždice `from`, přes kterou se prozkoumává. */
+  edge: Edge;
+  /** Prázdné místo, kam se dlaždice položí (a kam hrdina vstoupí). */
+  pos: HexKey;
+  /** Prorazit zeď: hrana `from` se otevře, i když tam průchod nebyl. */
   breakWall: boolean;
 };
 
 /** Rozhodnutí, na které server čeká, než tah může pokračovat. */
 export type PendingChoice =
-  | ({ kind: "placeTile"; card: TileCard } & PlaceInfo)
-  | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & PlaceInfo)
+  | ({ kind: "rotateTile"; card: TileCard; allowedRotations: number[] } & ExploreInfo)
+  | ({ kind: "chooseTile"; cards: [TileCard, TileCard] } & ExploreInfo)
   | CombatPending;
 
 /**
@@ -177,6 +179,7 @@ export type GameEvent =
   | { type: "infect"; pos: HexKey }
   | { type: "sporeRoll"; die: number; spore: number }
   | { type: "mine"; player: PlayerId; pos: HexKey; res: ResId }
+  | { type: "loot"; player: PlayerId; res: ResId }
   | { type: "build"; player: PlayerId; pos: HexKey; building: BuildingId }
   | { type: "train"; player: PlayerId; unit: UnitId }
   | { type: "unitLost"; player: PlayerId; unit: UnitId; saved: boolean }
@@ -194,8 +197,8 @@ export type GameState = {
   queen: QueenState;
   spore: number;
 
-  /** Kupky dlaždic (vidět je jen vrch – viz `view.ts`). */
-  piles: Record<PileId, TileCard[]>;
+  /** Balíček dlaždic rubem nahoru – táhne se vždy vrchní (náhodná) karta. Klienti vidí jen počet. */
+  deck: TileCard[];
   /** Skryté před klienty: */
   monsterBag: MonsterId[];
   treasureBag: TreasureId[];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   START_KEY, burn, burnTargets, mirraHeal, mirraHealTargets, poisonAtTurnEnd, availableAbilities,
-  legalMoves, drawPile, shoot, maskOf, createPlayer, HEROES, type GameEvent,
+  legalMoves, explore, shoot, maskOf, createPlayer, HEROES, type GameEvent,
 } from "../index.ts";
 import { K, playing, put } from "../test/fixtures.ts";
 
@@ -81,8 +81,8 @@ describe("hrdinové", () => {
 
   it("Kamenec – Znalost chrámu: vybírá ze 2 dlaždic", () => {
     const s = playing(["kamenec", "mirra", "zar"]);
-    s.piles.chodby = [{ def: "chodba", pattern: maskOf([0, 3]) }, { def: "rozcesti", pattern: maskOf([0, 2, 4]) }];
-    drawPile(s, "p1", "chodby");
+    s.deck = [{ def: "chodba", pattern: maskOf([0, 3]) }, { def: "pokladnice", pattern: maskOf([0]) }];
+    explore(s, "p1", 0);
     expect(s.turn!.pending?.kind).toBe("chooseTile");
   });
 

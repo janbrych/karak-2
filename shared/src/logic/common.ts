@@ -6,6 +6,7 @@ import { HEROES, type HeroId } from "../content/heroes.ts";
 import type { HexKey } from "../hex.ts";
 import { emptyFame, type CombatPending, type GameEvent, type GameState, type PlayerId, type PlayerState } from "../types.ts";
 import { START_KEY } from "./board.ts";
+import { emptyRes } from "../content/camp.ts";
 
 /** Výsledek akce – server ho pošle klientovi, chybu ukáže jako hlášku. */
 export type ActionResult = { ok: true; events: GameEvent[] } | { ok: false; error: string };
@@ -32,6 +33,7 @@ export function createPlayer(id: PlayerId, name: string, seat: number, hero: Her
     poison: 0, curse: null, stunned: false,
     weapons: [], spells: def ? (def.startSpells as PlayerState["spells"]).slice() : [],
     hasKey: false, relics: [], trophies: [],
+    res: emptyRes(), units: [], built: [],
     fame: emptyFame(),
     stats: { kills: 0, explored: 0, falls: 0, burned: 0 },
   };

@@ -55,9 +55,15 @@ export function nearestSafe(state: GameState, from: HexKey): HexKey {
   return START_KEY;
 }
 
+/** Tábor hráče (bez importu z camp.ts – ten importuje odsud). */
+function campOf(state: GameState, id: string): HexKey | null {
+  for (const [key, t] of Object.entries(state.board)) if (t.building?.kind === "tabor" && t.building.owner === id) return key as HexKey;
+  return null;
+}
+
 /**
  * Pád na 0 životů (11.6): kouzla a klíč zůstanou na dlaždici, kde hrdina stojí,
- * přesun na nejbližší Svatyni / Bránu, polovina životů, bez jedu a kletby,
+ * přesun do vlastního Tábora nebo na nejbližší Svatyni / Bránu, družina se rozuteče, polovina životů, bez jedu a kletby,
  * omráčení, Sporoměr +1.
  */
 export function fall(state: GameState, p: PlayerState, events: GameEvent[]): void {
@@ -68,7 +74,9 @@ export function fall(state: GameState, p: PlayerState, events: GameEvent[]): voi
   }
   p.spells = [];
   p.hasKey = false;
-  p.pos = nearestSafe(state, p.pos);
+  // družina se rozuteče, probouzí se ve vlastním Táboře (pravidla 15), jinak u nejbližší Svatyně / Brány
+  p.units = [];
+  p.pos = campOf(state, p.id) ?? nearestSafe(state, p.pos);
   p.hp = Math.ceil(p.maxHp / 2);
   p.poison = 0;
   p.curse = null;

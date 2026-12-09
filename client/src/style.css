@@ -153,6 +153,15 @@ button.slot.empty { border-style: dashed; opacity: 0.5; }
 button.slot:disabled { cursor: default; }
 .slot-icon { font-size: 20px; line-height: 1; height: 20px; }
 .slot-name { font-size: 10px; line-height: 1.1; text-align: center; color: #b9c4a4; }
+.camp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; padding: 4px 0 2px; }
+.camp-row .army { display: inline-flex; gap: 3px; }
+.camp-row .unit { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #2c3a24; border: 1px solid #4d6338; font-size: 13px; }
+.camp-row .unit.empty { opacity: 0.45; border-style: dashed; }
+.camp-row .built { font-size: 15px; }
+.tag.res { background: #33301f; color: #f0deb0; }
+.tag.army, .tag.built { background: #283a3e; color: #bfe8f0; }
+button.camp { background: #5b6b2c; }
+button.camp:hover:not(:disabled) { background: #6e8034; }
 .hc-extra { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
 .relic { color: #e3c76b; }
 .item-detail, .trade-box, .ground { background: #151a10; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

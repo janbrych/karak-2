@@ -35,7 +35,13 @@ export const RULES = {
     mirraHeal: 1,
     vesnaShot: 1,
     sedkaLockpick: 1,
+    mine: 1,
+    build: 1,
+    train: 1,
   },
+
+  /** Těžba, stavby a družina (pravidla 15). */
+  camp: { stock: 4, maxUnits: 2, campHeal: 1, forgeBonus: 1 },
 
   rest: { heal: 1, healShrine: 2, mirraBonus: 1 },
   sedkaLockMin: 6,

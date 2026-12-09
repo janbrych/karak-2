@@ -7,7 +7,20 @@ import { OrbitControls } from "@react-three/drei";
 import { hexKey, maskOf, TILES, type Edge, type Hex, type TileDefId } from "@game/shared";
 import { GameCanvas } from "../scene/GameCanvas.tsx";
 import { Tile } from "../scene/Tile.tsx";
-import { tileCenter } from "../scene/style.ts";
+import { palette, tileCenter } from "../scene/style.ts";
+import { FLOOR_Y } from "../scene/tileLayout.ts";
+import { BUILDING_AT, BUILDING_SCALE, BuildingModel, Escort, StockPips } from "../scene/board/Camp.tsx";
+import * as THREE from "three";
+
+/** Stavby a zásoby (pravidla 15) – na stejném místě jako ve hře. */
+const CAMP: { key: string; building?: "tabor" | "kovarna" | "kasarna"; stock?: number; def?: "haj" | "potok" }[] = [
+  { key: "0,-1", building: "tabor" },
+  { key: "-1,0", building: "kasarna" },
+  { key: "1,0", building: "kovarna" },
+  { key: "-1,-1", stock: 4, def: "haj" },
+  { key: "2,0", stock: 3, def: "potok" },
+];
+const ESCORT_AT = tileCenter("1,-1" as never).setY(FLOOR_Y).add(new THREE.Vector3(0.6, 0, 0.5));
 
 /** Rozložení: Brána uprostřed, kolem ní ostatní typy (otevřené hrany míří k sousedům). */
 const LAYOUT: { hex: Hex; def: TileDefId; open: Edge[] }[] = [
@@ -38,11 +51,22 @@ export function TileDemo() {
           return <Tile key={`${key}-${round}`} def={def} reveal={{ from: open[0] === undefined ? null : open[0], delay: 0.3 + i * 0.35 }} openings={maskOf(open)} seed={key} position={tileCenter(key)}
             infected={def === "zamoreny" || (infected && hex.q < 0 && !TILES[def].safe)} />;
         })}
+        {CAMP.map((c, i) => (
+          <group key={c.key} position={tileCenter(c.key as never).setY(FLOOR_Y)}>
+            {c.building && (
+              <group position={BUILDING_AT} rotation={[0, -0.5, 0]} scale={BUILDING_SCALE}>
+                <BuildingModel kind={c.building} color={Object.values(palette.heroes)[i].accent} />
+              </group>
+            )}
+            {c.stock && c.def && <StockPips count={c.stock} kind={c.def} />}
+          </group>
+        ))}
+        <Escort units={["golem", "skret"]} target={ESCORT_AT} facing={0} color={palette.heroes.zar.accent} />
         <OrbitControls target={[0, 0, 0]} minDistance={3} maxDistance={30} maxPolarAngle={1.35} />
       </GameCanvas>
       <div className="panel gallery">
         <h1>Dlaždice</h1>
-        <p className="hint">Všech 11 typů, postupně se odkrývají. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>
+        <p className="hint">Všech 11 typů, postupně se odkrývají. Na Chodbě Tábor, v Síni Kasárna, na Rozcestí Kovárna, na háji a potoce zásoby; uprostřed družina. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>
         <div className="actions">
           <button className="small" onClick={() => setRound((r) => r + 1)}>Odkrýt znovu</button>
           <button className="secondary small" onClick={() => setInfected((v) => !v)}>

@@ -9,7 +9,8 @@ export const K = (q: number, r: number): HexKey => hexKey({ q, r });
 /** Položí dlaždici přímo na desku (bez pravidel pokládání). */
 export function put(state: GameState, key: HexKey, def: TileDefId, edges: Edge[], extra: Partial<TileState> = {}): TileState {
   const t: TileState = {
-    def, openings: maskOf(edges), monster: null, chest: false, items: [], infected: false,
+    def, openings: maskOf(edges), monster: null, chest: false, items: [], infected: false, building: null,
+    stock: def === "haj" || def === "potok" ? 4 : 0,
     order: Object.keys(state.board).length, ...extra,
   };
   state.board[key] = t;

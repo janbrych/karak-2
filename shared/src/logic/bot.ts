@@ -2,11 +2,12 @@
  * Počítačový hráč (vylepšení 8): jednoduchá strategie nad povolenými akcemi.
  *
  * Pořadí přání: dořešit čekající rozhodnutí (souboj, dlaždice, výměna) → sebrat poklad / otevřít truhlu →
- * při málo životech odpočívat → prozkoumávat → jít k pokladu, jinak náhodně → ukončit tah.
+ * cvičit / stavět / těžit → při málo životech odpočívat → prozkoumávat → jít k pokladu, jinak náhodně → ukončit tah.
  * Nikdy nevrátí akci, která není v `legalActions` – server ji navíc stejně zkontroluje.
  */
 import type { GameState, PlayerId } from "../types.ts";
 import { placementScore } from "./board.ts";
+import { TREASURES, type TreasureId } from "../content/items.ts";
 import { legalActions, type Action } from "./actions.ts";
 
 /** Kdo teď musí jednat: adresát nabídky výměny, jinak hráč na tahu. */
@@ -42,9 +43,25 @@ export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Ma
   if (roll.length) return roll.find((a) => a.jiskra) ?? roll[0];
 
   // poklady: radši volný slot než výměnu za starý předmět
-  const pickUp = of("pickUp");
+  // (výměna jen za silnější zbraň – jinak by bot předměty přehazoval dokola)
+  const pickUp = of("pickUp").filter((a) => {
+    if (!a.replace) return true;
+    const n = TREASURES[a.item as TreasureId], o = TREASURES[a.replace as TreasureId];
+    return n?.kind === "weapon" && o?.kind === "weapon" && n.bonus > o.bonus;
+  });
   if (pickUp.length) return pickUp.find((a) => !a.replace) ?? pickUp[0];
   if (of("openChest").length) return of("openChest")[0];
+
+  // družina a stavby (pravidla 15): cvičit, stavět Tábor → Kasárna → Kovárna, těžit
+  const trainA = of("train");
+  if (trainA.length) return trainA.find((a) => a.unit === "golem") ?? trainA[0];
+  const buildA = of("build");
+  for (const b of ["tabor", "kasarna", "kovarna"] as const) {
+    const a = buildA.find((x) => x.building === b);
+    if (a && rnd() < 0.8) return a;
+  }
+  const mineA = of("mine");
+  if (mineA.length && rnd() < 0.9) return mineA[0];
 
   // málo životů → odpočinek
   const rest = of("rest");
@@ -58,6 +75,14 @@ export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Ma
   const moves = of("move").filter((a) => p.hp > 2 || !state.board[a.to]?.monster);
   const loot = moves.filter((a) => state.board[a.to]?.chest || (state.board[a.to]?.items.length ?? 0) > 0);
   if (loot.length) return pick(loot);
+  // k surovinám (háj, potok se zásobami) nebo zpět do vlastních Kasáren, když je na družinu
+  const camp = moves.filter((a) => {
+    const t = state.board[a.to];
+    if (!t || t.monster) return false;
+    if (t.stock > 0 && !t.infected) return true;
+    return t.building?.kind === "kasarna" && t.building.owner === id && p.units.length < 2 && (p.res.houby >= 2 || p.res.krystaly >= 3);
+  });
+  if (camp.length && rnd() < 0.5) return pick(camp);
   if (moves.length && rnd() < 0.7) return pick(moves);
 
   if (rest.length && p.hp < p.maxHp) return rest[0];

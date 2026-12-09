@@ -1,6 +1,6 @@
 /** České texty pro akce a události – sdílí je panel akcí, log i budoucí 3D UI. */
 import {
-  CURSES, MONSTERS, PILES, TILES, TREASURES, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
+  BUILDINGS, CURSES, MONSTERS, PILES, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
 } from "@game/shared";
 
 
@@ -30,6 +30,13 @@ export function actionLabel(a: Action, g: PublicGame): string {
     case "castSpell": return `Seslat ${itemName(a.spell)}${a.target ? ` → ${a.target}` : ""}`;
     case "burn": return a.target ? `Spálit spory vedle (${a.target})` : "Spálit spory";
     case "rest": return "Odpočinout";
+    case "mine": {
+      const t = g.turn ? g.board[g.players[g.turn.player]?.pos] : undefined;
+      const r = t?.def === "potok" ? RESOURCES.krystaly : RESOURCES.houby;
+      return `${r.icon} Těžit ${r.name.toLowerCase()} (zbývá ${t?.stock ?? 0})`;
+    }
+    case "build": return `${BUILDINGS[a.building].icon} Postavit ${BUILDINGS[a.building].name} (${costText(BUILDINGS[a.building].cost)})`;
+    case "train": return `${UNITS[a.unit].icon} Vycvičit ${UNITS[a.unit].name} (${costText(UNITS[a.unit].cost)})`;
     case "mirraHeal": return `Vyléčit ${who(g, a.target)}`;
     case "offerTrade": return `Nabídnout výměnu ${who(g, a.to)}`;
     case "respondTrade": return a.accept ? "Přijmout výměnu" : "Odmítnout výměnu";
@@ -61,6 +68,12 @@ export function eventText(e: GameEvent, g: PublicGame): string {
     case "burn": return `${who(g, e.player)} spálil(a) spory.`;
     case "infect": return `Spory zamořily ${tileName(g, e.pos)}.`;
     case "sporeRoll": return `Konec kola – kostka ${e.die}, Sporoměr ${e.spore}.`;
+    case "mine": return `${who(g, e.player)} vytěžil(a) ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
+    case "build": return `${who(g, e.player)} postavil(a) ${BUILDINGS[e.building].name} na ${tileName(g, e.pos)}.`;
+    case "train": return `${who(g, e.player)} vycvičil(a): ${UNITS[e.unit].name}.`;
+    case "unitLost": return e.saved
+      ? `${UNITS[e.unit].name} schytal zásah místo ${who(g, e.player)} a rozpadl se.`
+      : `${who(g, e.player)} přišel/přišla o jednotku: ${UNITS[e.unit].name}.`;
     case "queenHit": return `${who(g, e.player)} zasáhl(a) královnu! Zbývá ${e.hpLeft}.`;
     case "gameOver": return e.result.kind === "win"
       ? `Konec hry! Vítěz: ${e.result.winners.map((w) => who(g, w)).join(", ")}.`

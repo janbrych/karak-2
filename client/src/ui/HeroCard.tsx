@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import {
-  HEROES, MONSTERS, RULES, TREASURES, type Action, type ItemId, type PlayerState, type PublicGame,
+  BUILDINGS, HEROES, MONSTERS, RES_IDS, RESOURCES, RULES, TREASURES, UNITS, armyBonus, type Action, type ItemId, type PlayerState, type PublicGame,
 } from "@game/shared";
 import { actionLabel, itemName } from "./text.ts";
 import { BOARD_ACTION, fameOf, portrait } from "./Hud.tsx";
@@ -67,6 +67,7 @@ export function HeroCard({ game, me, legal, onAction }: {
           <p className="hc-stats">
             <span className="hp">{"❤".repeat(Math.max(0, p.hp))}<span className="lost">{"❤".repeat(Math.max(0, p.maxHp - p.hp))}</span></span>
             <span title="Síla – přičítá se k hodu">💪 {hero.strength >= 0 ? "+" : ""}{hero.strength}</span>
+            {armyBonus(p) > 0 && <span title="Družina a Kovárna – přičítá se k hodu">⚑ +{armyBonus(p)}</span>}
             <span className="fame">★ {fameOf(p)}</span>
           </p>
           <p className="hc-ability"><b>{hero.ability}:</b> {hero.abilityText}</p>
@@ -86,6 +87,23 @@ export function HeroCard({ game, me, legal, onAction }: {
           )}
         </p>
       )}
+
+      <div className="camp-row" data-testid="camp">
+        {RES_IDS.map((r) => (
+          <span key={r} className="res" title={`${RESOURCES[r].name} – těží se na dlaždici ${r === "houby" ? "Houbový háj" : "Podzemní potok"}`}>
+            {RESOURCES[r].icon} <b>{p.res?.[r] ?? 0}</b>
+          </span>
+        ))}
+        <span className="army" title={`Družina (max. ${RULES.camp.maxUnits}) – jednotky se cvičí v Kasárnách`}>
+          {Array.from({ length: RULES.camp.maxUnits }, (_, i) => {
+            const u = p.units?.[i];
+            return <span key={i} className={`unit${u ? "" : " empty"}`} title={u ? `${UNITS[u].name}: ${UNITS[u].text}` : "Volné místo v družině"}>{u ? UNITS[u].icon : "·"}</span>;
+          })}
+        </span>
+        {(p.built ?? []).map((b) => (
+          <span key={b} className="built" title={`${BUILDINGS[b].name}: ${BUILDINGS[b].text}`}>{BUILDINGS[b].icon}</span>
+        ))}
+      </div>
 
       {open && (
         <div className="item-detail">
@@ -111,7 +129,8 @@ export function HeroCard({ game, me, legal, onAction }: {
       {(bar.length > 0 || mates.length > 0) && (
         <div className="actions" data-testid="actions">
           {bar.map((a, i) => (
-            <button key={i} className={a.type === "endTurn" || (a.type === "respondTrade" && !a.accept) ? "secondary small" : "small"}
+            <button key={i} className={`${a.type === "endTurn" || (a.type === "respondTrade" && !a.accept) ? "secondary small" : "small"}${a.type === "build" || a.type === "train" || a.type === "mine" ? " camp" : ""}`}
+              title={a.type === "build" ? BUILDINGS[a.building].text : a.type === "train" ? UNITS[a.unit].text : undefined}
               onClick={() => onAction(a)}>
               {actionLabel(a, game)}
             </button>

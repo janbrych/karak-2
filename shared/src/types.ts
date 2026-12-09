@@ -10,6 +10,7 @@ import type { HeroId } from "./content/heroes.ts";
 import type { MonsterId } from "./content/monsters.ts";
 import type { ItemId, RelicId, SpellId, TreasureId, WeaponId } from "./content/items.ts";
 import type { PileId, TileCard, TileDefId } from "./content/tiles.ts";
+import type { BuildingId, Cost, ResId, UnitId } from "./content/camp.ts";
 import type { RngState } from "./rng.ts";
 
 export type PlayerId = string;
@@ -58,9 +59,19 @@ export type PlayerState = {
   relics: RelicId[];
   trophies: MonsterId[];
 
+  /** Vytěžené suroviny (pravidla 15). */
+  res: Cost;
+  /** Družina – vycvičené jednotky. */
+  units: UnitId[];
+  /** Postavené budovy (každý druh max. jednou). */
+  built: BuildingId[];
+
   fame: FameBreakdown;
   stats: PlayerStats;
 };
+
+/** Budova na dlaždici. */
+export type Building = { kind: BuildingId; owner: PlayerId };
 
 export type TileState = {
   def: TileDefId;
@@ -71,6 +82,10 @@ export type TileState = {
   /** Předměty ležící na dlaždici (klíče, zahozené / upuštěné poklady). */
   items: ItemId[];
   infected: boolean;
+  /** Budova (Tábor, Kovárna, Kasárna), nebo null. */
+  building: Building | null;
+  /** Zbývající suroviny k vytěžení (háj, potok), jinde 0. */
+  stock: number;
   /** Pořadí položení – pro animaci a log. */
   order: number;
 };
@@ -161,6 +176,10 @@ export type GameEvent =
   | { type: "burn"; player: PlayerId; pos: HexKey }
   | { type: "infect"; pos: HexKey }
   | { type: "sporeRoll"; die: number; spore: number }
+  | { type: "mine"; player: PlayerId; pos: HexKey; res: ResId }
+  | { type: "build"; player: PlayerId; pos: HexKey; building: BuildingId }
+  | { type: "train"; player: PlayerId; unit: UnitId }
+  | { type: "unitLost"; player: PlayerId; unit: UnitId; saved: boolean }
   | { type: "queenHit"; player: PlayerId; hpLeft: number }
   | { type: "gameOver"; result: GameResult };
 

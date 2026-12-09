@@ -7,7 +7,7 @@
  * Tvar odpovídá `WireGame` ve `shared/src/view.ts`.
  */
 import { schema, t, type ArraySchema, type MapSchema } from "@colyseus/schema";
-import { publicView, toWireTurn, type GameState } from "@game/shared";
+import { buildingToWire, publicView, toWireTurn, type GameState } from "@game/shared";
 
 export const FameSchema = schema({
   trophies: t.uint8(), chests: t.uint8(), relics: t.uint8(), queen: t.uint8(), spores: t.uint8(),
@@ -16,6 +16,8 @@ export const FameSchema = schema({
 export const StatsSchema = schema({
   kills: t.uint16(), explored: t.uint16(), falls: t.uint16(), burned: t.uint16(),
 }, "Stats");
+
+export const ResSchema = schema({ houby: t.uint8(), krystaly: t.uint8() }, "Res");
 
 export const GamePlayerSchema = schema({
   id: t.string(),
@@ -35,6 +37,9 @@ export const GamePlayerSchema = schema({
   hasKey: t.boolean(),
   relics: t.array("string"),
   trophies: t.array("string"),
+  res: t.ref(ResSchema),
+  units: t.array("string"),
+  built: t.array("string"),
   fame: t.ref(FameSchema),
   stats: t.ref(StatsSchema),
 }, "GamePlayer");
@@ -46,6 +51,8 @@ export const TileSchema = schema({
   chest: t.boolean(),
   items: t.array("string"),
   infected: t.boolean(),
+  building: t.string(),
+  stock: t.uint8(),
   order: t.uint16(),
 }, "Tile");
 
@@ -107,7 +114,7 @@ function syncMap<S, V>(map: MapSchema<S>, record: Record<string, V>, create: () 
 }
 
 const PLAYER_KEYS = ["id", "name", "seat", "connected", "ready", "pos", "hp", "maxHp", "poison", "stunned", "hasKey"];
-const TILE_KEYS = ["def", "openings", "chest", "infected", "order"];
+const TILE_KEYS = ["def", "openings", "chest", "infected", "stock", "order"];
 const TURN_KEYS = ["player", "ab", "explored", "burnFameGiven", "lockpickUsed", "cameFrom", "pending", "trade", "over"];
 
 /** Úplný stav hry → Schema (jen veřejná část, jen změny). */
@@ -126,6 +133,9 @@ export function syncGame(s: GameSchemaType, game: GameState): void {
     syncArray(ps.spells, p.spells);
     syncArray(ps.relics, p.relics);
     syncArray(ps.trophies, p.trophies);
+    syncArray(ps.units, p.units);
+    syncArray(ps.built, p.built);
+    assign(ps.res as unknown as Obj, p.res, ["houby", "krystaly"]);
     assign(ps.fame as unknown as Obj, p.fame, ["trophies", "chests", "relics", "queen", "spores"]);
     assign(ps.stats as unknown as Obj, p.stats, ["kills", "explored", "falls", "burned"]);
   });
@@ -134,6 +144,8 @@ export function syncGame(s: GameSchemaType, game: GameState): void {
     assign(ts as unknown as Obj, tile as unknown as Obj, TILE_KEYS);
     const monster = tile.monster ?? "";
     if (ts.monster !== monster) ts.monster = monster;
+    const building = buildingToWire(tile.building);
+    if (ts.building !== building) ts.building = building;
     syncArray(ts.items, tile.items);
   });
 

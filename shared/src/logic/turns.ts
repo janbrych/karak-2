@@ -10,6 +10,7 @@ import { poisonAtTurnEnd } from "./abilities.ts";
 import { adjacentConnected, buildPiles, buildMonsterBag, buildTreasureBag, infectedCount, initialBoard, isConnected } from "./board.ts";
 import { beginTurn, createPlayer, fail, ok, pushLog, type ActionResult } from "./common.ts";
 import { applyTurnStart } from "./rest.ts";
+import { campHealAtTurnEnd } from "./camp.ts";
 import { addSpore, infect } from "./spores.ts";
 
 export type LobbyPlayer = { id: PlayerId; name: string; hero: HeroId };
@@ -87,6 +88,7 @@ export function endTurn(state: GameState, playerId: PlayerId): ActionResult {
 function finishTurn(state: GameState, playerId: PlayerId, events: GameEvent[]): void {
   poisonAtTurnEnd(state, state.players[playerId], events);
   if (state.result) return;
+  campHealAtTurnEnd(state, state.players[playerId], events);
   advance(state, playerId, events);
 }
 

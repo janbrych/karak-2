@@ -5,7 +5,7 @@
  *  1. `combatRoll({ jiskra })` – volitelně Ohnivá jiskra (+3), server hodí 2k6.
  *  2. Když hráč neprohrál/neremízoval, nebo nemá Přehoz osudu, souboj se hned vyhodnotí.
  *     Jinak čeká `combatReroll(use)`.
- *  útok = 2k6 + síla hrdiny + zbraně + jiskra − jed. Dvě 6 = výhra, dvě 1 = prohra.
+ *  útok = 2k6 + síla hrdiny + zbraně + družina a Kovárna + jiskra − jed. Dvě 6 = výhra, dvě 1 = prohra.
  * Po souboji tah končí.
  */
 import { RULES } from "../config.ts";
@@ -21,6 +21,7 @@ import { winGame } from "./endgame.ts";
 import { addPoison, damage } from "./health.ts";
 import { consumeSpell, drawTreasure, gainTreasure, hasSpell, weaponBonus } from "./items.ts";
 import { addSpore, burnSpores, infect } from "./spores.ts";
+import { armyBonus, armyTakesLoss } from "./camp.ts";
 
 export type CombatOutcome = "win" | "draw" | "loss";
 
@@ -35,7 +36,7 @@ export function enemyStrength(state: GameState, target: HexKey): number {
 /** Bonus hrdiny k hodu (bez kostek a bez jiskry). */
 export function attackBonus(p: PlayerState, vsQueen: boolean): number {
   const str = p.hero ? HEROES[p.hero].strength : 0;
-  return str + weaponBonus(p.weapons, vsQueen) - p.poison;
+  return str + weaponBonus(p.weapons, vsQueen) + armyBonus(p) - p.poison;
 }
 
 export function outcome(dice: [number, number], attack: number, strength: number): CombatOutcome {
@@ -160,7 +161,7 @@ function resolve(state: GameState, p: PlayerState, c: CombatPending, events: Gam
       retreat();
     } else {
       retreat();
-      damage(state, p, RULES.queen.lossDamage, "Houbová královna", events);
+      if (!armyTakesLoss(p, events)) damage(state, p, RULES.queen.lossDamage, "Houbová královna", events);
       addSpore(state, RULES.queen.lossSpore, events);
     }
     pushLog(state, events);
@@ -186,6 +187,8 @@ function resolve(state: GameState, p: PlayerState, c: CombatPending, events: Gam
     retreat();
     if (c.ranged && p.hero === "vesna") {
       // Foukačka: prohra bez zranění
+    } else if (armyTakesLoss(p, events)) {
+      // golem schytal zásah
     } else if (def.onLoss === "poison") addPoison(state, p, events);
     else if (def.onLoss === "damage2") damage(state, p, 2, def.name, events);
     else {

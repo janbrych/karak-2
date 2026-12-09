@@ -73,7 +73,7 @@ export function initialBoard(): Board {
   return {
     [START_KEY]: {
       def: "brana", openings: TILES.brana.patterns[0], monster: null, chest: false,
-      items: [], infected: false, order: 0,
+      items: [], infected: false, building: null, stock: 0, order: 0,
     },
   };
 }
@@ -266,6 +266,7 @@ export function placeTileAt(
   const def = TILES[card.def];
   const tile: TileState = {
     def: card.def, openings, monster: null, chest: false, items: [], infected: false,
+    building: null, stock: card.def === "haj" || card.def === "potok" ? RULES.camp.stock : 0,
     order: Object.keys(state.board).length,
   };
   state.board[pos] = tile;

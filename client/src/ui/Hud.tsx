@@ -3,7 +3,7 @@
  * čí je tah a log událostí. Karta hrdiny a inventář jsou v `HeroCard.tsx` (krok 5.8).
  */
 import { useEffect, useRef, useState } from "react";
-import { CURSES, HEROES, RULES, type Action, type GameEvent, type PlayerState, type PublicGame } from "@game/shared";
+import { BUILDINGS, CURSES, HEROES, RESOURCES, RES_IDS, RULES, UNITS, type Action, type GameEvent, type PlayerState, type PublicGame } from "@game/shared";
 import { eventText } from "./text.ts";
 import { tipFor } from "./tips.ts";
 import type { LobbyView } from "../net.ts";
@@ -17,6 +17,7 @@ const EVENT_MARK: Record<GameEvent["type"], [string, string]> = {
   combat: ["⚔", "combat"], damage: ["−", "danger"], heal: ["+", "heal"], poison: ["☠", "poison"], curse: ["✶", "poison"],
   fall: ["✝", "danger"], item: ["◆", "item"], chest: ["▣", "item"], burn: ["♨", "fire"], infect: ["❋", "poison"],
   sporeRoll: ["⚄", "spore"], queenHit: ["♛", "combat"], gameOver: ["★", "turn"],
+  mine: ["⛏", "item"], build: ["⌂", "item"], train: ["⚑", "heal"], unitLost: ["✕", "danger"],
 };
 
 export function Hud(props: {
@@ -108,6 +109,7 @@ function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boo
           {p.poison > 0 && <span className="tag poison" title={`Jed ${p.poison} – na konci tahu −1 ❤`}>☠{p.poison}</span>}
           {p.curse && <span className="tag curse" title={`${CURSES[p.curse].name}: ${CURSES[p.curse].text}`}>✶ {CURSES[p.curse].name}</span>}
           {p.stunned && <span className="tag">omráčen</span>}
+          <CampTags p={p} />
           {!p.connected && <span className="tag">odpojen</span>}
           {turn !== null && (
             <span className="ab" title={`Akční body: ${turn}`}>
@@ -117,6 +119,26 @@ function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boo
         </div>
       </div>
     </li>
+  );
+}
+
+/** Suroviny, družina a budovy hráče – malé značky v řádku hráče. */
+export function CampTags({ p }: { p: PlayerState }) {
+  const res = RES_IDS.filter((r) => (p.res?.[r] ?? 0) > 0);
+  return (
+    <>
+      {res.map((r) => <span key={r} className="tag res" title={RESOURCES[r].name}>{RESOURCES[r].icon}{p.res[r]}</span>)}
+      {(p.units ?? []).length > 0 && (
+        <span className="tag army" title={`Družina: ${p.units.map((u) => UNITS[u].name).join(", ")}`}>
+          ⚑ {p.units.map((u) => UNITS[u].icon).join("")}
+        </span>
+      )}
+      {(p.built ?? []).length > 0 && (
+        <span className="tag built" title={`Budovy: ${p.built.map((b) => BUILDINGS[b].name).join(", ")}`}>
+          {p.built.map((b) => BUILDINGS[b].icon).join("")}
+        </span>
+      )}
+    </>
   );
 }
 

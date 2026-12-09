@@ -56,3 +56,15 @@ V menu **🤖 Hrát sám** + počet soupeřů (1–4). Server založí místnost
 | Prorazit zeď | když nic nejde položit nikam (a Srdce ještě není), za 2 AB vedle hrdiny | `breakWallOptions` |
 | Podzemní krajina | nové dlaždice Houbový háj (obří houby) a Podzemní potok (voda), svítící mech na stěnách, louže v síních | `tileLayout.ts` (`tileDecor`), `Tile.tsx` |
 | Bot | pokládá na místo s nejvíc napojeními a novými průchody | `logic/bot.ts` (`placementScore`) |
+
+## Těžba, stavby a družina (pravidla 2.1)
+
+Inspirace „jako Karak 2“ – budovy a jednotky, ale pravidla vlastní (viz PRAVIDLA.md, kapitola 15).
+
+| Co | Jak | Kde |
+|---|---|---|
+| Suroviny | Těžit (1 AB) na háji 🍄 / potoce 💎, zásoba 4, zamořené ne | `logic/camp.ts` (`mine`), `content/camp.ts` |
+| Budovy | Tábor (oživení + léčení), Kovárna (+1 útok), Kasárna (cvičení) – každá 1× na hráče | `build`, `scene/board/Camp.tsx` (`BuildingModel`) |
+| Družina | Skřet +1, Golem +2 a schytá zásah, max. 2, při pádu uteče | `train`, `armyBonus`, `armyTakesLoss`, `Escort` (cupitají za hrdinou) |
+| UI | suroviny, družina a budovy na kartě hrdiny i v řádku hráče, tlačítka akcí s popisem, tipy | `HeroCard.tsx`, `Hud.tsx`, `tips.ts` |
+| Bot | těží, staví Tábor → Kasárna → Kovárna, cvičí golema; opraven nekonečný přehazovací cyklus předmětů | `logic/bot.ts` |

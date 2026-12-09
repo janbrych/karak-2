@@ -19,6 +19,8 @@ import { canRest, rest } from "./rest.ts";
 import { endTurn } from "./turns.ts";
 import { SPELLS, TREASURES } from "../content/items.ts";
 import { RULES } from "../config.ts";
+import type { BuildingId, UnitId } from "../content/camp.ts";
+import { build, buildOptions, mine, mineTarget, train, trainOptions } from "./camp.ts";
 
 export type Action =
   | { type: "move"; to: HexKey }
@@ -34,6 +36,9 @@ export type Action =
   | { type: "castSpell"; spell: SpellId; target?: HexKey }
   | { type: "burn"; target?: HexKey }
   | { type: "rest" }
+  | { type: "mine" }
+  | { type: "build"; building: BuildingId }
+  | { type: "train"; unit: UnitId }
   | { type: "mirraHeal"; target: PlayerId }
   | { type: "offerTrade"; to: PlayerId; give: ItemId[]; take: ItemId[] }
   | { type: "respondTrade"; accept: boolean }
@@ -55,6 +60,9 @@ export function applyAction(state: GameState, playerId: PlayerId, a: Action): Ac
     case "castSpell": return castSpell(state, playerId, a.spell, a.target);
     case "burn": return burn(state, playerId, a.target);
     case "rest": return rest(state, playerId);
+    case "mine": return mine(state, playerId);
+    case "build": return build(state, playerId, a.building);
+    case "train": return train(state, playerId, a.unit);
     case "mirraHeal": return mirraHeal(state, playerId, a.target);
     case "offerTrade": return offerTrade(state, playerId, a.to, a.give, a.take);
     case "respondTrade": return respondTrade(state, playerId, a.accept);
@@ -122,6 +130,9 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
     if (ab.kind === "shoot") for (const t of ab.targets) out.push({ type: "shoot", target: t });
     if (ab.kind === "lockpick") out.push({ type: "openChest", lockpick: true });
   }
+  if (mineTarget(state, playerId)) out.push({ type: "mine" });
+  for (const building of buildOptions(state, playerId)) out.push({ type: "build", building });
+  for (const unit of trainOptions(state, playerId)) out.push({ type: "train", unit });
   if (canRest(state, playerId)) out.push({ type: "rest" });
   out.push({ type: "endTurn" });
   return out;

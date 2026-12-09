@@ -1,6 +1,6 @@
 # Pravidla – Sežeru haze jako jerky
 
-> **Verze 2.0.** Kompletní pravidla, odpovídají hodnotám v kódu (`shared/src/config.ts`) a hře v prohlížeči.
+> **Verze 2.1.** Kompletní pravidla, odpovídají hodnotám v kódu (`shared/src/config.ts`) a hře v prohlížeči.
 > Proti 1.1: **průzkum z kupek** – dlaždice se táhne z jedné ze tří kupek a pokládá kamkoli k desce v libovolném natočení
 > (kap. [4.2](#42-akce--hráč-má-3-akční-body-ab-ve-hře-2-hráčů-4-ab) a [10.2](#102-pokládání-při-průzkumu)), nové dlaždice
 > Houbový háj a Podzemní potok, hra sám proti počítači (kap. [14](#14-hraní-online)).
@@ -11,7 +11,8 @@
 4. [Průběh tahu](#4-průběh-tahu) · 5. [Konec kola](#5-konec-kola--houba-roste) · 6. [Souboj](#6-souboj) ·
 7. [Hrdinové](#7-hrdinové) · 8. [Příšery a královna](#8-příšery-a-královna) · 9. [Předměty](#9-předměty) ·
 10. [Dlaždice](#10-dlaždice) · 11. [Zranění, léčení, kletby, smrt](#11-zranění-léčení-kletby-smrt) ·
-12. [Tahák](#12-tahák) · 13. [Slovníček](#13-slovníček) · 14. [Hraní online](#14-hraní-online)
+12. [Tahák](#12-tahák) · 13. [Slovníček](#13-slovníček) · 14. [Hraní online](#14-hraní-online) ·
+15. [Těžba, stavby a družina](#15-těžba-stavby-a-družina)
 
 ## 1. Přehled
 - **Hráči:** 2–5, online, každý ovládá jednoho hrdinu
@@ -88,12 +89,16 @@ Tah hráče má 3 fáze:
 | **Odpočinek** | 2 AB | Na svatyni: vyléčíš 2 životy, odstraníš všechen jed a kletbu; jinde: 1 život a 1 jed |
 | **Spálit spory** | 2 AB | Odstraní zamoření z tvé dlaždice, Sporoměr −1 |
 | **Schopnost hrdiny** | dle karty | Např. Mirra – Odvar 1 AB, Vesna – Foukačka 1 AB _(viz 7)_ |
+| **Těžit** | 1 AB | Na Houbovém háji (+1 🍄) nebo Podzemním potoce (+1 💎), dokud mají zásoby a nejsou zamořené _(viz 15)_ |
+| **Postavit budovu** | 1 AB + suroviny | Tábor, Kovárna nebo Kasárna na volné dlaždici _(viz 15)_ |
+| **Vycvičit jednotku** | 1 AB + suroviny | Ve vlastních Kasárnách, družina max. 2 _(viz 15)_ |
 | **Prorazit zeď** | 2 AB | **Jen když vrchní dlaždici žádné kupky nejde položit nikam** a Srdce chrámu ještě nebylo objeveno: dlaždice se položí vedle tebe a otevře ti průchod |
 
 Akce lze libovolně kombinovat a opakovat, dokud máš AB. Nevyužité AB propadají.
 
 ### 4.3 Konec tahu
 - Stojíš-li na **zamořené dlaždici**, dostaneš 1 žeton jedu.
+- Stojíš-li ve **svém Táboře**, vyléčíš 1 život _(viz 15)_.
 - Tah přechází na dalšího hráče.
 
 ## 5. Konec kola – houba roste
@@ -119,7 +124,7 @@ Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro vše
 3. **Po hodu** může hrdina použít kouzla „po hodu“ (Přehoz osudu).
 4. Spočítá se **útok hrdiny**:
 
-   **útok = 2k6 + síla hrdiny + bonusy zbraní + bonusy kouzel − postihy** _(postihy viz 11)_
+   **útok = 2k6 + síla hrdiny + bonusy zbraní + bonusy kouzel + družina a Kovárna − postihy** _(postihy viz 11, družina viz 15)_
 
 5. Porovná se se **sílou příšery**.
 
@@ -134,6 +139,7 @@ Hráči tak musí balancovat: honit poklady pro sebe, nebo pálit spory pro vše
 - **Dvě šestky** = vždy výhra. **Dvě jedničky** = vždy prohra.
 - Příšera, která zůstala, čeká na dlaždici – kdokoli s ní může bojovat později.
 - Proti **Houbové královně** platí její zvláštní pravidla (viz 8).
+- **Družina při prohře** _(viz 15)_: Krystalový golem schytá zásah místo hrdiny (hrdina nic neztratí), jinak padne jeden Houbový skřet.
 
 ### 6.4 Příklad
 Borek s Kamenným palcátem (+2) vstoupí na Doupě, vylosuje se **Muchomůrkový obr (síla 10)**.
@@ -404,7 +410,8 @@ Když hrdina klesne na **0 životů**, **padne do podhoubí**:
 1. Jeho **kouzla a klíč** zůstanou ležet na dlaždici, kde padl – při pádu v souboji je to dlaždice,
    kam ustoupil, ne doupě příšery (kdokoli je může sebrat).
    **Zbraně a relikvie** si nechá.
-2. Figurka se přesune na **nejbližší objevenou Svatyni** (nebo Bránu chrámu).
+2. Figurka se přesune do **svého Tábora**, jinak na **nejbližší objevenou Svatyni** (nebo Bránu chrámu).
+   **Družina se rozuteče** – hrdina přijde o všechny jednotky.
 3. Jed a kletba zmizí, životy se nastaví na **polovinu maxima** (zaokrouhleno nahoru).
 4. Hrdina je **omráčený** – vynechá příští tah. Když padne na jed na začátku svého tahu,
    vynechá rovnou tento tah.
@@ -424,9 +431,10 @@ Hrdina tedy nikdy nevypadne ze hry, ale pád ho stojí čas, předměty a zhorš
 | Odpočinek | 2 |
 | Spálit spory (Žár 1) | 2 |
 | Prorazit zeď (jen bez volného průchodu) | 2 |
+| Těžit / postavit / vycvičit (+ suroviny) | 1 |
 | Kouzlo, sebrat / zahodit předmět | 0 |
 
-**Souboj:** 2k6 + zbraně + kouzla − jed **>** síla příšery = výhra · rovnost = ústup · méně = −1 život a ústup · po souboji konec tahu
+**Souboj:** 2k6 + zbraně + kouzla + družina − jed **>** síla příšery = výhra · rovnost = ústup · méně = −1 život a ústup · po souboji konec tahu
 **Konec kola:** k6 směr šíření spor · 6 = Sporoměr +1 · každých 5 zamořených = Sporoměr +1
 **Konec hry:** královna 0 životů → nejvíc slávy vyhrává · Sporoměr 12 → prohrávají všichni
 
@@ -470,3 +478,49 @@ Pravidla hlídá **server** – klient jen ukazuje, co smí hráč udělat. Kost
 
 - **Rychlé reakce** 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou pro všechny hráče, nejvýš 1 za 1,5 s.
 - **⚙ Nastavení:** hlasitost a _Méně animací_ (kamera nepluje ani se netočí; výchozí podle nastavení systému).
+
+## 15. Těžba, stavby a družina
+
+Chrám není jen k vykrádání – dá se v něm i zabydlet. Hrdina těží suroviny, staví si budovy
+a cvičí družinu, která mu pomáhá v souboji. Pravidla jsou vlastní (inspirace deskovkami typu Karak,
+žádná kopie). Čísla jsou v `shared/src/content/camp.ts` a `RULES.camp` v `shared/src/config.ts`.
+
+### 15.1 Suroviny
+| Surovina | Kde se těží | Zásoba na dlaždici |
+|---|---|---|
+| 🍄 **Houby** | Houbový háj | 4 |
+| 💎 **Krystaly** | Podzemní potok | 4 |
+
+- **Těžit** stojí 1 AB, dá +1 surovinu a ubere 1 ze zásoby dlaždice. Těžit jde víckrát za tah.
+- **Zamořená dlaždice se těžit nedá** – nejdřív spal spory.
+- Zbývající zásobu ukazují malé houbičky / krystalky na dlaždici.
+
+### 15.2 Budovy
+Postavit stojí **1 AB + suroviny**. Stavět jde jen na dlaždici bez symbolu – **Chodba, Rozcestí,
+Velká síň, Houbový háj, Podzemní potok** – a jen když na ní není příšera, truhla, zamoření ani jiná budova.
+Každý druh budovy může mít hráč **jen jednou**. Budovy se nedají zbourat.
+
+| Budova | Cena | Co umí |
+|---|---|---|
+| ⛺ **Tábor** | 2 🍄 | Po pádu se probereš tady (místo u Svatyně). Konec tahu v Táboře = **+1 ❤** |
+| ⚒ **Kovárna** | 1 🍄 + 2 💎 | **+1 k útoku** v každém souboji |
+| 🛡 **Kasárna** | 2 🍄 + 2 💎 | Když v nich stojíš, cvičíš jednotky |
+
+### 15.3 Družina
+Vycvičit stojí **1 AB + suroviny** a jde jen **ve vlastních Kasárnách**. Družina má nejvýš **2 jednotky**
+a chodí s hrdinou (na desce cupitají za ním).
+
+| Jednotka | Cena | Síla | Při prohraném souboji |
+|---|---|---|---|
+| 🍄 **Houbový skřet** | 2 🍄 | +1 | Jeden skřet padne (hrdina dostane zásah normálně) |
+| 💎 **Krystalový golem** | 3 💎 | +2 | Schytá zásah **místo hrdiny** a rozpadne se |
+
+- Remíza ani výhra jednotky nestojí.
+- Při **pádu** hrdiny (0 životů) se celá družina rozuteče.
+- Platí i proti Houbové královně (golem schytá i její 2 zásahy, Sporoměr +1 ale stejně přibude).
+
+### 15.4 Proč to tak je (balanc)
+- Háj a potok jsou v balíčku vždy aspoň po 2 kusech (`keepMin`), takže suroviny jsou vzácné a o háj se dá soupeřit.
+- Plná družina (golem + skřet) dá +3 – jako nejlepší zbraň, ale stojí ~3 tahy těžby a stavění a dá se ztratit.
+- Tábor zkracuje cestu zpět po pádu, a tím zmírňuje trest za riskování.
+- Počítačoví hráči těží, staví (Tábor → Kasárna → Kovárna) a cvičí taky.

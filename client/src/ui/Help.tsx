@@ -13,12 +13,14 @@ export function Help({ onClose }: { onClose: () => void }) {
         <ul>
           <li>Máš <b>{RULES.ab} akční body</b> (ve dvou hráčích {RULES.abTwoPlayers}). Zelené šestiúhelníčky u jména.</li>
           <li><span className="dot move" /> 👣 <b>Jít</b> na sousední pole – 1 AB za krok, jen otevřenými průchody.</li>
-          <li><span className="dot explore" /> 🧭 <b>Prozkoumat</b> – za průchodem se objeví nová dlaždice. Otoč ji a polož. Pak už se v tahu nehýbeš.</li>
+          <li>🧭 <b>Prozkoumat</b> (1 AB, jednou za tah) – táhni dlaždici z jedné ze tří kupek dole, polož ji kamkoli k desce a otoč ⟲ ⟳ (aspoň jeden průchod musí navazovat).</li>
           <li>♨ <b>Spálit spory</b> na zamořené dlaždici ({RULES.cost.burn} AB) – sníží Sporoměr a dá slávu.</li>
           <li>Odpočinek ({RULES.cost.rest} AB) léčí, na svatyni víc. Truhlu otevře klíč.</li>
+          <li>⛏ <b>Těžit</b> ({RULES.cost.mine} AB) na Houbovém háji 🍄 a Podzemním potoce 💎. Za suroviny <b>postav</b> Tábor ⛺, Kovárnu ⚒ nebo Kasárna 🛡
+            a v Kasárnách <b>vycvič družinu</b> (skřet +1, golem +2 a schytá zásah).</li>
         </ul>
         <h2>Souboj</h2>
-        <p>Vstup na příšeru = souboj. Hodíš <b>2 kostkami</b> + síla hrdiny + zbraně. Víc než síla příšery = výhra
+        <p>Vstup na příšeru = souboj. Hodíš <b>2 kostkami</b> + síla hrdiny + zbraně + družina. Víc než síla příšery = výhra
           (trofej a sláva), stejně = ústup, míň = zranění. Dvě šestky vždy vyhrají, dvě jedničky vždy prohrají.</p>
         <h2>Ovládání</h2>
         <p className="keys">

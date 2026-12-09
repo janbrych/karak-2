@@ -8,6 +8,7 @@
 import { EDGES, type Edge, type HexKey } from "./hex.ts";
 import { SPELLS, TREASURES, type ItemId, type SpellId } from "./content/items.ts";
 import { PILE_IDS, type PileId } from "./content/tiles.ts";
+import { BUILDING_IDS, UNIT_IDS, type BuildingId, type UnitId } from "./content/camp.ts";
 import type { Action } from "./logic/actions.ts";
 
 const KEY_RE = /^-?\d{1,3},-?\d{1,3}$/;
@@ -53,6 +54,11 @@ export function parseAction(raw: unknown): Action | null {
     }
     case "respondTrade": return typeof a.accept === "boolean" ? { type: "respondTrade", accept: a.accept } : null;
     case "rest": return { type: "rest" };
+    case "mine": return { type: "mine" };
+    case "build": return typeof a.building === "string" && (BUILDING_IDS as readonly string[]).includes(a.building)
+      ? { type: "build", building: a.building as BuildingId } : null;
+    case "train": return typeof a.unit === "string" && (UNIT_IDS as readonly string[]).includes(a.unit)
+      ? { type: "train", unit: a.unit as UnitId } : null;
     case "cancelTrade": return { type: "cancelTrade" };
     case "endTurn": return { type: "endTurn" };
     default: return null;

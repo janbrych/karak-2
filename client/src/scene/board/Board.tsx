@@ -9,7 +9,8 @@ import type { GameEvent, HexKey, MonsterId, PublicGame } from "@game/shared";
 import { Tile } from "../Tile.tsx";
 import { Model } from "../Model.tsx";
 import { ItemModel } from "../ItemModel.tsx";
-import { tileCenter } from "../style.ts";
+import { palette, tileCenter } from "../style.ts";
+import { BUILDING_AT, BUILDING_SCALE, BuildingModel, Escort, StockPips } from "./Camp.tsx";
 import { FLOOR_Y } from "../tileLayout.ts";
 import { heroPlace, itemSlot, moveVia, playersByTile, revealEdge } from "./layout.ts";
 import { COUNTER_AFTER, IMPACT_AT, STRIKE_START, type Result } from "../combat/choreo.ts";
@@ -27,6 +28,11 @@ const facing = (key: string) => ([...key].reduce((a, c) => a + c.charCodeAt(0), 
 /** Jak dlouho čekat s rozpadem příšery, když se v souboji házelo (kostky, krok 5.9). */
 export { COMBAT_REVEAL_DELAY } from "../combat/choreo.ts";
 import { COMBAT_REVEAL_DELAY } from "../combat/choreo.ts";
+
+const ownerColor = (g: PublicGame, owner: string) => {
+  const hero = g.players[owner]?.hero;
+  return hero ? palette.heroes[hero].accent : "#cccccc";
+};
 
 type Ghost = { key: HexKey; monster?: MonsterId; chest?: boolean; delay: number };
 
@@ -122,6 +128,12 @@ export function Board({ game, me, events, emote, fight }: BoardProps) {
                   <group position={[0, 0, 0.35]}><MonsterFigure id="queen" rotation={Math.PI} cue={cues.monsters.get(key)} strike={fight?.key === key ? strikes?.monster : undefined} /></group>
                 )}
                 {t.chest && !t.monster && <Model id="truhla" rotation={[0, facing(key), 0]} />}
+                {t.building && (
+                  <group position={BUILDING_AT} rotation={[0, -0.5, 0]} scale={BUILDING_SCALE}>
+                    <BuildingModel kind={t.building.kind} color={ownerColor(game, t.building.owner)} />
+                  </group>
+                )}
+                {t.stock > 0 && (t.def === "haj" || t.def === "potok") && <StockPips count={t.stock} kind={t.def} />}
                 {t.items.map((item, i) => {
                   const s = itemSlot(i);
                   return <ItemModel key={`${item}-${i}`} id={item} position={[s.x, 0, s.z]} scale={0.85} />;
@@ -154,6 +166,7 @@ export function Board({ game, me, events, emote, fight }: BoardProps) {
               strike={fight?.hero === id ? strikes?.hero : undefined}
               fame={Object.values(p.fame).reduce((a, b) => a + b, 0)} poison={p.poison} floatDelay={cues.combat ? COMBAT_REVEAL_DELAY + COUNTER_AFTER : 0}
               emote={emote?.player === id ? emote : undefined} />
+            {p.units.length > 0 && <Escort units={p.units} target={target} facing={face} color={palette.heroes[p.hero].accent} />}
           </Suspense>
         );
       })}

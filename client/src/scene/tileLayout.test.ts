@@ -31,7 +31,7 @@ describe("procedurální dlaždice (krok 4.8)", () => {
     const cols = tileColumns("chodba", maskOf([0, 3]), "1,0");
     for (const c of cols.filter((c) => c.edge !== null)) {
       const open = c.edge === 0 || c.edge === 3;
-      expect(c.kind).toBe(open ? "path" : "wall");
+      expect(c.kind).toBe(open ? "path" : "rock"); // chodba je v horách: zavřená hrana = skalní hřeben
       if (open) expect(c.h).toBeLessThan(FLOOR_Y + 0.1);
       else expect(c.h).toBeGreaterThan(SIZE.wall - 0.01);
     }
@@ -51,6 +51,20 @@ describe("procedurální dlaždice (krok 4.8)", () => {
     expect(tileColumns("doupe", maskOf([0, 2]), "3,-1")).toEqual(a);
     expect(tileColumns("doupe", maskOf([0, 2]), "0,2")).not.toEqual(a);
     expect(tileColumns("doupe", maskOf([0, 2]), "3,-1", true)[0].color).not.toBe(a[0].color);
+  });
+});
+
+describe("hory a stezky (pravidla 10.1)", () => {
+  it("průsmyk: stezka ze středu k průchodům, dál od ní vysoké štíty", () => {
+    const cols = tileColumns("prusmyk", maskOf([0, 1]), "2,-1");
+    const rock = cols.filter((c) => c.kind === "rock");
+    expect(rock.length).toBeGreaterThan(12);
+    expect(Math.max(...rock.map((c) => c.h))).toBeGreaterThan(SIZE.wall + 0.5);
+    for (const c of cols.filter((c) => c.edge === 0 || c.edge === 1)) expect(c.kind).toBe("path");
+  });
+  it("postavené místnosti mají rovné zdi, ne skály", () => {
+    expect(tileColumns("svatyne", maskOf([0, 2, 4]), "a").some((c) => c.kind === "rock")).toBe(false);
+    expect(tileColumns("svatyne", maskOf([0, 2, 4]), "a").some((c) => c.kind === "wall")).toBe(true);
   });
 });
 

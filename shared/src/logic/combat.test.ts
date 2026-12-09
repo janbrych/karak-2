@@ -54,8 +54,8 @@ describe("souboj s příšerou", () => {
     const r = combatRoll(s, "p1");
     expect(s.board[K(0, -1)].monster).toBeNull();
     expect(s.players.p1.pos).toBe(K(0, -1));
-    expect(s.players.p1.res.houby + s.players.p1.res.krystaly).toBe(1);
-    expect(r.ok && r.events.some((e) => e.type === "loot")).toBe(true);
+    // obr má sílu 10 → 2 žetony kořisti
+    expect(r.ok && r.events.filter((e) => e.type === "loot")).toHaveLength(2);
   });
 
   it("prohra s obrem: −2 životy a ústup", () => {

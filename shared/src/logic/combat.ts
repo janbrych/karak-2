@@ -14,8 +14,9 @@ import { HEROES } from "../content/heroes.ts";
 import { MONSTERS } from "../content/monsters.ts";
 import { SPELL_JISKRA_BONUS } from "../content/items.ts";
 import { edgeBetween, parseKey, type HexKey } from "../hex.ts";
-import { d6, int } from "../rng.ts";
-import { RES_IDS } from "../content/camp.ts";
+import { d6 } from "../rng.ts";
+import { lootDraws } from "../content/loot.ts";
+import { takeLoot } from "./loot.ts";
 import type { CombatPending, GameEvent, GameState, PlayerId, PlayerState } from "../types.ts";
 import { adjacentConnected } from "./board.ts";
 import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
@@ -184,10 +185,8 @@ function resolve(state: GameState, p: PlayerState, c: CombatPending, events: Gam
       if (t) gainTreasure(state, p, t, events);
     }
     if (!c.ranged && p.weapons.includes("sekera") && tile.infected) burnSpores(state, p, c.target, events);
-    // kořist: každá poražená příšera dá surovinu na stavby a družinu (pravidla 15)
-    const res = RES_IDS[int(state.rng, 0, RES_IDS.length - 1)];
-    p.res[res] += 1;
-    events.push({ type: "loot", player: p.id, res });
+    // kořist: losuje se ze sáčku, silné příšery dají 2 žetony (pravidla 6.3)
+    for (let i = 0; i < lootDraws(def.strength); i++) takeLoot(state, p, def.id, events);
   } else if (result === "draw") {
     retreat();
   } else {

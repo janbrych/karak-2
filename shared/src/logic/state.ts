@@ -24,6 +24,7 @@ export function createGameState(seed: number, playerCount: number): GameState {
     deck: buildDeck(rng, playerCount),
     monsterBag: buildMonsterBag(rng),
     treasureBag: buildTreasureBag(rng),
+    lootBag: [],
     rng,
     result: null,
     log: [],

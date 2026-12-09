@@ -5,6 +5,7 @@
  * (stav, akce) → nový stav. Server stav drží a synchronizuje na klienty (krok 3.4),
  * klient z něj jen kreslí 3D scénu.
  */
+import type { LootId } from "./content/loot.ts";
 import type { Edge, EdgeMask, HexKey } from "./hex.ts";
 import type { HeroId } from "./content/heroes.ts";
 import type { MonsterId } from "./content/monsters.ts";
@@ -179,7 +180,7 @@ export type GameEvent =
   | { type: "infect"; pos: HexKey }
   | { type: "sporeRoll"; die: number; spore: number }
   | { type: "mine"; player: PlayerId; pos: HexKey; res: ResId }
-  | { type: "loot"; player: PlayerId; res: ResId }
+  | { type: "loot"; player: PlayerId; loot: LootId; monster: MonsterId }
   | { type: "build"; player: PlayerId; pos: HexKey; building: BuildingId }
   | { type: "train"; player: PlayerId; unit: UnitId }
   | { type: "unitLost"; player: PlayerId; unit: UnitId; saved: boolean }
@@ -202,6 +203,8 @@ export type GameState = {
   /** Skryté před klienty: */
   monsterBag: MonsterId[];
   treasureBag: TreasureId[];
+  /** Sáček kořisti z příšer – plní se při prvním losu a po vyprázdnění znovu. */
+  lootBag: LootId[];
   rng: RngState;
 
   result: GameResult | null;

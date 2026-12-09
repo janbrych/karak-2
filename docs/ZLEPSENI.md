@@ -74,3 +74,13 @@ deskovka Karak II (vlastní téma a jména):
 | Chytřejší boti | jdou k nejbližšímu neprozkoumanému průchodu nebo ke královně, nebojují s nízkou šancí, pálí spory | `logic/bot.ts` (`distances`) |
 
 Simulace 60 her botů: Srdce najdou v ~88 % her, vyhrají ~⅓ (lidé víc), hra trvá ~35 kol.
+
+## Kořist z příšer a hory na dlaždicích (pravidla 3.1)
+
+| Co | Jak | Kde |
+|---|---|---|
+| Los kořisti | poražená příšera = žeton ze sáčku kořisti (38 ks: houby, krystaly, léčivá šťáva, klíč, poklad, vzácná trofej), síla 8+ = 2 žetony; ukáže se v okně výsledku souboje | `content/loot.ts`, `logic/loot.ts`, `ui/CombatPanel.tsx` |
+| Hory a stezky | přírodní dlaždice mají místo zdí skalní hřebeny, mimo stezku štíty se světlou špičkou – kudy vede stezka, tudy se chodí | `scene/tileLayout.ts` (`rock`, `peaks`), `scene/Tile.tsx` |
+| Horský průsmyk | nová dlaždice (7×): ostrá zatáčka, zatáčka, odbočka; Doupě i s ostrou zatáčkou → klikatější bludiště | `content/tiles.ts` |
+
+Simulace 60 her botů: vyhrají ~38 %, hra trvá ~26 kol.

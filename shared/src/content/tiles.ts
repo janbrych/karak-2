@@ -2,7 +2,7 @@ import { maskOf, type EdgeMask } from "../hex.ts";
 
 export type TileDefId =
   | "brana" | "chodba" | "rozcesti" | "sin" | "doupe" | "pokladnice"
-  | "straznice" | "svatyne" | "koren" | "zamoreny" | "srdce" | "haj" | "potok";
+  | "straznice" | "svatyne" | "koren" | "zamoreny" | "srdce" | "haj" | "potok" | "prusmyk";
 
 export type TileSymbol = "none" | "monster" | "chest" | "key" | "shrine" | "portal" | "infected" | "queen" | "start";
 
@@ -29,7 +29,7 @@ export const TILES: Record<TileDefId, TileDef> = {
   chodba: { id: "chodba", name: "Chodba", count: 8, patterns: [P([0, 3]), P([0, 2])], symbol: "none", safe: false, removable: true },
   rozcesti: { id: "rozcesti", name: "Rozcestí", count: 6, patterns: [P([0, 2, 4]), P([0, 1, 3])], symbol: "none", safe: false, removable: true },
   sin: { id: "sin", name: "Velká síň", count: 3, patterns: [P([0, 1, 3, 4]), P([0, 2, 3, 5])], symbol: "none", safe: false, removable: true },
-  doupe: { id: "doupe", name: "Doupě", count: 14, patterns: [P([0, 3]), P([0, 2]), P([0, 2, 4])], symbol: "monster", safe: false, removable: true },
+  doupe: { id: "doupe", name: "Doupě", count: 14, patterns: [P([0, 3]), P([0, 2]), P([0, 2, 4]), P([0, 1])], symbol: "monster", safe: false, removable: true },
   pokladnice: { id: "pokladnice", name: "Pokladnice", count: 7, patterns: [P([0]), P([0, 3])], symbol: "chest", safe: false, removable: true },
   straznice: { id: "straznice", name: "Strážnice", count: 5, patterns: [P([0, 3]), P([0, 2])], symbol: "key", safe: false, removable: true },
   svatyne: { id: "svatyne", name: "Svatyně", count: 4, patterns: [P([0, 2, 4])], symbol: "shrine", safe: true, removable: false },
@@ -38,6 +38,8 @@ export const TILES: Record<TileDefId, TileDef> = {
   srdce: { id: "srdce", name: "Srdce chrámu", count: 1, patterns: [P([0])], symbol: "queen", safe: false, removable: false },
   // podzemní divočina – obří houby, kořeny, potoky (suroviny pro stavění)
   haj: { id: "haj", name: "Houbový háj", count: 4, patterns: [P([0, 2, 4]), P([0, 3]), P([0, 1, 3])], symbol: "none", safe: false, removable: true, keepMin: 2 },
+  // skalní hory: úzká stezka mezi štíty, často ostrá zatáčka – přes hory se nedá projít (pravidla 10.1)
+  prusmyk: { id: "prusmyk", name: "Horský průsmyk", count: 7, patterns: [P([0, 1]), P([0, 2]), P([0, 1, 3])], symbol: "none", safe: false, removable: true, keepMin: 3 },
   potok: { id: "potok", name: "Podzemní potok", count: 4, patterns: [P([0, 3]), P([0, 2]), P([0, 1, 3, 4])], symbol: "none", safe: false, removable: true, keepMin: 2 },
 };
 

@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import {
-  HEROES, MONSTERS, SPELL_JISKRA_BONUS, attackBonus, enemyStrength, winChance, type Action, type GameEvent, type GameState, type PublicGame,
+  HEROES, LOOT, MONSTERS, SPELL_JISKRA_BONUS, TREASURES, attackBonus, enemyStrength, winChance, type Action, type GameEvent, type LootId, type GameState, type PublicGame,
 } from "@game/shared";
 import { actionLabel } from "./text.ts";
 import { portrait } from "./Hud.tsx";
@@ -80,20 +80,46 @@ export function CombatPanel({ game, me, legal, events, onAction }: {
         <p className="result-title">{r.title}</p>
         <p>{who} vs. {monsterName(result.monster)}</p>
         <p className="muted">hod {result.dice[0]} + {result.dice[1]} → útok <b>{result.attack}</b> proti síle <b>{result.strength}</b></p>
+        {result.loot.length > 0 && (
+          <div className="loot-row" data-testid="loot">
+            <span className="label">Kořist</span>
+            {result.loot.map((l, i) => (
+              <span key={i} className="loot-token" title={LOOT[l.id].text} style={{ animationDelay: `${0.25 + i * 0.35}s` }}>
+                <span className="loot-icon">{LOOT[l.id].icon}</span>
+                {l.item ? TREASURES[l.item as keyof typeof TREASURES]?.name ?? LOOT[l.id].name : LOOT[l.id].name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
   return null;
 }
 
+type LootShown = { id: LootId; item?: string };
+type CombatShown = CombatEvent & { loot: LootShown[] };
+
+/** Kořist ze souboje: žetony + co z „pokladu“ vypadlo (událost item/gain hned za ním). */
+function lootOf(list: readonly GameEvent[]): LootShown[] {
+  const out: LootShown[] = [];
+  list.forEach((e, i) => {
+    if (e.type !== "loot") return;
+    const next = list[i + 1];
+    out.push({ id: e.loot, item: e.loot === "poklad" && next?.type === "item" && next.action === "gain" ? next.item : undefined });
+  });
+  return out;
+}
+
 /** Výsledek posledního souboje – ukáže se, až kostky dopadnou, a po chvíli zmizí. */
-function useCombatResult(events?: EventBatch): CombatEvent | null {
-  const [shown, setShown] = useState<CombatEvent | null>(null);
+function useCombatResult(events?: EventBatch): CombatShown | null {
+  const [shown, setShown] = useState<CombatShown | null>(null);
   useEffect(() => {
     const c = events?.list.find((e): e is CombatEvent => e.type === "combat");
     if (!c) return;
-    const t1 = setTimeout(() => setShown(c), COMBAT_REVEAL_DELAY * 1000);
-    const t2 = setTimeout(() => setShown(null), (COMBAT_REVEAL_DELAY + 2.6) * 1000);
+    const loot = lootOf(events!.list);
+    const t1 = setTimeout(() => setShown({ ...c, loot }), COMBAT_REVEAL_DELAY * 1000);
+    const t2 = setTimeout(() => setShown(null), (COMBAT_REVEAL_DELAY + (loot.length ? 4.2 : 2.6)) * 1000);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [events]);
   return shown;

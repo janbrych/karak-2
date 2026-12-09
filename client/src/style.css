@@ -303,3 +303,13 @@ button.add-bot { margin: -4px 0 10px; width: 100%; }
 }
 
 .target-menu .place-title { margin: 0 0 6px; font-size: 13px; text-align: center; white-space: nowrap; }
+
+/* kořist z příšery (pravidla 6.3) */
+.loot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; }
+.loot-row .label { margin: 0 4px 0 0; }
+.loot-token { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+  background: #2a2412; border: 1px solid #e8c35a; color: #f4e2a8; font-weight: 700; font-size: 13px;
+  animation: loot-pop 0.45s cubic-bezier(.2,1.6,.4,1) both; }
+.loot-icon { font-size: 16px; }
+@keyframes loot-pop { from { transform: scale(0.2) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loot-token { animation: none; } }

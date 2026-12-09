@@ -1,5 +1,5 @@
 /**
- * Ukázka dlaždic (`?dlazdice`) – všech 11 typů na herní mřížce, přepínač zamoření.
+ * Ukázka dlaždic (`?dlazdice`) – všech 14 typů na herní mřížce, přepínač zamoření.
  * Slouží ke kontrole kroků 4.8–4.10 před napojením na skutečnou hru (větev 5).
  */
 import { useState } from "react";
@@ -38,6 +38,8 @@ const LAYOUT: { hex: Hex; def: TileDefId; open: Edge[] }[] = [
   { hex: { q: -1, r: -1 }, def: "haj", open: [2, 4, 0] },
   { hex: { q: 2, r: 0 }, def: "potok", open: [4, 1] },
   { hex: { q: -2, r: 2 }, def: "haj", open: [1, 3] },
+  { hex: { q: 1, r: -2 }, def: "prusmyk", open: [4, 5] },
+  { hex: { q: -1, r: 2 }, def: "prusmyk", open: [0, 2, 5] },
 ];
 
 export function TileDemo() {
@@ -66,7 +68,7 @@ export function TileDemo() {
       </GameCanvas>
       <div className="panel gallery">
         <h1>Dlaždice</h1>
-        <p className="hint">Všech 11 typů, postupně se odkrývají. Na Chodbě Tábor, v Síni Kasárna, na Rozcestí Kovárna, na háji a potoce zásoby; uprostřed družina. Zavřené hrany jsou zdi, otevřené průchody; v chodbách leží mimo cestu kamení.</p>
+        <p className="hint">Všech 14 typů, postupně se odkrývají. Na Chodbě Tábor, v Síni Kasárna, na Rozcestí Kovárna, na háji a potoce zásoby; uprostřed družina. Zavřené hrany jsou skály (v místnostech zdi), otevřené průchody; mimo stezku hory se štíty.</p>
         <div className="actions">
           <button className="small" onClick={() => setRound((r) => r + 1)}>Odkrýt znovu</button>
           <button className="secondary small" onClick={() => setInfected((v) => !v)}>

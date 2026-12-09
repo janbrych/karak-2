@@ -4,19 +4,27 @@
  *
  *  - vnitřek (kruhy 0–2) = podlaha, mírně nerovná,
  *  - okraj (kruh 3): rohy = vyšší pilíře, na každé hraně 2 sloupky → zeď, nebo průchod (podlaha),
- *  - úzké dlaždice (chodby, doupata…): mimo cestu ze středu k průchodům leží kamenné bloky.
+ *  - úzké dlaždice (chodby, doupata, průsmyky…): cesta ze středu k průchodům, kolem ní sutě a dál **hory** –
+ *    skalní štíty, přes které se nejde (jako cesty v krajině: kudy vede stezka, tudy se chodí),
+ *  - zavřené hrany přírodních dlaždic = skalní hřebeny nerovné výšky, ne rovná zeď.
  */
 import { edgesOf, hasEdge, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
 import { SIZE, TILE_CELLS, noise, palette, type Cell } from "./style.ts";
 
-export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar" | "water";
+export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar" | "water" | "rock";
 export type Column = Cell & { h: number; color: string; kind: ColumnKind; edge: Edge | null };
 
 type TilePalette = { floor: string; wall: string; glow?: string; accent?: string };
 export const tilePalette = (def: TileDefId): TilePalette => (palette.tiles as Record<string, TilePalette>)[def];
 
 /** Typy dlaždic, které jsou chodbou (kolem cesty kámen), ostatní jsou otevřené síně. */
-export const NARROW: ReadonlySet<TileDefId> = new Set(["chodba", "rozcesti", "doupe", "straznice", "pokladnice", "koren"]);
+export const NARROW: ReadonlySet<TileDefId> = new Set(["chodba", "rozcesti", "doupe", "straznice", "pokladnice", "koren", "prusmyk"]);
+
+/** Postavené místnosti (rovné zdi a pilíře); všude jinde jsou zavřené hrany skály. */
+const BUILT: ReadonlySet<TileDefId> = new Set(["brana", "svatyne", "srdce", "pokladnice", "straznice"]);
+
+/** Jak vysoké jsou hory (průsmyk má nejvyšší štíty). */
+const MOUNTAIN: Partial<Record<TileDefId, number>> = { prusmyk: 1.35, doupe: 1.1, chodba: 1, rozcesti: 1, koren: 1 };
 
 /** Hladina vody (potok, louže) – kousek pod podlahou. */
 export const WATER_Y = SIZE.floor - 0.09;
@@ -67,15 +75,21 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
   const s = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
   const open = edgesOf(openings);
   const narrow = NARROW.has(def);
+  const rocky = !BUILT.has(def);
+  const peaks = MOUNTAIN[def] ?? 0;
   const tall = def === "srdce" ? 1.5 : 1;
+  const pathDist = (c: Cell) => Math.min(...open.map((e) => distToPath(c, e)));
   return TILE_CELLS.map((c) => {
     const n1 = noise(c.q, c.r, s), n2 = noise(c.r, c.q, s + 1);
     const edge = cellEdge(c);
     let kind: ColumnKind;
     if (c.ring === R) kind = edge === null ? "pillar" : hasEdge(openings, edge) ? "path" : "wall";
     else if (c.ring === 0) kind = "floor";
-    else if (narrow && open.every((e) => distToPath(c, e) > STEP * 0.75)) kind = "rubble";
+    else if (narrow && peaks > 0 && pathDist(c) > STEP * 1.2) kind = "rock";
+    else if (narrow && pathDist(c) > STEP * 0.75) kind = "rubble";
     else kind = narrow ? "path" : "floor";
+    // přírodní dlaždice: zavřená hrana i roh u ní = skalní hřeben
+    if (rocky && (kind === "wall" || (kind === "pillar" && pathDist(c) > STEP * 0.9))) kind = "rock";
     // podzemní potok: voda všude mimo cestu (cesta je kamenná hráz, uprostřed ostrůvek pro figurky)
     if (def === "potok" && c.ring > 0 && c.ring < R && open.every((e) => distToPath(c, e) > STEP * 0.6)) kind = "water";
     // velká síň: občas louže
@@ -85,6 +99,16 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
     switch (kind) {
       case "pillar": h = (SIZE.wall + 0.14 + n1 * 0.16) * tall; color = shade(pal.wall, -0.3 + n2 * 0.08); break;
       case "wall": h = (SIZE.wall + n1 * 0.15) * tall; color = shade(pal.wall, -0.22 + n2 * 0.12); break;
+      case "rock": {
+        // hora: čím dál od stezky, tím výš; nahoře světlý minerál (podzemní „sníh“)
+        const far = Math.min(1, Math.max(0, (pathDist(c) - STEP) / (STEP * 1.8)));
+        const lift = Math.max(peaks, 0.75);
+        h = (SIZE.wall + far * 0.55 * lift + n1 * 0.32 * lift) * tall;
+        const R0 = palette.rock;
+        color = mix(mix(R0.dark, R0.base, 0.45 + n2 * 0.55), pal.wall, 0.3);
+        if (h > SIZE.wall + 0.55) color = mix(color, R0.peak, Math.min(0.75, (h - SIZE.wall - 0.55) * 1.6));
+        break;
+      }
       case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
       case "water": h = WATER_Y - 0.02; color = mix(palette.water.deep, palette.water.shallow, n2 * 0.6); break;
       default: {
@@ -105,7 +129,9 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
 export type GiantMushroom = { x: number; z: number; h: number; r: number; color: string; tilt: number; turn: number };
 /** Chomáč svítícího mechu na vršku sloupku. */
 export type MossTuft = { x: number; y: number; z: number; s: number };
-export type TileDecor = { mushrooms: GiantMushroom[]; moss: MossTuft[]; water: Column[] };
+/** Skalní štít na vršku horského sloupku: low-poly šestiboký jehlan, nahoře světlá špička. */
+export type Peak = { x: number; y: number; z: number; h: number; color: string; snow: boolean };
+export type TileDecor = { mushrooms: GiantMushroom[]; moss: MossTuft[]; water: Column[]; peaks: Peak[] };
 
 const MUSHROOM_COLORS = [palette.mushroom.purple, palette.mushroom.turquoise, palette.mushroom.orange, palette.mushroom.red];
 
@@ -140,9 +166,15 @@ export function tileDecor(def: TileDefId, cols: readonly Column[], seed: string)
   }
   // svítící mech na stěnách (v háji a u potoka víc)
   const lush = def === "haj" || def === "potok" || def === "koren";
-  const moss = cols.filter((c) => (c.kind === "wall" || c.kind === "pillar") && noise(c.q - 4, c.r + 7, s + 19) > (lush ? 0.45 : 0.78))
+  const moss = cols.filter((c) => (c.kind === "wall" || c.kind === "pillar" || (c.kind === "rock" && c.h < SIZE.wall + 0.5)) && noise(c.q - 4, c.r + 7, s + 19) > (lush ? 0.45 : 0.78))
     .map((c) => ({ x: c.x, y: c.h, z: c.z, s: 0.6 + noise(c.q, c.r, s + 20) * 0.6 }));
-  return { mushrooms, moss, water: cols.filter((c) => c.kind === "water") };
+  // hory: na vyšších skalních sloupcích štíty (nejvyšší dostanou světlou špičku)
+  const peaks = cols.filter((c) => c.kind === "rock" && c.h > SIZE.wall + 0.2)
+    .map((c) => {
+      const tall = c.h - SIZE.wall;
+      return { x: c.x, y: c.h, z: c.z, h: 0.16 + tall * 0.5 + noise(c.q + 2, c.r, s + 21) * 0.14, color: c.color, snow: tall > 0.5 };
+    });
+  return { mushrooms, moss, water: cols.filter((c) => c.kind === "water"), peaks };
 }
 
 // ------------------------------------------------------------------ odkrytí dlaždice (krok 4.9)

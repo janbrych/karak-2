@@ -35,10 +35,10 @@ describe("obsah hry odpovídá docs/PRAVIDLA.md", () => {
     expect(w + sp + r).toBe(31);
   });
 
-  it("63 dlaždic + Brána", () => {
+  it("70 dlaždic + Brána", () => {
     const all = sum(Object.values(TILES).map((t) => t.count));
-    expect(all).toBe(64);
-    expect(fullTileCards()).toHaveLength(62); // bez Brány a Srdce
+    expect(all).toBe(71);
+    expect(fullTileCards()).toHaveLength(69); // bez Brány a Srdce
   });
 
   it("průchody dlaždic odpovídají tabulce", () => {

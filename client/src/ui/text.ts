@@ -1,6 +1,6 @@
 /** České texty pro akce a události – sdílí je panel akcí, log i budoucí 3D UI. */
 import {
-  BUILDINGS, CURSES, MONSTERS, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
+  BUILDINGS, CURSES, LOOT, MONSTERS, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
 } from "@game/shared";
 
 
@@ -68,7 +68,7 @@ export function eventText(e: GameEvent, g: PublicGame): string {
     case "infect": return `Spory zamořily ${tileName(g, e.pos)}.`;
     case "sporeRoll": return `Konec kola – kostka ${e.die}, Sporoměr ${e.spore}.`;
     case "mine": return `${who(g, e.player)} vytěžil(a) ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
-    case "loot": return `${who(g, e.player)} má kořist z příšery: ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
+    case "loot": return `${who(g, e.player)} losuje kořist: ${LOOT[e.loot].icon} ${LOOT[e.loot].name}.`;
     case "build": return `${who(g, e.player)} postavil(a) ${BUILDINGS[e.building].name} na ${tileName(g, e.pos)}.`;
     case "train": return `${who(g, e.player)} vycvičil(a): ${UNITS[e.unit].name}.`;
     case "unitLost": return e.saved

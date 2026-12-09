@@ -37,6 +37,11 @@ const GIANT_GILLS = new THREE.CylinderGeometry(0.92, 0.5, 0.18, 8);
 const SPOT = new THREE.IcosahedronGeometry(0.12, 0);
 const MOSS = new THREE.IcosahedronGeometry(0.11, 0).scale(1.3, 0.45, 1.3);
 const WATER = new THREE.CylinderGeometry(SIZE.hex, SIZE.hex, 0.02, 6);
+// štít hory: jehlan přes celý vršek sloupku (stejná šestiúhelníková stopa), špička vyosená = přírodní tvar
+const PEAK = new THREE.ConeGeometry(SIZE.hex - SIZE.hexGap, 1, 6).translate(0, 0.5, 0);
+const SNOW = new THREE.ConeGeometry((SIZE.hex - SIZE.hexGap) * 0.42, 0.42, 6).translate(0, 0.79, 0);
+const peakMaterial = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 });
+const snowMaterial = new THREE.MeshStandardMaterial({ color: palette.rock.peak, flatShading: true, roughness: 0.7, emissive: palette.rock.peak, emissiveIntensity: 0.06 });
 const mossMaterial = new THREE.MeshStandardMaterial({
   color: palette.moss.dim, emissive: palette.moss.glow, emissiveIntensity: 1.1, flatShading: true, roughness: 0.9,
 });
@@ -153,7 +158,33 @@ export function Tile({ def, openings, seed, infected = false, reveal, ...group }
 function Decor({ decor }: { decor: TileDecor }) {
   const moss = useRef<THREE.InstancedMesh>(null);
   const water = useRef<THREE.InstancedMesh>(null);
+  const peaks = useRef<THREE.InstancedMesh>(null);
+  const snow = useRef<THREE.InstancedMesh>(null);
+  const snowy = useMemo(() => decor.peaks.filter((p) => p.snow), [decor]);
   useLayoutEffect(() => {
+    if (peaks.current) {
+      const color = new THREE.Color();
+      decor.peaks.forEach((p, i) => {
+        tmp.position.set(p.x, p.y - 0.01, p.z);
+        tmp.rotation.set(0, 0, 0);
+        tmp.scale.set(1, p.h, 1);
+        tmp.updateMatrix();
+        peaks.current!.setMatrixAt(i, tmp.matrix);
+        peaks.current!.setColorAt(i, color.set(p.color).multiplyScalar(1.08));
+      });
+      peaks.current.instanceMatrix.needsUpdate = true;
+      if (peaks.current.instanceColor) peaks.current.instanceColor.needsUpdate = true;
+    }
+    if (snow.current) {
+      snowy.forEach((p, i) => {
+        tmp.position.set(p.x, p.y - 0.01, p.z);
+        tmp.rotation.set(0, 0, 0);
+        tmp.scale.set(1, p.h, 1);
+        tmp.updateMatrix();
+        snow.current!.setMatrixAt(i, tmp.matrix);
+      });
+      snow.current.instanceMatrix.needsUpdate = true;
+    }
     if (moss.current) {
       decor.moss.forEach((m, i) => {
         tmp.position.set(m.x, m.y + 0.02, m.z);
@@ -179,6 +210,8 @@ function Decor({ decor }: { decor: TileDecor }) {
     <>
       {decor.mushrooms.map((m, i) => <GiantMushroomMesh key={i} m={m} />)}
       {decor.moss.length > 0 && <instancedMesh ref={moss} args={[MOSS, mossMaterial, decor.moss.length]} />}
+      {decor.peaks.length > 0 && <instancedMesh ref={peaks} args={[PEAK, peakMaterial, decor.peaks.length]} castShadow receiveShadow />}
+      {snowy.length > 0 && <instancedMesh ref={snow} args={[SNOW, snowMaterial, snowy.length]} castShadow />}
       {decor.water.length > 0 && <instancedMesh ref={water} args={[WATER, waterMaterial, decor.water.length]} renderOrder={1} />}
     </>
   );

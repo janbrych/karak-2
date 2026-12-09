@@ -46,6 +46,7 @@ export function startGame(
     deck: buildDeck(rng, players.length),
     monsterBag: buildMonsterBag(rng),
     treasureBag: buildTreasureBag(rng),
+    lootBag: [],
     rng,
     result: null,
     log: [],

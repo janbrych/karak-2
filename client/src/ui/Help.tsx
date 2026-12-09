@@ -21,7 +21,7 @@ export function Help({ onClose }: { onClose: () => void }) {
         </ul>
         <h2>Souboj</h2>
         <p>Vstup na příšeru = souboj. Hodíš <b>2 kostkami</b> + síla hrdiny + zbraně + družina. Aspoň tolik jako síla příšery = výhra
-          (sláva a kořist – houba nebo krystal), míň = zranění a ústup. Dvě šestky vždy vyhrají, dvě jedničky vždy prohrají.</p>
+          (sláva a <b>los kořisti</b> – suroviny, šťáva, klíč, poklad nebo trofej; silná příšera 2 losy), míň = zranění a ústup. Dvě šestky vždy vyhrají, dvě jedničky vždy prohrají.</p>
         <h2>Ovládání</h2>
         <p className="keys">
           <kbd>myš</kbd> otáčení · <kbd>kolečko</kbd> zoom · <kbd>pravé tl.</kbd> posun · <kbd>Mezerník</kbd> sledovat tah ·

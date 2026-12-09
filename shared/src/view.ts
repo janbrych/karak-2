@@ -8,7 +8,7 @@
 import type { HexKey } from "./hex.ts";
 import type { GameEvent, GameResult, GameState, PendingChoice, PlayerState, TileState, TradeOffer, TurnState } from "./types.ts";
 
-export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" | "rng"> & {
+export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" | "lootBag" | "rng"> & {
   /** Kolik dlaždic zbývá v balíčku (pořadí je tajné). */
   deckLeft: number;
   monstersLeft: number;
@@ -17,7 +17,7 @@ export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" |
 
 /** Úplný stav → veřejný pohled (hluboká kopie, bez tajných částí). */
 export function publicView(g: GameState): PublicGame {
-  const { deck, monsterBag, treasureBag, rng: _rng, ...rest } = g;
+  const { deck, monsterBag, treasureBag, lootBag: _loot, rng: _rng, ...rest } = g;
   return structuredClone({
     ...rest,
     deckLeft: deck.length,

@@ -5,7 +5,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
-import { LOW } from "./quality.ts";
+import { LOW, ULTRA } from "./quality.ts";
 import * as THREE from "three";
 import { Atmosphere } from "./Lights.tsx";
 import { Bloom, EFFECTS_ON } from "./effects/Bloom.tsx";
@@ -19,8 +19,12 @@ type Props = {
 };
 
 export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }, dust = false }: Props) {
-  // rozlišení: retina až 2× (mobil 1,5×); když FPS klesá, PerformanceMonitor ho sníží
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2));
+  // rozlišení: retina až 2× (mobil 1,5×), ultra převzorkuje (1,5× nad rozlišení displeje, max 3×);
+  // když FPS klesá, PerformanceMonitor ho sníží
+  const native = window.devicePixelRatio || 1;
+  const maxDpr = ULTRA ? Math.min(3, Math.max(2, native * 1.5)) : Math.min(native, LOW ? 1.5 : 2);
+  const minDpr = ULTRA ? Math.min(1.5, native) : 1;
+  const [dpr, setDpr] = useState(maxDpr);
   return (
     <Canvas
       shadows={LOW ? "basic" : "soft"} // měkké okraje stínů (PCF soft)
@@ -32,7 +36,7 @@ export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }
         gl.toneMappingExposure = 1.12;
       }}
     >
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} onIncline={() => setDpr((d) => Math.min(LOW ? 1.5 : 2, window.devicePixelRatio || 1, d + 0.25))} />
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(minDpr, d - 0.5))} onIncline={() => setDpr((d) => Math.min(maxDpr, d + 0.25))} />
       <Atmosphere />
       {EFFECTS_ON && <Bloom />}
       {dust && <Dust />}

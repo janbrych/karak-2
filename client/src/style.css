@@ -301,6 +301,5 @@ button.add-bot { margin: -4px 0 10px; width: 100%; }
 @media (max-width: 760px) {
   .panel.deck { left: 8px; right: 8px; width: auto; transform: none; bottom: calc(44vh + 16px); }
 }
-}
 
 .target-menu .place-title { margin: 0 0 6px; font-size: 13px; text-align: center; white-space: nowrap; }

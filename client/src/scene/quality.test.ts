@@ -14,5 +14,6 @@ describe("kvalita grafiky podle zařízení", () => {
   it("?efekty=0 / ?efekty=1 přebije detekci", () => {
     expect(detectQuality({ ...pc, param: "0" })).toBe("low");
     expect(detectQuality({ ...pc, coarsePointer: true, width: 700, cores: 2, param: "1" })).toBe("high");
+    expect(detectQuality({ ...pc, param: "2" })).toBe("ultra"); // desktopová appka
   });
 });

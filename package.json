@@ -5,7 +5,8 @@
   "workspaces": [
     "shared",
     "server",
-    "client"
+    "client",
+    "desktop"
   ],
   "scripts": {
     "dev": "concurrently -n server,client -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
@@ -13,7 +14,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "models": "node tools/blender/run.mjs"
+    "models": "node tools/blender/run.mjs",
+    "desktop": "npm run app -w desktop",
+    "desktop:dist": "npm run dist -w desktop"
   },
   "devDependencies": {
     "@colyseus/testing": "^0.18.6",

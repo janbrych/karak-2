@@ -1,0 +1,36 @@
+# Desktopová appka (Electron): instalačky pro Mac, Windows a Linux.
+# Spustí se ručně (Actions → Desktop → Run workflow) nebo tagem v*, např. `git tag v0.3.0 && git push --tags`.
+# Hotové soubory jsou v běhu workflow dole v „Artifacts“.
+name: Desktop
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -w desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false" # bez placeného podpisu (Mac podepíše ad-hoc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sezeru-${{ matrix.os }}
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.exe
+            desktop/release/*.AppImage
+          if-no-files-found: error

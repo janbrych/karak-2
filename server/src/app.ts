@@ -20,9 +20,11 @@ const health = createEndpoint("/health", { method: "GET" }, async () => {
   };
 });
 
-export function createGameServer() {
+/** `express` – volitelně vlastní HTTP (desktopová appka přes něj servíruje hru, viz `desktop/`). */
+export function createGameServer(extra: { express?: Parameters<typeof defineServer>[0]["express"] } = {}) {
   return defineServer({
     greet: false,
+    ...extra,
     rooms: {
       [ROOM_NAME]: defineRoom(GameRoom),
     },

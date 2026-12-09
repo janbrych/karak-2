@@ -10,6 +10,9 @@ Low-poly 3D svět ze šestiúhelníků, vlastní svět, postavy i pravidla ([sv�
 
 ## Hrát
 - **Online:** `https://janbrych.github.io/karak-2/` _(zapne se po nasazení – [docs/NASAZENI.md](docs/NASAZENI.md))_
+- **Appka do počítače** (plná grafika, hraje se i bez internetu): instalačky pro Mac / Windows / Linux sestaví
+  GitHub Actions → **Desktop** → _Run workflow_ (soubory v „Artifacts“), nebo lokálně `npm run desktop:dist`.
+  Spustit bez instalace: `npm run desktop`. Víc v [docs/DESKTOP.md](docs/DESKTOP.md).
 - **Lokálně:** viz [Spuštění](#spuštění-lokálně) níž, pak http://localhost:5173
 
 Jak se hraje: jeden hráč založí hru a pošle kamarádům **4místný kód** (nebo odkaz). Každý si vybere hrdinu,
@@ -27,6 +30,7 @@ ukáže ve hře tlačítko ❔, plná pravidla jsou v [docs/PRAVIDLA.md](docs/PR
 | 😂 **Rychlé reakce** | 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou |
 | 📱 **Mobil** | dotykové ovládání, nižší kvalita grafiky na slabých zařízeních |
 | ♿ **Přístupnost** | ikony na cílech (nejen barvy), hlasitost, „Méně animací“, klávesové zkratky |
+| 🖥 **Appka do počítače** | Electron s vestavěným serverem: sám proti počítači offline, kamarádi na stejné Wi-Fi v prohlížeči, nebo online; ultra grafika |
 | 🔊 **Zvuk** | zvuky a hudba generované v prohlížeči (Web Audio), žádné soubory |
 
 ## Snímky
@@ -66,6 +70,7 @@ Modely se staví z Python skriptů v Blenderu: `npm run models`. Server žije: h
 | `shared/` | pravidla hry a datový model – stejný kód běží na serveru i v klientu |
 | `server/` | Colyseus server – místnosti, lobby, ověřování tahů, počítačoví hráči, autopilot |
 | `client/` | Vite + React + React Three Fiber – 3D hra v prohlížeči |
+| `desktop/` | appka do počítače (Electron) – okno s hrou + vestavěný herní server |
 | `tools/` | Blender skripty (modely), balanční simulátor, testovací boti |
 | `docs/` | pravidla, svět, architektura, testy, nasazení |
 

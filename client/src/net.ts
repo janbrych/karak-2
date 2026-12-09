@@ -1,7 +1,18 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { PROTOCOL_VERSION, ROOM_NAME, SERVER_PORT, fromWire, type Action, type HeroId, type PublicGame, type WireGame, type Emote } from "@game/shared";
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:${SERVER_PORT}`;
+/**
+ * Adresa herního serveru:
+ *  - `?server=wss://…` v adrese (desktopová appka tak přepíná na online server),
+ *  - `VITE_SERVER_URL` při sestavení (GitHub Pages → Fly.io),
+ *  - `VITE_SAME_HOST` (desktopová appka): server je tam, odkud se hra načetla – i pro kamarády v síti,
+ *  - jinak port 2567 na stejném počítači (vývoj).
+ */
+const SERVER_URL = new URLSearchParams(location.search).get("server")
+  || import.meta.env.VITE_SERVER_URL
+  || (import.meta.env.VITE_SAME_HOST
+    ? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`
+    : `ws://${location.hostname}:${SERVER_PORT}`);
 
 export const client = new Client(SERVER_URL);
 

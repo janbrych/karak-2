@@ -1,8 +1,9 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { palette } from "./style.ts";
-import { LOW } from "./quality.ts";
+import { LOW, ULTRA } from "./quality.ts";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /**
  * Světlo a atmosféra podle stylu: šero, zelená mlha, teplé „slunce“ shora se stíny.
@@ -48,13 +49,32 @@ export function Atmosphere() {
       <fog attach="fog" args={[palette.fog.color, palette.fog.near, palette.fog.far]} />
       <hemisphereLight args={[L.sky, L.ground, L.hemisphere]} />
       <directionalLight ref={sun} intensity={L.sunIntensity} color={L.sun}
-        castShadow shadow-mapSize={LOW ? [1024, 1024] : [2048, 2048]}
+        castShadow shadow-mapSize={LOW ? [1024, 1024] : ULTRA ? [4096, 4096] : [2048, 2048]}
         shadow-camera-left={-SHADOW_HALF} shadow-camera-right={SHADOW_HALF}
         shadow-camera-top={SHADOW_HALF} shadow-camera-bottom={-SHADOW_HALF}
         shadow-camera-near={1} shadow-camera-far={45}
         shadow-bias={-0.0004} shadow-normalBias={0.02} />
+      {!LOW && <Reflections />}
       {/* protisvětlo: studené, bez stínů – obrysy proti tmavému pozadí */}
       <directionalLight ref={rim} intensity={L.rimIntensity} color={L.rim} />
     </>
   );
+}
+
+/**
+ * Odlesky z prostředí: slabá „místnost“ (RoomEnvironment, generuje se v prohlížeči, nic se nestahuje)
+ * jako mapa okolí – kov, krystaly a vlhké kameny dostanou jemné odlesky a stíny nejsou úplně černé.
+ * Intenzita je malá, ať chrám zůstane tmavý.
+ */
+function Reflections() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = ULTRA ? 0.32 : 0.22;
+    return () => { scene.environment = null; env.dispose(); pmrem.dispose(); };
+  }, [gl, scene]);
+  return null;
 }

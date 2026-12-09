@@ -16,7 +16,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { LOW } from "../quality.ts";
+import { LOW, ULTRA } from "../quality.ts";
 
 /** Efekty jsou jen ve vysoké kvalitě – na mobilu a s `?efekty=0` se vypnou (viz `quality.ts`). */
 export const EFFECTS_ON = !LOW;
@@ -45,7 +45,7 @@ export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05, ao = t
 }) {
   const { gl, scene, camera, size } = useThree();
   const { composer, gtao } = useMemo(() => {
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: ULTRA ? 8 : 4 });
     const c = new EffectComposer(gl, target);
     c.addPass(new RenderPass(scene, camera));
     let g: GTAOPass | null = null;
@@ -54,8 +54,8 @@ export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05, ao = t
       g.output = GTAOPass.OUTPUT.Default;
       g.blendIntensity = 1;
       // poloměr v metrech: mezery mezi sloupky a stín pod figurkou, ne celé stěny
-      g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 12 });
-      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+      g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: ULTRA ? 24 : 12 });
+      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: ULTRA ? 16 : 12 });
       c.addPass(g);
     }
     c.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), strength, radius, threshold));

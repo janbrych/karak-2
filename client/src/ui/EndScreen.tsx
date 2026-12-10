@@ -50,7 +50,7 @@ export function EndScreen({ game, me, onLeave }: { game: PublicGame; me: string;
                   <div className="fame-parts">
                     <span>velké jantary {p.bigStones}</span>
                     <span>sláva ★ {fame(p)}</span>
-                    {p.city && <span>město + {p.built.length} budov</span>}
+                    {p.city && <span>město + {p.built.length} {p.built.length === 1 ? "budova" : p.built.length >= 2 && p.built.length <= 4 ? "budovy" : "budov"}</span>}
                   </div>
                   <div className="end-stats muted">
                     ⚔ {p.stats.kills} · ⬡ {p.stats.explored} · 🏆 {p.stats.wins} · ✝ {p.stats.outs}

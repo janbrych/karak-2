@@ -23,7 +23,7 @@ export const EFFECTS_ON = !LOW;
 
 /** Vinětace + jemné zvýšení sytosti (v lineárním HDR, před tone mappingem). */
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.42 }, saturation: { value: 1.12 } },
+  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.24 }, saturation: { value: 0.97 } },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -34,13 +34,15 @@ const GradeShader = {
       vec4 c = texture2D(tDiffuse, vUv);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = max(mix(vec3(l), c.rgb, saturation), 0.0);
+      // měkčí stíny: černá se zvedne do tmavě zelenkavé (méně tvrdý kontrast)
+      c.rgb = c.rgb * 0.95 + vec3(0.010, 0.013, 0.009);
       vec2 d = vUv - 0.5;
       c.rgb *= 1.0 - vignette * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
       gl_FragColor = c;
     }`,
 };
 
-export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05, ao = true }: {
+export function Bloom({ strength = 0.5, radius = 0.75, threshold = 1.15, ao = true }: {
   strength?: number; radius?: number; threshold?: number; ao?: boolean;
 }) {
   const { gl, scene, camera, size } = useThree();
@@ -52,7 +54,7 @@ export function Bloom({ strength = 0.85, radius = 0.45, threshold = 1.05, ao = t
     if (ao) {
       g = new GTAOPass(scene, camera, 1, 1);
       g.output = GTAOPass.OUTPUT.Default;
-      g.blendIntensity = 1;
+      g.blendIntensity = 0.75;
       // poloměr v metrech: mezery mezi sloupky a stín pod figurkou, ne celé stěny
       g.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: ULTRA ? 24 : 12 });
       g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: ULTRA ? 16 : 12 });

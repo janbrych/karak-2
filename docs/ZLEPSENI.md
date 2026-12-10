@@ -84,3 +84,17 @@ Simulace 60 her botů: Srdce najdou v ~88 % her, vyhrají ~⅓ (lidé víc), hra
 | Horský průsmyk | nová dlaždice (7×): ostrá zatáčka, zatáčka, odbočka; Doupě i s ostrou zatáčkou → klikatější bludiště | `content/tiles.ts` |
 
 Simulace 60 her botů: vyhrají ~38 %, hra trvá ~26 kol.
+
+## Měkčí grafika (3.2)
+
+Grafika působila tvrdě a unaveně oči (černá prázdnota, velký kontrast, ostré stíny, přepálená záře). Změkčeno:
+
+| Co | Jak | Kde |
+|---|---|---|
+| Barvy a kontrast | tone mapping Neutral místo ACES, sytost 0,97, černá zvednutá do tmavě zelené, slabší vinětace | `GameCanvas.tsx`, `effects/Bloom.tsx` |
+| Světlo | víc rozptýleného světla (hemisféra 0,72), slabší slunce a protisvětlo, měkké okraje stínů (PCF + radius) | `palette.json`, `Lights.tsx` |
+| Pozadí | tmavě zelené šero místo černé, mlha dál | `palette.json` |
+| Záře | slabší a širší bloom, svítící desky dlaždic 1,5 místo 2,6 | `Bloom.tsx`, `Tile.tsx` |
+| Sloupky | menší mezery, světlejší boky, jemnější lem a zapečené stínění, rovnější podlaha | `columnMaterial.ts`, `tileLayout.ts` |
+| Hory | nižší štíty, méně „sněhu“ | `tileLayout.ts` |
+| Rozhraní | panely jako mléčné sklo (průhledné, rozostřené), kulatější rohy, tlumenější tlačítka | `style.css` |

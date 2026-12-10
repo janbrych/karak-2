@@ -1,28 +1,28 @@
 {
   "$comment": "Jediný zdroj barev a rozměrů pro klienta (Three.js) i Blender skripty (tools/blender). Krok 4.1.",
-  "background": "#12160f",
+  "background": "#1c241b",
   "fog": {
-    "color": "#12160f",
-    "near": 14,
-    "far": 34
+    "color": "#1c241b",
+    "near": 12,
+    "far": 36
   },
   "light": {
-    "sky": "#cfe8b0",
-    "ground": "#1d2416",
-    "hemisphere": 0.38,
+    "sky": "#dfe8cc",
+    "ground": "#2b3426",
+    "hemisphere": 0.72,
     "sun": "#ffe6b8",
-    "sunIntensity": 2.6,
+    "sunIntensity": 1.95,
     "sunPosition": [
       7,
       13,
       4
     ],
     "rim": "#8fd8ff",
-    "rimIntensity": 0.75
+    "rimIntensity": 0.38
   },
   "size": {
     "hex": 0.5,
-    "hexGap": 0.04,
+    "hexGap": 0.025,
     "tileRings": 3,
     "tile": 3.45,
     "floor": 0.35,
@@ -230,6 +230,6 @@
   "rock": {
     "base": "#5f5a50",
     "dark": "#3f3b34",
-    "peak": "#c9c6b4"
+    "peak": "#b9b8a6"
   }
 }

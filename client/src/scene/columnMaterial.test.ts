@@ -16,6 +16,6 @@ describe("zapečené stínění sloupků", () => {
 
   it("ztmavení má spodní mez (i v koutě mezi stěnami)", () => {
     const cols = [{ q: 0, r: 0, h: 0 }, ...[[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]].map(([q, r]) => ({ q, r, h: 2 }))];
-    expect(columnShade(cols)[0]).toBeCloseTo(0.62);
+    expect(columnShade(cols)[0]).toBeCloseTo(0.74); // měkčí stínění (grafika 3.2)
   });
 });

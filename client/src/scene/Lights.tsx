@@ -53,7 +53,8 @@ export function Atmosphere() {
         shadow-camera-left={-SHADOW_HALF} shadow-camera-right={SHADOW_HALF}
         shadow-camera-top={SHADOW_HALF} shadow-camera-bottom={-SHADOW_HALF}
         shadow-camera-near={1} shadow-camera-far={45}
-        shadow-bias={-0.0004} shadow-normalBias={0.02} />
+        shadow-bias={-0.0004} shadow-normalBias={0.02}
+        shadow-radius={LOW ? 1 : ULTRA ? 5 : 3.5} shadow-blurSamples={ULTRA ? 16 : 10} />
       {!LOW && <Reflections />}
       {/* protisvětlo: studené, bez stínů – obrysy proti tmavému pozadí */}
       <directionalLight ref={rim} intensity={L.rimIntensity} color={L.rim} />

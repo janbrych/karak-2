@@ -27,13 +27,14 @@ export function GameCanvas({ children, camera = { position: [6, 7, 9], fov: 45 }
   const [dpr, setDpr] = useState(maxDpr);
   return (
     <Canvas
-      shadows={LOW ? "basic" : "soft"} // měkké okraje stínů (PCF soft)
+      shadows={LOW ? "basic" : { type: THREE.PCFShadowMap }} // PCF + shadow.radius = měkké okraje (Lights.tsx)
       dpr={dpr}
       camera={{ fov: 45, near: 0.1, far: 200, ...camera }}
       gl={{ antialias: !EFFECTS_ON, powerPreference: "high-performance" }} // s efekty vyhlazuje composer (MSAA)
       onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.12;
+        // Neutral (Khronos PBR) místo ACES: méně kontrastu a přepalů, barvy zůstanou měkké
+        gl.toneMapping = THREE.NeutralToneMapping;
+        gl.toneMappingExposure = 1.0;
       }}
     >
       <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(minDpr, d - 0.5))} onIncline={() => setDpr((d) => Math.min(maxDpr, d + 0.25))} />

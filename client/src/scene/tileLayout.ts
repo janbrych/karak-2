@@ -106,15 +106,15 @@ export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, in
         h = (SIZE.wall + far * 0.55 * lift + n1 * 0.32 * lift) * tall;
         const R0 = palette.rock;
         color = mix(mix(R0.dark, R0.base, 0.45 + n2 * 0.55), pal.wall, 0.3);
-        if (h > SIZE.wall + 0.55) color = mix(color, R0.peak, Math.min(0.75, (h - SIZE.wall - 0.55) * 1.6));
+        if (h > SIZE.wall + 0.55) color = mix(color, R0.peak, Math.min(0.45, (h - SIZE.wall - 0.55) * 1.2));
         break;
       }
       case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
       case "water": h = WATER_Y - 0.02; color = mix(palette.water.deep, palette.water.shallow, n2 * 0.6); break;
       default: {
         // nerovná dlažba: dál od středu (kde stojí figurky) víc – deska nevypadá jako rovná deska
-        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * (c.ring === 1 ? 0.05 : 0.11);
-        color = shade(pal.floor, 0.12 + (n2 - 0.5) * 0.14);
+        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * (c.ring === 1 ? 0.03 : 0.06);
+        color = shade(pal.floor, 0.12 + (n2 - 0.5) * 0.08);
         if (pal.accent && kind !== "path" && c.ring > 0 && noise(c.q + 9, c.r, s) > 0.82) color = pal.accent;
         if (kind === "path") color = shade(color, 0.12); // vyšlapaná cesta je světlejší
       }
@@ -169,10 +169,10 @@ export function tileDecor(def: TileDefId, cols: readonly Column[], seed: string)
   const moss = cols.filter((c) => (c.kind === "wall" || c.kind === "pillar" || (c.kind === "rock" && c.h < SIZE.wall + 0.5)) && noise(c.q - 4, c.r + 7, s + 19) > (lush ? 0.45 : 0.78))
     .map((c) => ({ x: c.x, y: c.h, z: c.z, s: 0.6 + noise(c.q, c.r, s + 20) * 0.6 }));
   // hory: na vyšších skalních sloupcích štíty (nejvyšší dostanou světlou špičku)
-  const peaks = cols.filter((c) => c.kind === "rock" && c.h > SIZE.wall + 0.2)
+  const peaks = cols.filter((c) => c.kind === "rock" && c.h > SIZE.wall + 0.3)
     .map((c) => {
       const tall = c.h - SIZE.wall;
-      return { x: c.x, y: c.h, z: c.z, h: 0.16 + tall * 0.5 + noise(c.q + 2, c.r, s + 21) * 0.14, color: c.color, snow: tall > 0.5 };
+      return { x: c.x, y: c.h, z: c.z, h: 0.12 + tall * 0.38 + noise(c.q + 2, c.r, s + 21) * 0.1, color: c.color, snow: tall > 0.6 };
     });
   return { mushrooms, moss, water: cols.filter((c) => c.kind === "water"), peaks };
 }

@@ -41,7 +41,7 @@ const WATER = new THREE.CylinderGeometry(SIZE.hex, SIZE.hex, 0.02, 6);
 const PEAK = new THREE.ConeGeometry(SIZE.hex - SIZE.hexGap, 1, 6).translate(0, 0.5, 0);
 const SNOW = new THREE.ConeGeometry((SIZE.hex - SIZE.hexGap) * 0.42, 0.42, 6).translate(0, 0.79, 0);
 const peakMaterial = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 });
-const snowMaterial = new THREE.MeshStandardMaterial({ color: palette.rock.peak, flatShading: true, roughness: 0.7, emissive: palette.rock.peak, emissiveIntensity: 0.06 });
+const snowMaterial = new THREE.MeshStandardMaterial({ color: palette.rock.peak, flatShading: true, roughness: 0.7, emissive: palette.rock.peak, emissiveIntensity: 0.02 });
 const mossMaterial = new THREE.MeshStandardMaterial({
   color: palette.moss.dim, emissive: palette.moss.glow, emissiveIntensity: 1.1, flatShading: true, roughness: 0.9,
 });
@@ -127,7 +127,7 @@ export function Tile({ def, openings, seed, infected = false, reveal, ...group }
       <instancedMesh ref={mesh} args={[COLUMN_GEOMETRY, columnMaterial, cols.length]} castShadow receiveShadow />
       {settled && pal.glow && (
         <mesh geometry={GLOW_GEOMETRY} position={[0, FLOOR_Y + 0.02, 0]}
-          material={flatMaterial(pal.glow, { emissive: pal.glow, emissiveIntensity: 2.6 })} />
+          material={flatMaterial(pal.glow, { emissive: pal.glow, emissiveIntensity: 1.5 })} />
       )}
       {settled && caps.map((c, i) => (
         <group key={i} position={[c.x + 0.1, c.h, c.z - 0.05]} rotation={[0, i, 0]} scale={0.8 + noise(c.r, c.q, 2) * 0.6}>

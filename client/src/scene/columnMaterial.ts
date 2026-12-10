@@ -20,10 +20,10 @@ export function makeColumnMaterial(): THREE.MeshStandardMaterial {
       .replace("#include <common>", "#include <common>\nvarying float vColY;\nvarying float vColRad;\nvarying float vColUp;")
       .replace("#include <color_fragment>", `#include <color_fragment>
         float colSide = 1.0 - vColUp;
-        diffuseColor.rgb *= mix(1.0, mix(0.28, 0.95, smoothstep(0.0, 0.95, vColY)), colSide);
-        diffuseColor.rgb *= 1.0 + vColUp * smoothstep(0.72, 0.97, vColRad) * 0.28;`);
+        diffuseColor.rgb *= mix(1.0, mix(0.5, 0.97, smoothstep(0.0, 0.9, vColY)), colSide);
+        diffuseColor.rgb *= 1.0 + vColUp * smoothstep(0.75, 0.97, vColRad) * 0.1;`);
   };
-  m.customProgramCacheKey = () => "column-v1";
+  m.customProgramCacheKey = () => "column-v2";
   return m;
 }
 
@@ -32,7 +32,7 @@ const NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]] as const;
 
 /**
  * Zapečené stínění (ambient occlusion) pro každý sloupek: čím vyšší sousedé, tím tmavší vršek.
- * Vrací násobek jasu 0,62–1 (podlaha u stěny je tmavší, stěny a sloupy zůstanou).
+ * Vrací násobek jasu 0,74–1 (podlaha u stěny je tmavší, stěny a sloupy zůstanou).
  */
 export function columnShade(cols: readonly { q: number; r: number; h: number }[]): number[] {
   const height = new Map(cols.map((c) => [`${c.q},${c.r}`, c.h]));
@@ -42,6 +42,6 @@ export function columnShade(cols: readonly { q: number; r: number; h: number }[]
       const nh = height.get(`${c.q + dq},${c.r + dr}`);
       if (nh !== undefined) occ += Math.max(0, Math.min(0.5, nh - c.h));
     }
-    return 1 - Math.min(0.38, occ * 0.32);
+    return 1 - Math.min(0.26, occ * 0.24);
   });
 }

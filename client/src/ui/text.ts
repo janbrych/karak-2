@@ -1,45 +1,47 @@
-/** České texty pro akce a události – sdílí je panel akcí, log i budoucí 3D UI. */
+/** České texty pro akce a události – sdílí je panel akcí, log i kostky. */
 import {
-  BUILDINGS, CURSES, LOOT, MONSTERS, RESOURCES, TILES, TREASURES, UNITS, costText, type Action, type GameEvent, type HexKey, type ItemId, type PublicGame,
+  BUILDINGS, ITEMS, LOOT_NAMES, MONSTERS, QUEEN_NAME, RESOURCES, RES_IDS, TILES, UNITS, costText, type Action, type Cost,
+  type GameEvent, type HexKey, type ItemId, type LootId, type PublicGame,
 } from "@game/shared";
-
 
 const ARROWS = ["↑", "↗", "↘", "↓", "↙", "↖"];
 
-export const itemName = (id: ItemId) => (id === "key" ? "Klíč" : TREASURES[id].name);
-const monsterName = (m: string | null) => (m === "queen" ? "Houbová královna" : m ? MONSTERS[m as keyof typeof MONSTERS].name : "?");
+export const itemName = (id: ItemId) => ITEMS[id].name;
+export const lootText = (l: LootId) => (l in ITEMS ? `${ITEMS[l as ItemId].icon} ${ITEMS[l as ItemId].name}` : `${LOOT_NAMES[l as keyof typeof LOOT_NAMES].icon} ${LOOT_NAMES[l as keyof typeof LOOT_NAMES].name}`);
 const tileName = (g: PublicGame, key: HexKey) => (g.board[key] ? TILES[g.board[key].def].name : key);
 const who = (g: PublicGame, id: string) => g.players[id]?.name ?? "?";
+/** „🍄2 🪵1“ – jen nenulové suroviny. */
+export const resText = (c: Cost) => RES_IDS.filter((r) => c[r] > 0).map((r) => `${RESOURCES[r].icon}${c[r]}`).join(" ") || "nic";
 
 export function actionLabel(a: Action, g: PublicGame): string {
   switch (a.type) {
-    case "move": return `Jít → ${tileName(g, a.to)} (${a.to})`;
+    case "move": {
+      const t = g.board[a.to];
+      return t?.armies.length || g.queen.pos === a.to ? `Zaútočit → ${tileName(g, a.to)}` : `Jít → ${tileName(g, a.to)}`;
+    }
     case "explore": return `Prozkoumat ${ARROWS[a.edge]}`;
-    case "chooseTile": {
-      const p = g.turn?.pending;
-      return p?.kind === "chooseTile" ? `Položit ${TILES[p.cards[a.index].def].name}` : `Vybrat dlaždici ${a.index + 1}`;
-    }
-    case "rotateTile": return `Natočit dlaždici ${"↻".repeat(a.rotation) || "0"}`;
-    case "combatRoll": return a.jiskra ? "Hodit s Ohnivou jiskrou (+3)" : "Hodit kostkami ⚄⚄";
-    case "combatReroll": return a.use ? "Použít Přehoz osudu" : "Přijmout výsledek";
-    case "shoot": return `Foukačka na ${monsterName(g.board[a.target]?.monster ?? null)}`;
-    case "pickUp": return `Sebrat ${itemName(a.item)}${a.replace ? ` (místo ${itemName(a.replace)})` : ""}`;
-    case "drop": return `Zahodit ${itemName(a.item)}`;
-    case "openChest": return a.lockpick ? "Zkusit paklíč (potřebuješ 6)" : "Otevřít truhlu klíčem";
-    case "castSpell": return `Seslat ${itemName(a.spell)}${a.target ? ` → ${a.target}` : ""}`;
-    case "burn": return a.target ? `Spálit spory vedle (${a.target})` : "Spálit spory";
-    case "rest": return "Odpočinout";
-    case "mine": {
+    case "rotateTile": return `Natočit dílek ${"↻".repeat(a.rotation) || "0"}`;
+    case "combatRoll": return a.use.length ? `Hodit (hrdina + ${a.use.length} ${a.use.length === 1 ? "oddíl" : a.use.length < 5 ? "oddíly" : "oddílů"})` : "Hodit (jen hrdina)";
+    case "combatSpell": return "🔥 Seslat Ohnivou jiskru";
+    case "combatReroll": return "↻ Přehodit kostky oddílů";
+    case "combatFinish": return "Vyhodnotit bitvu";
+    case "heal": return "❤ Léčit se";
+    case "cure": return "✚ Vyléčit mor a odpočinout";
+    case "gather": {
       const t = g.turn ? g.board[g.players[g.turn.player]?.pos] : undefined;
-      const r = t?.def === "potok" ? RESOURCES.krystaly : RESOURCES.houby;
-      return `${r.icon} Těžit ${r.name.toLowerCase()} (zbývá ${t?.stock ?? 0})`;
+      const res = t ? TILES[t.def].res : {};
+      const icons = Object.entries(res).map(([r, n]) => RESOURCES[r as keyof typeof RESOURCES].icon.repeat(n)).join("");
+      return `⛏ Sběr ${icons}`;
     }
-    case "build": return `${BUILDINGS[a.building].icon} Postavit ${BUILDINGS[a.building].name} (${costText(BUILDINGS[a.building].cost)})`;
-    case "train": return `${UNITS[a.unit].icon} Vycvičit ${UNITS[a.unit].name} (${costText(UNITS[a.unit].cost)})`;
-    case "mirraHeal": return `Vyléčit ${who(g, a.target)}`;
-    case "offerTrade": return `Nabídnout výměnu ${who(g, a.to)}`;
-    case "respondTrade": return a.accept ? "Přijmout výměnu" : "Odmítnout výměnu";
-    case "cancelTrade": return "Zrušit nabídku";
+    case "city": return "🏰 Založit město (🪵2)";
+    case "build": return `${BUILDINGS[a.building].icon} ${BUILDINGS[a.building].name} (${costText(BUILDINGS[a.building].cost)})`;
+    case "train": {
+      const u = UNITS[a.unit];
+      return `${u.icon} ${u.name} (${u.pay ? RESOURCES[u.pay].icon + "1" : "zdarma"})`;
+    }
+    case "dismiss": return `Propustit ${UNITS[a.unit].name}`;
+    case "pickUp": return `Sebrat ${itemName(a.item)}${a.replace ? ` (místo ${itemName(a.replace)})` : ""}`;
+    case "steal": return `🖐 Sebrat 2 suroviny: ${who(g, a.target)}`;
     case "endTurn": return "Ukončit tah";
   }
 }
@@ -49,34 +51,34 @@ export function eventText(e: GameEvent, g: PublicGame): string {
     case "turnStart": return `Kolo ${e.round}: na tahu ${who(g, e.player)}.`;
     case "move": return `${who(g, e.player)} jde na ${tileName(g, e.to)}.`;
     case "explore": return `${who(g, e.player)} objevil(a): ${TILES[e.tile].name}.`;
-    case "monsterAppears": return `Objevila se příšera: ${monsterName(e.monster)}!`;
+    case "armies": return `Vylezly příšery: ${e.tokens.map((t) => `${MONSTERS[t.m].name} (${MONSTERS[t.m].strength})`).join(" a ")}!`;
     case "combat": {
-      const res = { win: "výhra", draw: "remíza", loss: "prohra" }[e.result];
-      return `Souboj s ${monsterName(e.monster)}: hod ${e.dice[0]}+${e.dice[1]}, útok ${e.attack} vs. ${e.strength} → ${res}.`;
+      const swords = e.dice.reduce((s, d) => s + d.s, 0);
+      const skulls = e.dice.reduce((s, d) => s + d.k, 0);
+      return `${e.boss ? "Bitva s královnou" : "Bitva"}: ⚔${swords} lebek ${skulls}, útok ${e.attack} vs. ${e.strength} → ${e.result === "win" ? "výhra" : "prohra"}.`;
     }
-    case "damage": return `${who(g, e.player)} −${e.amount} ❤ (${e.reason}).`;
+    case "loot": return e.monster === "queen"
+      ? `${who(g, e.player)} získal(a) Královský jantar (4,5 bodu)!`
+      : `${who(g, e.player)} bere kořist: ${lootText(e.loot)}${e.dropped ? " (nevešla se, leží na zemi)" : ""}.`;
+    case "guardDown": return `${who(g, e.player)} skolil(a) stráž královny – zbývá ${e.left}.`;
+    case "damage": return `${who(g, e.player)} −${e.amount} ❤.`;
     case "heal": return `${who(g, e.player)} +${e.amount} ❤.`;
-    case "poison": return `${who(g, e.player)} je otráven(a) (${e.total}).`;
-    case "curse": return `${who(g, e.player)} má kletbu: ${CURSES[e.curse].name}.`;
-    case "fall": return `${who(g, e.player)} padl(a) a probírá se na ${tileName(g, e.respawn)}.`;
+    case "out": return `${who(g, e.player)} padl(a) do bezvědomí – příští tah vynechá.`;
+    case "wake": return `${who(g, e.player)} se probral(a).`;
+    case "gather": return `${who(g, e.player)} nasbíral(a) ${resText(e.got)}.`;
+    case "city": return `${who(g, e.player)} založil(a) město na ${tileName(g, e.pos)}.`;
+    case "build": return `${who(g, e.player)} postavil(a) ${BUILDINGS[e.building].name}.`;
+    case "train": return `${who(g, e.player)} najal(a): ${UNITS[e.unit].name}.`;
+    case "dismiss": return `${who(g, e.player)} propustil(a): ${UNITS[e.unit].name}.`;
     case "item": {
-      const verb = { pickup: "sebral(a)", drop: "zahodil(a)", use: "použil(a)", gain: "získal(a)" }[e.action];
+      const verb = { pickup: "sebral(a)", drop: "odložil(a)", use: "použil(a)" }[e.action];
       return `${who(g, e.player)} ${verb}: ${itemName(e.item)}.`;
     }
-    case "chest": return e.treasure ? `${who(g, e.player)} otevřel(a) truhlu: ${itemName(e.treasure)}.` : `${who(g, e.player)} truhlu neotevřel(a).`;
-    case "burn": return `${who(g, e.player)} spálil(a) spory.`;
-    case "infect": return `Spory zamořily ${tileName(g, e.pos)}.`;
-    case "sporeRoll": return `Konec kola – kostka ${e.die}, Sporoměr ${e.spore}.`;
-    case "mine": return `${who(g, e.player)} vytěžil(a) ${RESOURCES[e.res].icon} ${RESOURCES[e.res].name.toLowerCase()}.`;
-    case "loot": return `${who(g, e.player)} losuje kořist: ${LOOT[e.loot].icon} ${LOOT[e.loot].name}.`;
-    case "build": return `${who(g, e.player)} postavil(a) ${BUILDINGS[e.building].name} na ${tileName(g, e.pos)}.`;
-    case "train": return `${who(g, e.player)} vycvičil(a): ${UNITS[e.unit].name}.`;
-    case "unitLost": return e.saved
-      ? `${UNITS[e.unit].name} schytal zásah místo ${who(g, e.player)} a rozpadl se.`
-      : `${who(g, e.player)} přišel/přišla o jednotku: ${UNITS[e.unit].name}.`;
-    case "queenHit": return `${who(g, e.player)} zasáhl(a) královnu! Zbývá ${e.hpLeft}.`;
-    case "gameOver": return e.result.kind === "win"
-      ? `Konec hry! Vítěz: ${e.result.winners.map((w) => who(g, w)).join(", ")}.`
-      : "Konec hry – houba pohltila chrám.";
+    case "steal": return `${who(g, e.player)} sebral(a) ${who(g, e.from)} ${resText(e.got)}.`;
+    case "plague": return `Dvojitá lebka! Bída: ${who(g, e.target)} přišel/přišla o ${resText(e.lost)}${e.city ? " a jeho/její město má mor" : ""}.`;
+    case "cure": return `${who(g, e.player)} se zotavil(a) v Bráně.`;
+    case "gameOver": return `Konec hry! Vítěz: ${e.result.winners.map((w) => who(g, w)).join(", ")}.`;
   }
 }
+
+export { QUEEN_NAME };

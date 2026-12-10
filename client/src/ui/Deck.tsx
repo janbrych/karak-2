@@ -1,7 +1,6 @@
 /**
- * Balíček dlaždic (pravidla 10.2): jedna kupka rubem nahoru – co přijde, nikdo neví.
- * Průzkum se dělá klikem na modré pole 🧭 vedle hrdiny; panel jen ukazuje, kolik karet zbývá
- * a co dělat. Srdce chrámu je ve spodní třetině.
+ * Balíček dílků: dvě kupky rubem nahoru – úroveň I (bližší, 1 skupina příšer) a úroveň II
+ * (dál, 2 skupiny, bohatší suroviny, schovává Královnino doupě). Průzkum = klik na modré pole 🧭.
  */
 import type { PublicGame } from "@game/shared";
 
@@ -9,24 +8,25 @@ export function Deck({ game, me }: { game: PublicGame; me: string }) {
   const turn = game.turn;
   if (game.phase !== "playing" || !turn) return null;
   const mine = turn.player === me;
-  const left = game.deckLeft;
+  const left = game.deck1 + game.deck2;
   const stack = Math.min(5, left);
+  const next = game.deck1 > 0 ? "I" : game.deck2 > 0 ? "II" : null;
   return (
-    <div className={`panel deck${mine ? "" : " idle"}`} title="Balíček dlaždic rubem nahoru – táhne se vždy vrchní karta">
+    <div className={`panel deck${mine ? "" : " idle"}`} title="Dílky rubem nahoru – nejdřív se táhne úroveň I, pak II">
       <div className="deck-stack" aria-hidden>
         {Array.from({ length: Math.max(1, stack) }, (_, i) => (
-          <span key={i} className={`deck-card${left === 0 ? " empty" : ""}`} style={{ transform: `translate(${i * 2}px, ${-i * 2}px)` }}>
-            {i === stack - 1 && left > 0 ? "?" : ""}
+          <span key={i} className={`deck-card${left === 0 ? " empty" : ""}${next === "II" ? " tier2" : ""}`} style={{ transform: `translate(${i * 2}px, ${-i * 2}px)` }}>
+            {i === stack - 1 && next ? next : ""}
           </span>
         ))}
       </div>
       <div className="deck-info">
-        <p className="label">Balíček dlaždic</p>
-        <p><b>{left}</b> {left === 1 ? "karta" : left >= 2 && left <= 4 ? "karty" : "karet"} rubem nahoru</p>
+        <p className="label">Dílky</p>
+        <p>I: <b>{game.deck1}</b> · II: <b>{game.deck2}</b> · příšer v sáčku <b>{game.bagLeft}</b></p>
         <p className="muted small-text">
-          {left === 0 ? "Chrám je celý objevený." : mine
-            ? "Průzkum: klikni na modré pole 🧭 vedle hrdiny – vytáhne se náhodná dlaždice a hned na ní číhá příšera."
-            : "Na každé nové dlaždici číhá příšera."}
+          {left === 0 ? "Všechno je objevené." : mine
+            ? `Průzkum: klikni na modré pole 🧭 – vyleze ${next === "II" ? "2 skupiny" : "1 skupina"} příšer.`
+            : "Nad příšerami vidíš jejich sílu ⚔ a kořist."}
         </p>
       </div>
     </div>

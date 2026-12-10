@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Action } from "@game/shared";
 import { ignoreKey, keyCommand } from "./keys.ts";
 
-const legal: Action[] = [{ type: "endTurn" }, { type: "rest" }];
+const legal: Action[] = [{ type: "endTurn" }, { type: "heal" }];
 
 describe("klávesové zkratky", () => {
   it("Mezerník a H ovládají kameru vždy", () => {
@@ -12,7 +12,7 @@ describe("klávesové zkratky", () => {
 
   it("E a R pošlou akci, jen když je povolená", () => {
     expect(keyCommand("e", legal)).toEqual({ kind: "action", action: { type: "endTurn" } });
-    expect(keyCommand("R", legal)).toEqual({ kind: "action", action: { type: "rest" } });
+    expect(keyCommand("R", legal)).toEqual({ kind: "action", action: { type: "heal" } });
     expect(keyCommand("e", [])).toBeNull();
     expect(keyCommand("x", legal)).toBeNull();
   });

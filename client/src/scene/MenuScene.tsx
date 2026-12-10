@@ -15,12 +15,12 @@ import { EmoteBubble, type EmoteShow } from "../ui/Emotes.tsx";
 
 /** Sousedé Brány: typ a druhý průchod (první vždy míří k Bráně). */
 const RING: { edge: Edge; def: TileDefId; extra: Edge[] }[] = [
-  { edge: 0, def: "chodba", extra: [0] },
-  { edge: 1, def: "doupe", extra: [2] },
-  { edge: 2, def: "svatyne", extra: [0, 2] },
-  { edge: 3, def: "pokladnice", extra: [] },
-  { edge: 4, def: "koren", extra: [1] },
-  { edge: 5, def: "zamoreny", extra: [3, 5] },
+  { edge: 0, def: "louka", extra: [0, 1, 5] },
+  { edge: 1, def: "les", extra: [2, 1] },
+  { edge: 2, def: "skaly", extra: [0, 2] },
+  { edge: 3, def: "louka_les", extra: [2, 3, 4] },
+  { edge: 4, def: "hvozd", extra: [1, 4] },
+  { edge: 5, def: "lom_louka", extra: [3, 5, 0] },
 ];
 
 const ALL_HEROES = Object.keys(HEROES) as HeroId[];
@@ -52,8 +52,7 @@ export function MenuScene({ heroes = ALL_HEROES.map((id) => ({ id })), highlight
         const key = hexKey(neighbor(ORIGIN, edge));
         const toGate = opposite(edge);
         return (
-          <Tile key={key} def={def} openings={maskOf([toGate, ...extra])} seed={key} position={tileCenter(key)}
-            infected={def === "zamoreny"} reveal={{ from: toGate, delay: 1.1 + i * 0.3 }} />
+          <Tile key={key} def={def} openings={maskOf([toGate, ...extra])} seed={key} position={tileCenter(key)} reveal={{ from: toGate, delay: 1.1 + i * 0.3 }} />
         );
       })}
       {shown.map((h) => (

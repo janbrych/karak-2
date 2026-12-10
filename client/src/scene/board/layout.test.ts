@@ -27,7 +27,7 @@ describe("rozmístění na dlaždici", () => {
 describe("cíle kliknutí z povolených akcí", () => {
   it("pohyb a průzkum míří na sousední pole", () => {
     const s = playing(["borek", "mirra"]);
-    put(s, K(0, -1), "chodba", [0, 3]);
+    put(s, K(0, -1), "louka", [0, 3]);
     const g = publicView(s) as PublicGame;
     const t = clickTargets(legalActions(s, "p1"), g, "p1");
     expect(t.get(K(0, -1))?.[0].kind).toBe("move");

@@ -1,27 +1,24 @@
-/** Tip pro hráče podle situace (vylepšení 4) – čistá funkce, testuje se bez prohlížeče. */
-import { RULES, type Action, type PublicGame } from "@game/shared";
+/** Tip pro hráče podle situace – čistá funkce, testuje se bez prohlížeče. */
+import type { Action, PublicGame } from "@game/shared";
 
 export function tipFor(g: PublicGame, me: string, legal: readonly Action[]): string | null {
   if (g.phase !== "playing" || !g.turn) return null;
   const p = g.players[me];
   if (!p) return null;
   const pend = g.turn.pending;
-  if (g.turn.trade?.to === me) return "Někdo ti nabízí výměnu – přijmi nebo odmítni dole na kartě hrdiny.";
-  if (g.turn.player !== me) {
-    return g.spore >= RULES.sporeMax - 3 ? "Sporoměr je skoro plný – ve svém tahu pal spory, jinak prohrajete všichni!" : null;
-  }
-  if (pend?.kind === "rotateTile") return "Otoč novou dlaždici ⟲ ⟳ (musí mít průchod zpátky k tobě) a polož ji – hrdina vstoupí.";
-  if (pend?.kind === "chooseTile") return "Kamenec vybírá ze dvou dlaždic – klikni na tu, kterou chceš položit.";
-  if (pend?.kind === "combat") return "Souboj! Hoď 2 kostkami – přičte se síla, zbraně a družina. Aspoň tolik jako síla příšery = výhra a kořist.";
-  if (g.spore >= RULES.sporeMax - 3 && legal.some((a) => a.type === "burn")) return "Sporoměr je vysoko – spal spory (♨), dostaneš i slávu.";
-  if (p.hp <= 2 && legal.some((a) => a.type === "rest")) return "Máš málo životů – odpočiň si (na svatyni se vyléčíš víc).";
-  if (legal.some((a) => a.type === "openChest")) return "Stojíš u truhly a máš klíč – otevři ji!";
-  if (legal.some((a) => a.type === "train")) return "Stojíš ve svých Kasárnách – vycvič jednotku do družiny, pomůže ti v souboji.";
-  if (legal.some((a) => a.type === "build") && p.built.length === 0) return "Máš suroviny – postav budovu (Tábor, Kovárna, Kasárna). Každá něco umí, najeď myší na tlačítko.";
-  if (legal.some((a) => a.type === "mine")) return "Stojíš na háji / potoce – těž suroviny (1 AB). Za ně postavíš budovy a vycvičíš družinu.";
+  if (g.turn.player !== me) return null;
+  if (pend?.kind === "rotateTile") return "Otoč nový dílek ⟲ ⟳ (musí mít volnou hranu k tobě) a polož ho – hned vylezou příšery a bojuje se.";
+  if (pend?.kind === "combat" && pend.stage === "before") return "Bitva! Vyber oddíly, které hodí s tebou. Meče ⚔ se sčítají – aspoň tolik jako síla = výhra. Lebka na oddílu = oddíl padne.";
+  if (pend?.kind === "combat") return "Kostky padly. Můžeš přidat jiskru nebo vyhodnotit bitvu.";
+  if (p.hp <= 2 && legal.some((a) => a.type === "cure")) return "Jsi v Bráně – zotav se, vrátí ti všechny životy.";
+  if (p.hp <= 2 && legal.some((a) => a.type === "heal")) return "Máš málo životů – léčení stojí akci.";
+  if (legal.some((a) => a.type === "train")) return "Jsi ve svém městě – najmi oddíly (1 surovina za kostku). Kolik jich uneseš, určuje sláva ★.";
+  if (legal.some((a) => a.type === "build") && p.built.length === 0) return "Máš suroviny na stavbu – Kasárna ti dovolí najímat houbové skřety.";
+  if (!p.city && legal.some((a) => a.type === "city")) return "Za 2 🪵 tu můžeš založit město – v něm stavíš a najímáš oddíly.";
+  if (legal.some((a) => a.type === "gather")) return "Stojíš na louce / v lese / ve skalách – Sběr ti dá suroviny podle ikonek dílku.";
   if (legal.some((a) => a.type === "pickUp")) return "Na zemi něco leží – seber to dole na kartě hrdiny.";
-  if (legal.some((a) => a.type === "explore")) return "Modré pole 🧭 = průzkum: vytáhne se náhodná dlaždice z balíčku a hned na ní číhá příšera. Útok ≥ síla = výhra.";
-  if (legal.some((a) => a.type === "move")) return "Zelená pole = kam můžeš dojít. Každý krok stojí 1 akční bod.";
+  if (legal.some((a) => a.type === "explore")) return "Modré pole 🧭 = průzkum: vytáhne se dílek a vylezou příšery. Nad každou skupinou vidíš sílu ⚔ a kořist.";
+  if (legal.some((a) => a.type === "move")) return "Zelená pole = kam dojdeš, červená ⚔ = útok na příšery. Před každou akcí smíš 1 krok.";
   if (legal.length === 1 && legal[0].type === "endTurn") return "Už nemůžeš nic dalšího – ukonči tah (klávesa E).";
   return null;
 }

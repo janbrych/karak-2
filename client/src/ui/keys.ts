@@ -1,6 +1,6 @@
 /**
  * Klávesové zkratky ve hře (vylepšení 7): Mezerník = sledovat tah, H = celá deska,
- * E = konec tahu, R = odpočinek. Akce se pošle, jen když je mezi `legal` – server ji stejně zkontroluje.
+ * E = konec tahu, R = léčení. Akce se pošle, jen když je mezi `legal` – server ji stejně zkontroluje.
  */
 import type { Action } from "@game/shared";
 
@@ -10,7 +10,7 @@ export function keyCommand(key: string, legal: readonly Action[]): KeyCommand | 
   const k = key.toLowerCase();
   if (k === " ") return { kind: "follow" };
   if (k === "h") return { kind: "overview" };
-  const type = k === "e" ? "endTurn" : k === "r" ? "rest" : null;
+  const type = k === "e" ? "endTurn" : k === "r" ? "heal" : null;
   const action = type && legal.find((a) => a.type === type);
   return action ? { kind: "action", action } : null;
 }

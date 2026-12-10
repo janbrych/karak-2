@@ -4,7 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { ItemId } from "@game/shared";
-import { Model, modelUrl } from "./Model.tsx";
+import { modelUrl } from "./Model.tsx";
+import { ITEM_NODE } from "./modelMap.ts";
 
 export function ItemModel({ id, ...group }: { id: ItemId } & Omit<ComponentProps<"group">, "id">) {
   const spin = useRef<THREE.Group>(null);
@@ -15,7 +16,7 @@ export function ItemModel({ id, ...group }: { id: ItemId } & Omit<ComponentProps
   });
   return (
     <group {...group}>
-      <group ref={spin}>{id === "key" ? <Model id="klic" scale={0.8} /> : <ItemNode id={id} />}</group>
+      <group ref={spin}><ItemNode id={ITEM_NODE[id]} /></group>
     </group>
   );
 }

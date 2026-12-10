@@ -66,11 +66,9 @@ export const BOT_NAMES = ["Počítač Smrž", "Počítač Hřib", "Počítač Li
 export function autopilotChoice(acts: Action[]): Action | null {
   const prefer: Array<(a: Action) => boolean> = [
     (a) => a.type === "endTurn",
-    (a) => a.type === "respondTrade" && !a.accept,
-    (a) => a.type === "cancelTrade",
-    (a) => a.type === "combatReroll" && !a.use,
-    (a) => a.type === "combatRoll" && !a.jiskra,
-    (a) => a.type === "chooseTile" || a.type === "rotateTile",
+    (a) => a.type === "combatFinish",
+    (a) => a.type === "combatRoll",
+    (a) => a.type === "rotateTile",
   ];
   for (const test of prefer) {
     const found = acts.find(test);
@@ -209,7 +207,7 @@ export class GameRoom extends Room<{ state: GameStateType }> {
   private waitingFor(): string | null {
     const turn = this.game?.turn;
     if (!turn) return null;
-    return turn.trade ? turn.trade.to : turn.player;
+    return turn.player;
   }
 
   private isConnected(id: string) {

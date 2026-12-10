@@ -1,43 +1,29 @@
-export type WeaponId = "srp" | "palcat" | "kopi" | "sekera";
-export type SpellId = "jiskra" | "pyl" | "prehoz" | "skok" | "vitr";
-export type RelicId = "amulet" | "krystal" | "lampa" | "koruna";
-export type TreasureId = WeaponId | SpellId | RelicId;
-/** Cokoli, co může ležet na dlaždici. */
-export type ItemId = TreasureId | "key";
+/**
+ * Předměty – kořist z příšer (pravidla 4.0, kap. 9).
+ * Inventář: 2 zbraně, 3 kouzla, 1 amulet. Co se nevejde, zůstane ležet na dílku.
+ */
+export type WeaponId = "mec" | "kladivo";
+export type SpellId = "jiskra" | "prsty";
+export type AmuletId = "hojnost" | "slava" | "spech" | "stit" | "obr";
+export type ItemId = WeaponId | SpellId | AmuletId;
 
-export type WeaponDef = { kind: "weapon"; id: WeaponId; name: string; bonus: number; queenBonus: number; count: number; text: string };
-export type SpellDef = { kind: "spell"; id: SpellId; name: string; count: number; timing: "beforeRoll" | "afterRoll" | "anytime"; text: string };
-export type RelicDef = { kind: "relic"; id: RelicId; name: string; fame: number; count: number };
-export type TreasureDef = WeaponDef | SpellDef | RelicDef;
+export type ItemKind = "weapon" | "spell" | "amulet";
+export type ItemDef = { id: ItemId; kind: ItemKind; name: string; icon: string; bonus: number; text: string };
 
-export const WEAPONS: Record<WeaponId, WeaponDef> = {
-  srp: { kind: "weapon", id: "srp", name: "Bylinkářský srp", bonus: 1, queenBonus: 1, count: 4, text: "–" },
-  palcat: { kind: "weapon", id: "palcat", name: "Kamenný palcát", bonus: 2, queenBonus: 2, count: 3, text: "–" },
-  kopi: { kind: "weapon", id: "kopi", name: "Kopí strážců", bonus: 2, queenBonus: 4, count: 2, text: "Proti královně +4." },
-  sekera: { kind: "weapon", id: "sekera", name: "Plamenná sekera", bonus: 3, queenBonus: 3, count: 2,
-    text: "Po vyhraném souboji zdarma vyčistí spory na tvé dlaždici." },
+export const ITEMS: Record<ItemId, ItemDef> = {
+  mec: { id: "mec", kind: "weapon", name: "Rezavý meč", icon: "🗡", bonus: 1, text: "+1 k útoku v každé bitvě." },
+  kladivo: { id: "kladivo", kind: "weapon", name: "Válečné kladivo", icon: "🔨", bonus: 2, text: "+2 k útoku v každé bitvě." },
+  jiskra: { id: "jiskra", kind: "spell", name: "Ohnivá jiskra", icon: "🔥", bonus: 1, text: "Po hodu +1 k útoku. Jednorázové." },
+  prsty: { id: "prsty", kind: "spell", name: "Lepkavé prsty", icon: "🖐", bonus: 0, text: "Kdykoli ve svém tahu (bez akce) seber jinému hrdinovi 2 suroviny. Jednorázové." },
+  hojnost: { id: "hojnost", kind: "amulet", name: "Amulet hojnosti", icon: "🌾", bonus: 0, text: "Sběr surovin dá o 1 surovinu víc." },
+  slava: { id: "slava", kind: "amulet", name: "Amulet slávy", icon: "👑", bonus: 0, text: "+2 sláva." },
+  spech: { id: "spech", kind: "amulet", name: "Amulet spěchu", icon: "⏳", bonus: 0, text: "+1 akce v každém tahu." },
+  stit: { id: "stit", kind: "amulet", name: "Amulet štítu", icon: "🛡", bonus: 0, text: "V bitvě ignoruješ 2 lebky." },
+  obr: { id: "obr", kind: "amulet", name: "Amulet obra", icon: "🗿", bonus: 0, text: "Kamenný obr bojuje s tebou (kostka navíc)." },
 };
 
-export const SPELLS: Record<SpellId, SpellDef> = {
-  jiskra: { kind: "spell", id: "jiskra", name: "Ohnivá jiskra", count: 3, timing: "beforeRoll", text: "+3 k jednomu hodu v souboji." },
-  pyl: { kind: "spell", id: "pyl", name: "Léčivý pyl", count: 3, timing: "anytime", text: "Vyléčí 3 životy, odstraní všechen jed a kletbu." },
-  prehoz: { kind: "spell", id: "prehoz", name: "Přehoz osudu", count: 2, timing: "afterRoll", text: "Po hodu v souboji hoď znovu, platí nový hod." },
-  skok: { kind: "spell", id: "skok", name: "Kořenový skok", count: 2, timing: "anytime", text: "Přesun na libovolnou objevenou svatyni." },
-  vitr: { kind: "spell", id: "vitr", name: "Čistý vítr", count: 2, timing: "anytime", text: "Vyčistí tvou a sousední dlaždice, Sporoměr −1." },
-};
-
-export const RELICS: Record<RelicId, RelicDef> = {
-  amulet: { kind: "relic", id: "amulet", name: "Amulet strážců", fame: 2, count: 3 },
-  krystal: { kind: "relic", id: "krystal", name: "Srdeční krystal", fame: 3, count: 2 },
-  lampa: { kind: "relic", id: "lampa", name: "Svatá lampa", fame: 3, count: 2 },
-  koruna: { kind: "relic", id: "koruna", name: "Koruna prvního opata", fame: 5, count: 1 },
-};
-
-export const TREASURES: Record<TreasureId, TreasureDef> = { ...WEAPONS, ...SPELLS, ...RELICS };
-
-export function treasureDef(id: TreasureId): TreasureDef {
-  return TREASURES[id];
-}
-
-export const SPELL_JISKRA_BONUS = 3;
-export const SPELL_PYL_HEAL = 3;
+export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
+export const AMULET_IDS: readonly AmuletId[] = ["hojnost", "slava", "spech", "stit", "obr"];
+export const isWeapon = (i: ItemId): i is WeaponId => ITEMS[i].kind === "weapon";
+export const isSpell = (i: ItemId): i is SpellId => ITEMS[i].kind === "spell";
+export const isAmulet = (i: ItemId): i is AmuletId => ITEMS[i].kind === "amulet";

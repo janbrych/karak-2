@@ -1,126 +1,153 @@
 /**
- * Počítačový hráč (vylepšení 8): jednoduchá strategie nad povolenými akcemi.
- *
- * Pořadí přání: dořešit čekající rozhodnutí (souboj, dlaždice, výměna) → sebrat poklad / otevřít truhlu →
- * cvičit / stavět / těžit → při málo životech odpočívat → prozkoumávat → jít k pokladu, jinak náhodně → ukončit tah.
- * Nikdy nevrátí akci, která není v `legalActions` – server ji navíc stejně zkontroluje.
+ * Počítačový hráč: sbírá suroviny, založí město, staví a cvičí, bojuje, když má slušnou šanci,
+ * a nakonec jde na královnu. Vždy vrací akci z `legalActions`.
  */
-import type { GameState, PlayerId } from "../types.ts";
-import { adjacentConnected, bestRotations, frontierEdges, portalTargets } from "./board.ts";
+import { BUILDING_IDS, BUILDINGS, RES_IDS, UNITS, resTotal, type BuildingId, type UnitId } from "../content/city.ts";
+import { AMULET_IDS, ITEMS } from "../content/items.ts";
+import { MONSTERS, allTokens } from "../content/monsters.ts";
+import { TILES } from "../content/tiles.ts";
 import type { HexKey } from "../hex.ts";
-import { attackBonus, enemyStrength, winChance } from "./combat.ts";
-import { TREASURES, type TreasureId } from "../content/items.ts";
+import type { CombatPending, GameState, PlayerId, PlayerState } from "../types.ts";
 import { legalActions, type Action } from "./actions.ts";
+import { adjacentConnected } from "./board.ts";
+import { attackOf, enemyStrength, jiskraBonus, winChance } from "./combat.ts";
+import { armySize, fame, START_KEY } from "./common.ts";
 
-/** Kdo teď musí jednat: adresát nabídky výměny, jinak hráč na tahu. */
 export function actorOf(state: GameState): PlayerId | null {
-  const turn = state.turn;
-  if (!turn) return null;
-  return turn.trade ? turn.trade.to : turn.player;
+  return state.turn?.player ?? null;
 }
+
+/** Šance vyhrát průzkum: průměr přes všechny žetony v sáčku (1 nebo 2 skupiny). */
+function exploreChance(p: PlayerState, units: UnitId[], groups: number): number {
+  const all = allTokens(AMULET_IDS).map((t) => MONSTERS[t.m].strength);
+  if (groups === 1) return all.reduce((s, x) => s + winChance(p, units, x), 0) / all.length;
+  let sum = 0;
+  for (const a of all) for (const b of all) sum += winChance(p, units, a + b);
+  return sum / (all.length * all.length);
+}
+
+const BUILD_ORDER: BuildingId[] = ["kasarna", "vez", "strelnice", "staj", "korouhve", "kruh"];
+const TRAIN_ORDER: UnitId[] = ["mag", "strelec", "skret"];
 
 export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Math.random): Action | null {
   const acts = legalActions(state, id);
   if (!acts.length) return null;
   const p = state.players[id];
-  const of = <T extends Action["type"]>(type: T) => acts.filter((a): a is Extract<Action, { type: T }> => a.type === type);
-  const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
+  const turn = state.turn!;
+  const find = <T extends Action["type"]>(type: T, test: (a: Extract<Action, { type: T }>) => boolean = () => true) =>
+    acts.find((a): a is Extract<Action, { type: T }> => a.type === type && test(a as Extract<Action, { type: T }>));
 
-  // čekající rozhodnutí
-  const decline = of("respondTrade").find((a) => !a.accept);
-  if (decline) return decline;
-  if (of("cancelTrade").length) return of("cancelTrade")[0];
-  if (of("chooseTile").length) return pick(of("chooseTile"));
-  const rot = of("rotateTile");
-  const pend = state.turn?.pending;
-  if (rot.length && pend?.kind === "rotateTile") {
-    // natočení s nejvíc novými průchody (ať je kam dál prozkoumávat)
-    const best = bestRotations(state.board, pend.pos, pend.card, pend.edge);
-    return rot.find((a) => best.includes(a.rotation)) ?? pick(rot);
+  // rozhodnutí
+  const rot = acts.filter((a) => a.type === "rotateTile");
+  if (rot.length) return rot[Math.floor(rnd() * rot.length)];
+  if (turn.pending?.kind === "combat") {
+    const c = turn.pending as CombatPending;
+    if (c.stage === "before") return find("combatRoll", (a) => a.use.length === p.units.length) ?? acts[0];
+    const need = enemyStrength(state, c.target) - attackOf(p, c);
+    const jiskry = p.spells.filter((s) => s === "jiskra").length;
+    if (need > 0 && jiskry * jiskraBonus(p) >= need && find("combatSpell")) return { type: "combatSpell" };
+    if (need > 0 && find("combatReroll")) return { type: "combatReroll" };
+    return { type: "combatFinish" };
   }
-  const reroll = of("combatReroll");
-  if (reroll.length) return reroll.find((a) => a.use) ?? reroll[0]; // přehoz osudu vždy využít
-  const roll = of("combatRoll");
-  if (roll.length) return roll.find((a) => a.jiskra) ?? roll[0];
 
-  // poklady: radši volný slot než výměnu za starý předmět
-  // (výměna jen za silnější zbraň – jinak by bot předměty přehazoval dokola)
-  const pickUp = of("pickUp").filter((a) => {
-    if (!a.replace) return true;
-    const n = TREASURES[a.item as TreasureId], o = TREASURES[a.replace as TreasureId];
-    return n?.kind === "weapon" && o?.kind === "weapon" && n.bonus > o.bonus;
-  });
-  if (pickUp.length) return pickUp.find((a) => !a.replace) ?? pickUp[0];
-  if (of("openChest").length) return of("openChest")[0];
+  // volné akce
+  const rich = find("steal", (a) => resTotal(state.players[a.target].res) >= 2);
+  if (rich) return rich;
+  if (turn.over) return { type: "endTurn" };
+  const pick = acts.find((a) => a.type === "pickUp" && worthPicking(p, a.item, a.replace));
+  if (pick) return pick;
 
-  // družina a stavby (pravidla 15): cvičit, stavět Tábor → Kasárna → Kovárna, těžit
-  const trainA = of("train");
-  if (trainA.length) return trainA.find((a) => a.unit === "golem") ?? trainA[0];
-  const buildA = of("build");
-  for (const b of ["tabor", "kasarna", "kovarna"] as const) {
-    const a = buildA.find((x) => x.building === b);
-    if (a && rnd() < 0.8) return a;
+  // léčení
+  if (p.hp <= 2) return find("cure") ?? find("heal") ?? stepToward(state, p, [START_KEY], acts) ?? { type: "endTurn" };
+
+  // město
+  if (p.city === p.pos) {
+    for (const b of BUILD_ORDER) { const a = find("build", (x) => x.building === b); if (a) return a; }
+    for (const u of TRAIN_ORDER) { const a = find("train", (x) => x.unit === u); if (a) return a; }
   }
-  const mineA = of("mine");
-  if (mineA.length && rnd() < 0.9) return mineA[0];
+  const city = find("city");
+  if (city && Object.keys(TILES[state.board[p.pos].def].res).length >= 1) return city;
 
-  // houba roste → pálit spory (na své dlaždici, Žár i vedle)
-  const burnA = of("burn");
-  if (burnA.length && (state.spore >= 5 || rnd() < 0.3)) return burnA[0];
+  // bitva / průzkum s dobrou šancí
+  const units = p.units;
+  const fight = acts.filter((a): a is Extract<Action, { type: "move" }> => a.type === "move")
+    .filter((a) => state.board[a.to].armies.length || state.queen.pos === a.to)
+    .map((a) => ({ a, ch: winChance(p, units, enemyStrength(state, a.to)) }))
+    .sort((x, y) => y.ch - x.ch)[0];
+  const queenTarget = fight && state.queen.pos === fight.a.to;
+  if (fight && (fight.ch >= 0.55 || (queenTarget && fight.ch >= 0.3))) return fight.a;
 
-  // málo životů → odpočinek
-  const rest = of("rest");
-  if (rest.length && p.hp <= Math.ceil(p.maxHp / 3)) return rest[0];
+  const tier = state.deck[0] ? TILES[state.deck[0].def].tier : 1;
+  const exploreCh = exploreChance(p, units, tier === 2 ? 2 : 1);
+  const ex = acts.filter((a) => a.type === "explore");
+  if (ex.length && exploreCh >= 0.45) return ex[Math.floor(rnd() * ex.length)];
 
-  // průzkum posouvá hru dopředu – ale nová dlaždice = příšera, se zraněním radši ne
-  const explore = of("explore");
-  if (explore.length && p.hp > 2 && rnd() < 0.85) return pick(explore);
+  const gather = find("gather");
+  if (gather && useful(p, state.board[p.pos].def)) return gather;
 
-  // pohyb: k truhle nebo předmětům, jinak náhodně; se zraněním ne k příšeře
-  // do příšery jen se slušnou šancí (královnu zkusí, když je při síle)
-  const odds = (key: HexKey) => winChance(attackBonus(p, key === state.queen.pos), enemyStrength(state, key));
-  const moves = of("move").filter((a) => {
-    const m = state.board[a.to]?.monster;
-    if (!m) return true;
-    return p.hp > 2 && (m === "queen" ? p.hp >= 4 : odds(a.to) >= 0.4);
-  });
-  const loot = moves.filter((a) => state.board[a.to]?.chest || (state.board[a.to]?.items.length ?? 0) > 0);
-  if (loot.length) return pick(loot);
-  // k cíli: královna (když je objevená a hrdina je při síle), jinak nejbližší neprozkoumaný průchod
-  const goals = state.queen.pos && p.hp >= 4 ? [state.queen.pos]
-    : (Object.keys(state.board) as HexKey[]).filter((k) => !state.board[k].monster && frontierEdges(state.board, k).length > 0);
-  if (goals.length && moves.length) {
-    // přes příšeru, kterou si bot netroufne porazit, cesta nevede
-    const blocked = (k: HexKey) => !!state.board[k].monster && !goals.includes(k) && (p.hp <= 2 || odds(k) < 0.4);
-    const dist = distances(state, goals, blocked);
-    const here = dist.get(p.pos) ?? Infinity;
-    const best = Math.min(...moves.map((a) => dist.get(a.to) ?? Infinity));
-    if (best < here && rnd() < 0.85) return pick(moves.filter((a) => (dist.get(a.to) ?? Infinity) === best));
+  // domů stavět, když je z čeho
+  if (p.city && p.city !== p.pos && wantsHome(state, p)) {
+    const s = stepToward(state, p, [p.city], acts);
+    if (s) return s;
   }
-  // k surovinám (háj, potok se zásobami) nebo zpět do vlastních Kasáren, když je na družinu
-  const camp = moves.filter((a) => {
-    const t = state.board[a.to];
-    if (!t || t.monster) return false;
-    if (t.stock > 0 && !t.infected) return true;
-    return t.building?.kind === "kasarna" && t.building.owner === id && p.units.length < 2 && (p.res.houby >= 2 || p.res.krystaly >= 3);
+  // za surovinami / k hranici mapy / na slabé příšery
+  const goals = (Object.keys(state.board) as HexKey[]).filter((k) => {
+    const t = state.board[k];
+    if (t.armies.length || state.queen.pos === k) return winChance(p, units, enemyStrength(state, k)) >= 0.55;
+    return useful(p, t.def) && !turn.gathered.includes(k) && !Object.values(state.players).some((o) => o.city === k);
   });
-  if (camp.length && rnd() < 0.5) return pick(camp);
-  if (moves.length && rnd() < 0.7) return pick(moves);
-
-  if (rest.length && p.hp < p.maxHp) return rest[0];
-  return of("endTurn")[0] ?? acts[0];
+  const s = stepToward(state, p, goals, acts);
+  if (s) return s;
+  if (ex.length && exploreCh >= 0.25) return ex[0];
+  // nic lepšího: zkusit nejslabší dosažitelnou skupinu, nebo se aspoň vyléčit
+  if (fight && fight.ch >= 0.3) return fight.a;
+  const weak = (Object.keys(state.board) as HexKey[]).filter((k) => state.board[k].armies.length && winChance(p, units, enemyStrength(state, k)) >= 0.3);
+  const w = stepToward(state, p, weak, acts);
+  if (w && p.hp >= 3) return w;
+  if (ex.length && p.hp >= 4) return ex[0];
+  return find("heal") ?? { type: "endTurn" };
 }
 
-/** Vzdálenost (v krocích) každé dlaždice k nejbližšímu cíli – průchody i kořenové portály. */
-function distances(state: GameState, goals: HexKey[], blocked: (k: HexKey) => boolean): Map<HexKey, number> {
-  const dist = new Map<HexKey, number>(goals.map((g) => [g, 0]));
-  const queue = [...goals];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    const d = dist.get(cur)!;
-    for (const n of [...adjacentConnected(state.board, cur), ...portalTargets(state.board, cur)]) {
-      if (!dist.has(n) && !blocked(n)) { dist.set(n, d + 1); queue.push(n); }
+/** Vyplatí se tu sbírat? (aspoň jedna surovina, které má bot málo) */
+function useful(p: PlayerState, def: keyof typeof TILES): boolean {
+  return (Object.keys(TILES[def].res) as (keyof PlayerState["res"])[]).some((r) => p.res[r] < 4);
+}
+
+function worthPicking(p: PlayerState, item: string, replace?: string): boolean {
+  if (!replace) return true;
+  const a = ITEMS[item as keyof typeof ITEMS];
+  const b = ITEMS[replace as keyof typeof ITEMS];
+  return a.kind === "weapon" && a.bonus > b.bonus;
+}
+
+function wantsHome(state: GameState, p: PlayerState): boolean {
+  const canBuild = BUILDING_IDS.some((b) => !p.built.includes(b) && RES_IDS.every((r) => p.res[r] >= BUILDINGS[b].cost[r]));
+  const canTrain = armySize(p) < fame(p) && TRAIN_ORDER.some((u) => p.built.includes(UNITS[u].building!) && p.res[UNITS[u].pay!] > 0) && state.plague !== p.id;
+  return canBuild || canTrain;
+}
+
+/** Krok po nejkratší cestě k nejbližšímu cíli (BFS přes průchozí dílky bez příšer). */
+function stepToward(state: GameState, p: PlayerState, goals: HexKey[], acts: Action[]): Action | null {
+  const goal = new Set(goals);
+  goal.delete(p.pos);
+  if (!goal.size) return null;
+  const prev = new Map<HexKey, HexKey>();
+  const queue: HexKey[] = [p.pos];
+  const seen = new Set<HexKey>([p.pos]);
+  let hit: HexKey | null = null;
+  while (queue.length && !hit) {
+    const k = queue.shift()!;
+    for (const n of adjacentConnected(state.board, k)) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      prev.set(n, k);
+      if (goal.has(n)) { hit = n; break; }
+      if (!state.board[n].armies.length && state.queen.pos !== n) queue.push(n);
     }
   }
-  return dist;
+  if (!hit) return null;
+  let step = hit;
+  while (prev.get(step) !== p.pos) step = prev.get(step)!;
+  return acts.find((a) => a.type === "move" && a.to === step) ?? null;
 }
+

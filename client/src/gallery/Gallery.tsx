@@ -32,7 +32,7 @@ export function Gallery() {
   return (
     <>
       <GameCanvas camera={{ position: [2.6, 2.2, 4.2], fov: 40 }}>
-        <Tile def="chodba" openings={maskOf([0, 3])} seed="galerie" />
+        <Tile def="louka" openings={maskOf([0, 3])} seed="galerie" />
         <Suspense fallback={null}>
           {current && <Model key={`${current}-${String(dissolve)}`} id={current} position={[0, FLOOR_Y, 0]} animation={clip}
             dissolve={dissolve} onDissolved={() => setTimeout(() => setDissolve(false), 900)}

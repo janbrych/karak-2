@@ -163,7 +163,7 @@ export function LobbyRoom(props: {
               onMouseEnter={() => props.onPreview?.(id)} onFocus={() => props.onPreview?.(id)}
               onBlur={() => props.onPreview?.(null)}
               onClick={() => props.onPick(mine === id ? "" : id)}>
-              <span className="hero-name">{h.name} <span className="hero-hp">{h.hp} ❤</span></span>
+              <span className="hero-name">{h.name} <span className="hero-hp">5 ❤</span></span>
               <span className="hero-title">{h.title}</span>
               {owner && owner.id !== view.me
                 ? <span className="hero-owner">má {owner.name}</span>

@@ -1,54 +1,22 @@
+/** Hrdinové (pravidla 4.0, kap. 5). Každý má 5 životů a jednu schopnost. */
 export type HeroId = "mirra" | "borek" | "vesna" | "kamenec" | "zar" | "sedka";
 
-export type HeroDef = {
-  id: HeroId;
-  name: string;
-  title: string;
-  hp: number;
-  strength: number;
-  ability: string;
-  abilityText: string;
-  /** Kouzla, se kterými hrdina začíná. */
-  startSpells: readonly string[];
-};
+export type HeroDef = { id: HeroId; name: string; title: string; ability: string; abilityText: string };
 
 export const HEROES: Record<HeroId, HeroDef> = {
-  mirra: {
-    id: "mirra", name: "Mirra", title: "bylinkářka", hp: 6, strength: 0,
-    ability: "Odvar",
-    abilityText: "Odpočinek léčí o 1 život víc. Za 1 AB vyléčí 1 život jinému hrdinovi na své dlaždici.",
-    startSpells: ["pyl"],
-  },
-  borek: {
-    id: "borek", name: "Borek", title: "mechový rytíř", hp: 7, strength: 0,
-    ability: "Mechová zbroj",
-    abilityText: "Na zamořené dlaždici nedostává jed na konci tahu.",
-    startSpells: [],
-  },
-  vesna: {
-    id: "vesna", name: "Vesna", title: "sporová lovkyně", hp: 5, strength: 0,
-    ability: "Foukačka",
-    abilityText: "Za 1 AB bojuje s příšerou na sousední dlaždici. Když prohraje, nezraní se. Ukončí tah.",
-    startSpells: [],
-  },
-  kamenec: {
-    id: "kamenec", name: "Kamenec", title: "chrámový strážník", hp: 7, strength: 0,
-    ability: "Znalost chrámu",
-    abilityText: "Při průzkumu táhne 2 dlaždice z balíčku, jednu položí a druhou vrátí pod balíček (Srdce chrámu vrátit nesmí).",
-    startSpells: [],
-  },
-  zar: {
-    id: "zar", name: "Žár", title: "plamenný mnich", hp: 6, strength: 0,
-    ability: "Plamenná dlaň",
-    abilityText: "Spálit spory stojí 1 AB a může pálit i na sousední dlaždici.",
-    startSpells: [],
-  },
-  sedka: {
-    id: "sedka", name: "Šedka", title: "lupička", hp: 5, strength: 0,
-    ability: "Stín",
-    abilityText: "Projde dlaždicí s příšerou bez souboje (nesmí na ní skončit). Truhlu otevře bez klíče, když hodí 6 (1 pokus za tah, 1 AB).",
-    startSpells: [],
-  },
+  mirra: { id: "mirra", name: "Mirra", title: "bylinkářka", ability: "Bylinky",
+    abilityText: "Akce Léčení jí vrátí všechny životy." },
+  borek: { id: "borek", name: "Borek", title: "mechový rytíř", ability: "Mechová zbroj",
+    abilityText: "V každé bitvě se mu nepočítá 1 lebka na kostce hrdiny." },
+  vesna: { id: "vesna", name: "Vesna", title: "lovkyně", ability: "Velitelka",
+    abilityText: "Jednou za bitvu smí po hodu přehodit všechny kostky oddílů." },
+  kamenec: { id: "kamenec", name: "Kamenec", title: "horník", ability: "Horník",
+    abilityText: "Sběr surovin mu dá o 1 surovinu víc." },
+  zar: { id: "zar", name: "Žár", title: "plamenný mnich", ability: "Plamen",
+    abilityText: "Začíná se 2 Ohnivými jiskrami a každá jiskra mu dá +2 místo +1." },
+  sedka: { id: "sedka", name: "Šedka", title: "běžkyně", ability: "Rychlé nohy",
+    abilityText: "Před každou akcí se smí pohnout o 2 dílky místo 1." },
 };
 
 export const HERO_IDS = Object.keys(HEROES) as HeroId[];
+export const HERO_HP = 5;

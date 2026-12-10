@@ -16,12 +16,12 @@ import type { Target, TargetKind } from "./layout.ts";
 import { uiPrefs } from "../../prefs.ts";
 
 export const TARGET_COLOR: Record<TargetKind, string> = {
-  move: "#9be36b", explore: "#6fc3ff", shoot: "#ff8a5a", spell: "#c9a8ff", burn: "#ffb04a",
+  move: "#9be36b", explore: "#6fc3ff", fight: "#ff7a5a",
 };
 
 /** Ikona cíle – pro barvoslepé a pro rychlou orientaci. */
 export const TARGET_ICON: Record<TargetKind, string> = {
-  move: "👣", explore: "🧭", shoot: "🏹", spell: "✦", burn: "♨",
+  move: "👣", explore: "🧭", fight: "⚔",
 };
 
 const CAP = new THREE.CircleGeometry(2.55, 6).rotateX(-Math.PI / 2); // šestiúhelník s plochým vrchem jako dlaždice

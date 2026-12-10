@@ -5,8 +5,11 @@
  * předměty na zemi leží dál u okraje.
  */
 import {
-  EDGES, edgeBetween, exploreTarget, isConnected, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
+  EDGES, edgeBetween, hexKey, isConnected, neighbor, opposite, parseKey, type Action, type Edge, type GameEvent, type HexKey, type PublicGame,
 } from "@game/shared";
+
+/** Kam vede hrana (klíč nového místa). */
+export const exploreTarget = (from: HexKey, edge: Edge): HexKey => hexKey(neighbor(parseKey(from), edge));
 
 export type Slot = { x: number; z: number };
 
@@ -26,7 +29,7 @@ export function heroPlace(g: PublicGame, id: string, byTile = playersByTile(g)):
   const p = g.players[id];
   const here = byTile.get(p.pos) ?? [id];
   const t = g.board[p.pos];
-  const centerTaken = !!t?.monster || !!t?.chest || g.queen.pos === p.pos;
+  const centerTaken = !!t?.armies.length || g.queen.pos === p.pos;
   return { key: p.pos, ...heroSlot(here.indexOf(id), here.length, centerTaken) };
 }
 
@@ -51,7 +54,7 @@ export function playersByTile(g: PublicGame): Map<HexKey, string[]> {
   return out;
 }
 
-export type TargetKind = "move" | "explore" | "shoot" | "spell" | "burn";
+export type TargetKind = "move" | "explore" | "fight";
 export type Target = { key: HexKey; kind: TargetKind; action: Action };
 
 /**
@@ -63,13 +66,10 @@ export function clickTargets(legal: readonly Action[], g: PublicGame, me: string
   const out = new Map<HexKey, Target[]>();
   const add = (key: HexKey, kind: TargetKind, action: Action) => out.set(key, [...(out.get(key) ?? []), { key, kind, action }]);
   for (const a of legal) {
-    if (a.type === "move") add(a.to, "move", a);
+    if (a.type === "move") add(a.to, g.board[a.to]?.armies.length || g.queen.pos === a.to ? "fight" : "move", a);
     else if (a.type === "explore" && pos) add(exploreTarget(pos, a.edge), "explore", a);
-    else if (a.type === "shoot") add(a.target, "shoot", a);
-    else if (a.type === "castSpell" && a.target) add(a.target, "spell", a);
-    else if (a.type === "burn" && a.target) add(a.target, "burn", a);
   }
-  const rank: Record<TargetKind, number> = { move: 0, explore: 1, shoot: 2, burn: 3, spell: 4 };
+  const rank: Record<TargetKind, number> = { move: 0, fight: 1, explore: 2 };
   for (const list of out.values()) list.sort((a, b) => rank[a.kind] - rank[b.kind]);
   return out;
 }

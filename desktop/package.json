@@ -1,7 +1,7 @@
 {
   "name": "@game/desktop",
   "productName": "Sežeru haze jako jerky",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "3D low-poly online dungeon-crawler – desktopová verze s vestavěným serverem",
   "private": true,
   "type": "module",

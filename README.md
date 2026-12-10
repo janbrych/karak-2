@@ -1,8 +1,8 @@
 # Sežeru haze jako jerky
 
-**Online hra pro 2–5 hráčů v prohlížeči.** Hrdinové prozkoumávají chrám zarostlý houbou, bojují s příšerami,
-sbírají poklady a slávu – a zároveň musí společně držet na uzdě houbu, která chrámem prorůstá.
-Když Sporoměr dojde na 12, prohrají všichni. Kdo porazí Houbovou královnu, rozhodne sláva.
+**Online hra pro 2–5 hráčů v prohlížeči** – školní replika deskové hry Karak II (mechaniky), s vlastním světem,
+jmény a grafikou. Hrdinové objevují houbovou krajinu, porážejí skupiny příšer a berou jejich kořist, sbírají
+suroviny, staví si město a najímají armádu. Body dávají jantary; kdo porazí Houbovou královnu, bere ten největší.
 
 Low-poly 3D svět ze šestiúhelníků, vlastní svět, postavy i pravidla ([svět](docs/SVET.md), [pravidla](docs/PRAVIDLA.md)).
 
@@ -23,9 +23,9 @@ ukáže ve hře tlačítko ❔, plná pravidla jsou v [docs/PRAVIDLA.md](docs/PR
 | | |
 |---|---|
 | 🌐 **Online multiplayer** | autoritativní server (Colyseus) – pravidla a kostky hlídá server, podvádět nejde; návrat po výpadku spojení |
-| 🧱 **3D ze šestiúhelníků** | 6 hrdinů, 7 příšer + královna, 11 typů dlaždic – modely z Python skriptů v Blenderu |
-| 🎲 **Souboje** | 3D kostky dopadnou na čísla od serveru, šance na výhru předem, kamera se přiblíží |
-| 🍄 **Společná hrozba** | spory se šíří každé kolo, Sporoměr – soutěžit, nebo pálit spory pro všechny? |
+| 🧱 **3D ze šestiúhelníků** | 6 hrdinů, 8 skupin příšer + královna, 14 typů dílků (louka, les, skály) – modely z Python skriptů v Blenderu |
+| 🎲 **Bitvy** | kostky mečů a lebek pro hrdinu i oddíly, přesná šance na výhru předem, síla a kořist příšer vidět nad dílkem |
+| 🏰 **Město a armáda** | sběr surovin, město, 6 budov, najímání oddílů – sláva určuje velikost armády |
 | 🤖 **Počítačoví hráči** | hostitel je přidá v lobby; za odpojeného hráče dohraje tah autopilot (s odpočtem) |
 | 😂 **Rychlé reakce** | 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou |
 | 📱 **Mobil** | dotykové ovládání, nižší kvalita grafiky na slabých zařízeních |

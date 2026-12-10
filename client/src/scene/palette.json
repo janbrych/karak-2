@@ -1,24 +1,24 @@
 {
   "$comment": "Jediný zdroj barev a rozměrů pro klienta (Three.js) i Blender skripty (tools/blender). Krok 4.1.",
-  "background": "#1c241b",
+  "background": "#b9d9e8",
   "fog": {
-    "color": "#1c241b",
-    "near": 12,
-    "far": 36
+    "color": "#b9d9e8",
+    "near": 24,
+    "far": 70
   },
   "light": {
-    "sky": "#dfe8cc",
-    "ground": "#2b3426",
-    "hemisphere": 0.72,
-    "sun": "#ffe6b8",
-    "sunIntensity": 1.95,
+    "sky": "#eaf6ff",
+    "ground": "#5b6b3f",
+    "hemisphere": 1.05,
+    "sun": "#fff1d6",
+    "sunIntensity": 2.3,
     "sunPosition": [
       7,
       13,
       4
     ],
     "rim": "#8fd8ff",
-    "rimIntensity": 0.38
+    "rimIntensity": 0.25
   },
   "size": {
     "hex": 0.5,
@@ -46,8 +46,8 @@
   },
   "tiles": {
     "brana": {
-      "floor": "#7a6f58",
-      "wall": "#5e5545",
+      "floor": "#d4cab0",
+      "wall": "#bdb39b",
       "glow": "#ffcf7a"
     },
     "chodba": {
@@ -94,9 +94,9 @@
       "glow": "#9a5cd6"
     },
     "srdce": {
-      "floor": "#3a2a45",
-      "wall": "#2c1f36",
-      "glow": "#b06cff"
+      "floor": "#7b4f8c",
+      "wall": "#5c3a6a",
+      "glow": "#d08cff"
     },
     "haj": {
       "floor": "#4a4258",
@@ -110,6 +110,54 @@
     "prusmyk": {
       "floor": "#6a6450",
       "wall": "#5a5448"
+    },
+    "louka": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "les": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "skaly": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "louka_les": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "louka_skaly": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "les_skaly": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "velka_louka": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "hvozd": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "lom": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "hvozd_louka": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "lom_louka": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
+    },
+    "lom_hvozd": {
+      "floor": "#86c25a",
+      "wall": "#aaa598"
     }
   },
   "water": {
@@ -231,5 +279,62 @@
     "base": "#5f5a50",
     "dark": "#3f3b34",
     "peak": "#b9b8a6"
+  },
+  "terrain": {
+    "grass": [
+      "#86c25a",
+      "#93cd63",
+      "#7cb852",
+      "#9ad26a"
+    ],
+    "forest": [
+      "#5e9a45",
+      "#68a64c",
+      "#55903f"
+    ],
+    "rock": [
+      "#aaa598",
+      "#9b968a",
+      "#b5b0a3",
+      "#8f8a7f"
+    ],
+    "path": [
+      "#dcc999",
+      "#d2bd8a",
+      "#e3d2a6"
+    ],
+    "chasm": "#3a2c22",
+    "cliff": "#7a5c42",
+    "plaza": [
+      "#d4cab0",
+      "#c9bfa5",
+      "#ddd4bc"
+    ],
+    "ruin": "#bdb39b",
+    "lair": [
+      "#7b4f8c",
+      "#6c4280",
+      "#8a5c9a"
+    ],
+    "lairGlow": "#d08cff",
+    "leaves": [
+      "#3f8a3f",
+      "#4c9a47",
+      "#357a38",
+      "#5aa84f"
+    ],
+    "trunk": "#7a5536",
+    "boulder": [
+      "#b8b3a6",
+      "#a7a295",
+      "#c4bfb2"
+    ],
+    "cap": [
+      "#e0483a",
+      "#f08a3a",
+      "#f2c14e",
+      "#c9658f"
+    ],
+    "stem": "#f2ead6"
   }
 }

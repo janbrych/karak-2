@@ -1,16 +1,16 @@
 /**
- * Stavby, zásoby surovin a družina na desce (pravidla 15).
+ * Města a armády na desce (pravidla 4.0, kap. 7 a 8).
  *
- *  - `BuildingModel`: Tábor (stan s ohništěm), Kovárna (výheň s komínem), Kasárna (šestiboká věž).
- *    Látka / prapor má barvu majitele.
- *  - `StockPips`: kolik se ještě dá vytěžit – malé svítící houbičky (háj) nebo krystaly (potok).
- *  - `Escort`: jednotky z družiny cupitají za hrdinou (skřet = chodící houbička, golem = krystal).
+ *  - `CityModel`: hradní věž v barvě majitele, kolem ní domek za každou postavenou budovu.
+ *  - `Escort`: oddíly cupitají za hrdinou (skřet a střelec = chodící houbičky, mág a obr = krystaloví golemové).
  * Vše low-poly z primitiv, žádné modely navíc.
  */
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { BuildingId, UnitId } from "@game/shared";
+
+type Look = "tabor" | "kovarna" | "kasarna";
 import { flatMaterial } from "../style.ts";
 
 const HEX = (r: number, h: number) => new THREE.CylinderGeometry(r, r, h, 6);
@@ -83,7 +83,7 @@ function Flame({ position, scale = 1 }: { position: [number, number, number]; sc
 }
 
 /** Budova na dlaždici. `color` = barva majitele. */
-export function BuildingModel({ kind, color }: { kind: BuildingId; color: string }) {
+export function BuildingModel({ kind, color }: { kind: Look; color: string }) {
   const c = cloth(color);
   if (kind === "tabor") {
     return (
@@ -134,21 +134,29 @@ export function BuildingModel({ kind, color }: { kind: BuildingId; color: string
   );
 }
 
-/** Zbývající zásoby na háji / potoce. */
-export function StockPips({ count, kind }: { count: number; kind: "haj" | "potok" }) {
+const HOUSE = new THREE.BoxGeometry(0.34, 0.28, 0.3).translate(0, 0.14, 0);
+const HOUSE_ROOF = new THREE.ConeGeometry(0.3, 0.26, 4).rotateY(Math.PI / 4).translate(0, 0.41, 0);
+const LOOK_OF: Record<BuildingId, Look> = { kasarna: "kasarna", strelnice: "tabor", vez: "kasarna", staj: "tabor", kruh: "kovarna", korouhve: "tabor" };
+
+/** Město hráče: věž uprostřed, domky (budovy) kolem. */
+export function CityModel({ color, built }: { color: string; built: readonly BuildingId[] }) {
   return (
     <group>
-      {Array.from({ length: count }, (_, i) => {
-        // oblouk vpravo vpředu, dál od středu (tam stojí hrdinové a svítí)
-        const a = -0.15 + i * 0.32;
-        const pos: [number, number, number] = [Math.cos(a) * 1.05, 0.02, Math.sin(a) * 1.05];
-        return kind === "haj" ? (
-          <group key={i} position={pos} scale={1.7}>
-            <mesh geometry={G.pipStem} material={M.stem} />
-            <mesh geometry={G.pipCap} material={M.mushroom} position={[0, 0.09, 0]} />
+      <group scale={1.1}><BuildingModel kind="kasarna" color={color} /></group>
+      {built.map((b, i) => {
+        const a = (i / 6) * Math.PI * 2 + 0.4;
+        const pos: [number, number, number] = [Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72];
+        return (
+          <group key={b} position={pos} rotation={[0, -a, 0]}>
+            {LOOK_OF[b] === "tabor" ? (
+              <group scale={0.5}><BuildingModel kind="tabor" color={color} /></group>
+            ) : (
+              <>
+                <mesh geometry={HOUSE} material={M.stone} castShadow receiveShadow />
+                <mesh geometry={HOUSE_ROOF} material={cloth(color)} castShadow />
+              </>
+            )}
           </group>
-        ) : (
-          <mesh key={i} geometry={G.crystal} material={M.crystal} position={[pos[0], 0.17, pos[2]]} rotation={[0.2, i, 0.15]} scale={1.7} />
         );
       })}
     </group>
@@ -159,21 +167,21 @@ export function StockPips({ count, kind }: { count: number; kind: "haj" | "potok
 const UNIT_SCALE = 1.35;
 
 /** Rozestavení družiny za hrdinou (vlevo a vpravo vzadu). */
-const SLOTS: [number, number][] = [[-0.42, -0.34], [0.42, -0.34]];
+const SLOTS: [number, number][] = [[-0.42, -0.34], [0.42, -0.34], [-0.2, -0.62], [0.2, -0.62], [-0.62, -0.05], [0.62, -0.05]];
 
 /** Jednotky, které cupitají za hrdinou se zpožděním. */
 export function Escort({ units, target, facing, color }: { units: readonly UnitId[]; target: THREE.Vector3; facing: number; color: string }) {
   return (
     <>
-      {units.map((u, i) => (
-        <Follower key={`${u}-${i}`} unit={u} target={target} facing={facing} slot={SLOTS[i % SLOTS.length]} color={color} seed={i} />
+      {units.slice(0, SLOTS.length).map((u, i) => (
+        <Follower key={`${u}-${i}`} unit={u === "mag" || u === "obr" ? "golem" : "skret"} target={target} facing={facing} slot={SLOTS[i]} color={color} seed={i} />
       ))}
     </>
   );
 }
 
 function Follower({ unit, target, facing, slot, color, seed }: {
-  unit: UnitId; target: THREE.Vector3; facing: number; slot: [number, number]; color: string; seed: number;
+  unit: "skret" | "golem"; target: THREE.Vector3; facing: number; slot: [number, number]; color: string; seed: number;
 }) {
   const ref = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);

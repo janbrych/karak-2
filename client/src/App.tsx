@@ -141,7 +141,7 @@ export function App() {
     w.__send = (a) => roomRef.current && send.action(roomRef.current, a);
     // `window.__autoplay = true` → hraje za mě náhodné povolené tahy (test celé hry v prohlížeči, krok 6.2)
     if (w.__autoplay && legal.length) {
-      const play = legal.filter((a) => a.type !== "endTurn" && a.type !== "drop" && a.type !== "rest");
+      const play = legal.filter((a) => a.type !== "endTurn" && a.type !== "dismiss" && a.type !== "heal");
       const pool = play.length && Math.random() < 0.8 ? play : legal;
       w.__send(pool[Math.floor(Math.random() * pool.length)]);
     }

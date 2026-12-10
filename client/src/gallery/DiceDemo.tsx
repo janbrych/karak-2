@@ -19,7 +19,7 @@ export function DiceDemo() {
   return (
     <>
       <GameCanvas camera={{ position: [0, 9, 10], fov: 42 }}>
-        <Tile def="doupe" openings={maskOf([0, 3])} seed="0,0" />
+        <Tile def="les" openings={maskOf([0, 3])} seed="0,0" />
         <Suspense fallback={null}>
           <Model id="kostlivec" animation="idle" position={[0, FLOOR_Y, -0.4]} />
           <CombatDice key={roll.n} roll={roll} floorY={FLOOR_Y} />

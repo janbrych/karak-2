@@ -1,22 +1,18 @@
 /**
- * Obrazovka konce hry (krok 5.10): výhra (královna padla) nebo prohra všech (Sporoměr 12),
- * pořadí podle slávy s rozpisem odkud sláva je a pár statistik z celé hry.
+ * Obrazovka konce hry: královna padla (nebo došla kola), pořadí podle vítězných bodů z jantarů.
  */
 import { useState } from "react";
-import { HEROES, RULES, ranking, type FameSource, type GameState, type PublicGame } from "@game/shared";
-import { fameOf, portrait } from "./Hud.tsx";
+import { HEROES, QUEEN_NAME, fame, ranking, type PublicGame } from "@game/shared";
+import { portrait } from "./Hud.tsx";
 
-const FAME_PARTS: [FameSource, string][] = [
-  ["trophies", "trofeje"], ["chests", "truhly"], ["relics", "relikvie"], ["queen", "královna"], ["spores", "spory"],
-];
+const vpText = (v: number) => String(v).replace(".", ",");
 
 export function EndScreen({ game, me, onLeave }: { game: PublicGame; me: string; onLeave: () => void }) {
   const [hidden, setHidden] = useState(false);
   const result = game.result;
   if (!result) return null;
-  const order = ranking(game as unknown as GameState);
-  const win = result.kind === "win";
-  const iWon = win && result.winners.includes(me);
+  const order = ranking(game);
+  const iWon = result.winners.includes(me);
 
   if (hidden) {
     return (
@@ -28,19 +24,20 @@ export function EndScreen({ game, me, onLeave }: { game: PublicGame; me: string;
 
   return (
     <div className="end-screen" data-testid="end-screen">
-      <div className={`panel end-panel ${win ? "win" : "loss"}`}>
+      <div className="panel end-panel win">
         <p className="end-kicker">Konec hry · kolo {game.round}</p>
-        <h1>{win ? (iWon ? "Vyhrál(a) jsi!" : `Vyhrává ${result.winners.map((w) => game.players[w].name).join(" a ")}`) : "Houba pohltila chrám"}</h1>
+        <h1>{iWon ? "Vyhrál(a) jsi!" : `Vyhrává ${result.winners.map((w) => game.players[w].name).join(" a ")}`}</h1>
         <p className="center muted">
-          {win
-            ? `Houbová královna padla – poslední ránu zasadil(a) ${game.players[result.lastHit]?.name}. Vítězí nejvíc slávy.`
-            : `Sporoměr dosáhl ${RULES.sporeMax}. Prohráli všichni – příště pálit spory dřív!`}
+          {result.lastHit
+            ? `${QUEEN_NAME} padla – porazil(a) ji ${game.players[result.lastHit]?.name} a bere Královský jantar (4,5 bodu).`
+            : "Došla kola – rozhodují jantary, které kdo nasbíral."}
+          {" "}Vítězí nejvíc bodů; při shodě víc velkých jantarů.
         </p>
 
         <ol className="ranking">
           {order.map((id, i) => {
             const p = game.players[id];
-            const winner = win && result.winners.includes(id);
+            const winner = result.winners.includes(id);
             return (
               <li key={id} className={`${winner ? "winner" : ""}${id === me ? " me" : ""}`}>
                 <span className="place">{winner ? "🏆" : `${i + 1}.`}</span>
@@ -48,21 +45,22 @@ export function EndScreen({ game, me, onLeave }: { game: PublicGame; me: string;
                 <div className="pl-main">
                   <div className="pl-top">
                     <b>{p.name}</b><span className="muted">{p.hero ? HEROES[p.hero].name : ""}</span>
-                    <span className="fame">★ {fameOf(p)}</span>
+                    <span className="fame" title="Vítězné body">🔶 {vpText(p.vp)}</span>
                   </div>
                   <div className="fame-parts">
-                    {FAME_PARTS.filter(([k]) => p.fame[k] > 0).map(([k, label]) => <span key={k}>{label} {p.fame[k]}</span>)}
-                    {fameOf(p) === 0 && <span>bez slávy</span>}
+                    <span>velké jantary {p.bigStones}</span>
+                    <span>sláva ★ {fame(p)}</span>
+                    {p.city && <span>město + {p.built.length} budov</span>}
                   </div>
                   <div className="end-stats muted">
-                    ⚔ {p.stats.kills} · ⬡ {p.stats.explored} · ♨ {p.stats.burned} · ✝ {p.stats.falls}
+                    ⚔ {p.stats.kills} · ⬡ {p.stats.explored} · 🏆 {p.stats.wins} · ✝ {p.stats.outs}
                   </div>
                 </div>
               </li>
             );
           })}
         </ol>
-        <p className="hint center">⚔ poražené příšery · ⬡ objevené dlaždice · ♨ spálené spory · ✝ pády</p>
+        <p className="hint center">⚔ poražené skupiny · ⬡ objevené dílky · 🏆 vyhrané bitvy · ✝ bezvědomí</p>
 
         <div className="row">
           <button className="grow" onClick={onLeave}>Nová hra</button>

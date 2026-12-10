@@ -14,7 +14,7 @@ describe("synchronizace stavu do Schema", () => {
       const s = new GameSchema();
       const rng = createRng(seed);
       for (let i = 0; i < 1500 && game.phase === "playing"; i++) {
-        const actor = game.turn?.player ?? game.order.find((id) => game.turn?.trade?.to === id)!;
+        const actor = game.turn!.player;
         const acts = legalActions(game, actor);
         applyAction(game, actor, acts[int(rng, 0, acts.length - 1)]);
         syncGame(s, game);
@@ -34,7 +34,7 @@ describe("synchronizace stavu do Schema", () => {
     decoder.decode(encoder.encodeAll());
     const rng = createRng(9);
     for (let i = 0; i < 300 && game.phase === "playing"; i++) {
-      const actor = game.turn?.player ?? game.order.find((id) => game.turn?.trade?.to === id)!;
+      const actor = game.turn!.player;
       const acts = legalActions(game, actor);
       applyAction(game, actor, acts[int(rng, 0, acts.length - 1)]);
       syncGame(s, game);
@@ -48,12 +48,12 @@ describe("synchronizace stavu do Schema", () => {
   it("veřejný pohled neobsahuje tajná data", () => {
     const { state: game } = startGame(lobby(["zar", "sedka"]), 5);
     const v = publicView(game) as Record<string, unknown>;
-    for (const secret of ["deck", "monsterBag", "treasureBag", "rng"]) expect(v).not.toHaveProperty(secret);
-    expect(v.deckLeft).toBe(game.deck.length);
+    for (const secret of ["deck", "bag", "rng"]) expect(v).not.toHaveProperty(secret);
+    expect((v.deck1 as number) + (v.deck2 as number)).toBe(game.deck.length);
     const s = new GameSchema();
     syncGame(s, game);
     const wire = JSON.stringify(s.toJSON());
     expect(wire).not.toContain("seed");
-    expect(wire).not.toContain("monsterBag");
+    expect(wire).not.toContain('"bag"');
   });
 });

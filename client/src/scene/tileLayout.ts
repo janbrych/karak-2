@@ -1,39 +1,37 @@
 /**
- * Procedurální dlaždice (krok 4.8): z typu dlaždice a jejích průchodů spočítá sloupky.
- * Čistá funkce bez three.js scény → dá se testovat a stejná dlaždice vypadá vždy stejně.
+ * Procedurální dílky krajiny (pravidla 4.0): z typu dílku a jeho hran spočítá sloupky a ozdoby.
+ * Čistá funkce bez three.js scény → dá se testovat a stejný dílek vypadá vždy stejně.
  *
- *  - vnitřek (kruhy 0–2) = podlaha, mírně nerovná,
- *  - okraj (kruh 3): rohy = vyšší pilíře, na každé hraně 2 sloupky → zeď, nebo průchod (podlaha),
- *  - úzké dlaždice (chodby, doupata, průsmyky…): cesta ze středu k průchodům, kolem ní sutě a dál **hory** –
- *    skalní štíty, přes které se nejde (jako cesty v krajině: kudy vede stezka, tudy se chodí),
- *  - zavřené hrany přírodních dlaždic = skalní hřebeny nerovné výšky, ne rovná zeď.
+ *  - terén podle surovin: louka (houby) = světlá tráva s houbami, les = stromy, skály = balvany;
+ *    dílek se dvěma surovinami je napůl jedno, napůl druhé,
+ *  - ze středu vede k volným hranám vyšlapaná cesta,
+ *  - hrana s roklí = tmavá propast na okraji (tudy se nechodí),
+ *  - Stará brána = kamenné náměstí se zbytky sloupů, Královnino doupě = fialová zkažená půda.
  */
-import { edgesOf, hasEdge, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
+import { TILES, edgesOf, hasEdge, type Edge, type EdgeMask, type TileDefId } from "@game/shared";
 import { SIZE, TILE_CELLS, noise, palette, type Cell } from "./style.ts";
 
-export type ColumnKind = "floor" | "path" | "rubble" | "wall" | "pillar" | "water" | "rock";
+export type ColumnKind = "grass" | "forest" | "rock" | "path" | "chasm" | "plaza" | "ruin" | "lair";
 export type Column = Cell & { h: number; color: string; kind: ColumnKind; edge: Edge | null };
 
 type TilePalette = { floor: string; wall: string; glow?: string; accent?: string };
 export const tilePalette = (def: TileDefId): TilePalette => (palette.tiles as Record<string, TilePalette>)[def];
 
-/** Typy dlaždic, které jsou chodbou (kolem cesty kámen), ostatní jsou otevřené síně. */
-export const NARROW: ReadonlySet<TileDefId> = new Set(["chodba", "rozcesti", "doupe", "straznice", "pokladnice", "koren", "prusmyk"]);
+type Terrain = "grass" | "forest" | "rock";
+const TERRAIN_OF: Record<string, Terrain> = { houby: "grass", drevo: "forest", kamen: "rock" };
 
-/** Postavené místnosti (rovné zdi a pilíře); všude jinde jsou zavřené hrany skály. */
-const BUILT: ReadonlySet<TileDefId> = new Set(["brana", "svatyne", "srdce", "pokladnice", "straznice"]);
+/** Terén dílku podle surovin (pořadí = jak jsou napsané v definici). */
+export function tileTerrains(def: TileDefId): Terrain[] {
+  return Object.keys(TILES[def].res).map((r) => TERRAIN_OF[r]);
+}
 
-/** Jak vysoké jsou hory (průsmyk má nejvyšší štíty). */
-const MOUNTAIN: Partial<Record<TileDefId, number>> = { prusmyk: 1.35, doupe: 1.1, chodba: 1, rozcesti: 1, koren: 1 };
-
-/** Hladina vody (potok, louže) – kousek pod podlahou. */
+/** Výška trávy ve středu dílku – sem se stavějí figurky. */
+export const FLOOR_Y = SIZE.floor;
+/** Kvůli starším modulům (efekty) – voda už na dílcích není. */
 export const WATER_Y = SIZE.floor - 0.09;
 
-/** Výška podlahy ve středu dlaždice – sem se stavějí figurky. */
-export const FLOOR_Y = SIZE.floor;
-
 const R = SIZE.tileRings;
-const STEP = Math.sqrt(3) * SIZE.hex; // vzdálenost sousedních sloupků
+const STEP = Math.sqrt(3) * SIZE.hex;
 
 /** Směr hrany e ve scéně (x, z): 0 = sever (−z), dál po směru hodinových ručiček. */
 export function edgeDir(e: Edge): { x: number; z: number } {
@@ -44,12 +42,17 @@ export function edgeDir(e: Edge): { x: number; z: number } {
 /** Ke které hraně patří okrajový sloupek (null = roh nebo vnitřek). */
 export function cellEdge(c: Cell): Edge | null {
   const s = -c.q - c.r;
-  if (c.ring !== R || c.q === 0 || c.r === 0 || s === 0) return null; // rohy mají jednu souřadnici 0
+  if (c.ring !== R || c.q === 0 || c.r === 0 || s === 0) return null;
   const deg = (Math.atan2(c.z, c.x) * 180) / Math.PI;
   return (((Math.round((deg + 90) / 60) % 6) + 6) % 6) as Edge;
 }
 
-/** Vzdálenost bodu od úsečky ze středu ve směru hrany (délka = k okraji). */
+/** Nejbližší hrana k sloupku (podle úhlu) – i pro rohy a vnitřek. */
+function nearestEdge(c: Cell): Edge {
+  const deg = (Math.atan2(c.z, c.x) * 180) / Math.PI;
+  return (((Math.round((deg + 90) / 60) % 6) + 6) % 6) as Edge;
+}
+
 function distToPath(c: Cell, e: Edge): number {
   const d = edgeDir(e);
   const len = R * STEP;
@@ -57,11 +60,7 @@ function distToPath(c: Cell, e: Edge): number {
   return Math.hypot(c.x - d.x * t, c.z - d.z * t);
 }
 
-function shade(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 + amount))));
-  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, "0")).join("")}`;
-}
+const pickColor = (list: readonly string[], n: number) => list[Math.floor(n * list.length) % list.length];
 
 function mix(a: string, b: string, t: number): string {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -69,112 +68,103 @@ function mix(a: string, b: string, t: number): string {
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Sloupky jedné dlaždice. `seed` = klíč pole (stejné pole → stejné nerovnosti). */
-export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string, infected = false): Column[] {
-  const pal = tilePalette(def);
-  const s = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+const seedOf = (seed: string) => [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
+
+/** Terén konkrétního sloupku (u dvojitých dílků dělí dílek přímka středem, natočená podle pole). */
+function terrainAt(c: Cell, terrains: Terrain[], s: number): Terrain {
+  if (terrains.length < 2) return terrains[0] ?? "grass";
+  const a = (s % 6) * (Math.PI / 3) + Math.PI / 6;
+  return c.x * Math.cos(a) + c.z * Math.sin(a) >= 0 ? terrains[0] : terrains[1];
+}
+
+/** Sloupky jednoho dílku. `seed` = klíč pole. */
+export function tileColumns(def: TileDefId, openings: EdgeMask, seed: string): Column[] {
+  const T = palette.terrain;
+  const s = seedOf(seed);
   const open = edgesOf(openings);
-  const narrow = NARROW.has(def);
-  const rocky = !BUILT.has(def);
-  const peaks = MOUNTAIN[def] ?? 0;
-  const tall = def === "srdce" ? 1.5 : 1;
-  const pathDist = (c: Cell) => Math.min(...open.map((e) => distToPath(c, e)));
+  const terrains = tileTerrains(def);
+  const pathDist = (c: Cell) => (open.length ? Math.min(...open.map((e) => distToPath(c, e))) : 99);
+  // hodně průchodů = užší cestičky, ať dílku vládne louka / les / skály
+  const pathW = open.length > 3 ? 0.3 : 0.55;
   return TILE_CELLS.map((c) => {
     const n1 = noise(c.q, c.r, s), n2 = noise(c.r, c.q, s + 1);
     const edge = cellEdge(c);
+    const rimEdge = c.ring === R ? (edge ?? nearestEdge(c)) : null;
     let kind: ColumnKind;
-    if (c.ring === R) kind = edge === null ? "pillar" : hasEdge(openings, edge) ? "path" : "wall";
-    else if (c.ring === 0) kind = "floor";
-    else if (narrow && peaks > 0 && pathDist(c) > STEP * 1.2) kind = "rock";
-    else if (narrow && pathDist(c) > STEP * 0.75) kind = "rubble";
-    else kind = narrow ? "path" : "floor";
-    // přírodní dlaždice: zavřená hrana i roh u ní = skalní hřeben
-    if (rocky && (kind === "wall" || (kind === "pillar" && pathDist(c) > STEP * 0.9))) kind = "rock";
-    // podzemní potok: voda všude mimo cestu (cesta je kamenná hráz, uprostřed ostrůvek pro figurky)
-    if (def === "potok" && c.ring > 0 && c.ring < R && open.every((e) => distToPath(c, e) > STEP * 0.6)) kind = "water";
-    // velká síň: občas louže
-    if (def === "sin" && c.ring === 2 && noise(c.q + 3, c.r - 2, s) > 0.8 && open.every((e) => distToPath(c, e) > STEP * 0.6)) kind = "water";
+    if (rimEdge !== null && !hasEdge(openings, rimEdge) && (edge !== null || !hasEdge(openings, ((rimEdge + 1) % 6) as Edge) || !hasEdge(openings, ((rimEdge + 5) % 6) as Edge))) kind = "chasm";
+    else if (def === "brana") kind = c.ring === R && edge === null ? "ruin" : "plaza";
+    else if (def === "srdce") kind = pathDist(c) < STEP * 0.6 || c.ring === 0 ? "path" : c.ring >= 2 && n1 > 0.55 ? "rock" : "lair";
+    else if (c.ring === 0 || pathDist(c) < STEP * pathW || (edge !== null && hasEdge(openings, edge))) kind = "path";
+    else kind = terrainAt(c, terrains, s);
 
     let h: number, color: string;
     switch (kind) {
-      case "pillar": h = (SIZE.wall + 0.14 + n1 * 0.16) * tall; color = shade(pal.wall, -0.3 + n2 * 0.08); break;
-      case "wall": h = (SIZE.wall + n1 * 0.15) * tall; color = shade(pal.wall, -0.22 + n2 * 0.12); break;
-      case "rock": {
-        // hora: čím dál od stezky, tím výš; nahoře světlý minerál (podzemní „sníh“)
-        const far = Math.min(1, Math.max(0, (pathDist(c) - STEP) / (STEP * 1.8)));
-        const lift = Math.max(peaks, 0.75);
-        h = (SIZE.wall + far * 0.55 * lift + n1 * 0.32 * lift) * tall;
-        const R0 = palette.rock;
-        color = mix(mix(R0.dark, R0.base, 0.45 + n2 * 0.55), pal.wall, 0.3);
-        if (h > SIZE.wall + 0.55) color = mix(color, R0.peak, Math.min(0.45, (h - SIZE.wall - 0.55) * 1.2));
+      case "chasm": h = 0.04; color = mix(T.chasm, T.cliff, n2 * 0.35); break;
+      case "ruin": h = SIZE.wall + 0.2 + n1 * 0.35; color = mix(T.ruin, "#ffffff", n2 * 0.15); break;
+      case "plaza": h = FLOOR_Y + (c.ring === 0 ? 0 : (n1 - 0.5) * 0.03); color = pickColor(T.plaza, n2); break;
+      case "lair": h = FLOOR_Y + (n1 - 0.5) * 0.06; color = pickColor(T.lair, n2); break;
+      case "rock": h = FLOOR_Y + 0.08 + n1 * 0.32; color = pickColor(T.rock, n2); break;
+      case "forest": h = FLOOR_Y + (n1 - 0.5) * 0.05; color = pickColor(T.forest, n2); break;
+      case "path": {
+        h = FLOOR_Y - 0.01 + (c.ring === 0 ? 0 : (n1 - 0.5) * 0.02);
+        const ground = def === "brana" || def === "srdce" ? null : terrainAt(c, terrains, s);
+        const under = ground === "forest" ? T.forest : ground === "rock" ? T.rock : T.grass;
+        color = ground ? mix(pickColor(T.path, n2), pickColor(under, n1), 0.3) : pickColor(T.path, n2);
         break;
       }
-      case "rubble": h = SIZE.floor + 0.1 + n1 * 0.16; color = shade(mix(pal.wall, palette.stone.moss, 0.25), -0.05 + n2 * 0.1); break;
-      case "water": h = WATER_Y - 0.02; color = mix(palette.water.deep, palette.water.shallow, n2 * 0.6); break;
-      default: {
-        // nerovná dlažba: dál od středu (kde stojí figurky) víc – deska nevypadá jako rovná deska
-        h = c.ring === 0 ? FLOOR_Y : SIZE.floor + (n1 - 0.5) * (c.ring === 1 ? 0.03 : 0.06);
-        color = shade(pal.floor, 0.12 + (n2 - 0.5) * 0.08);
-        if (pal.accent && kind !== "path" && c.ring > 0 && noise(c.q + 9, c.r, s) > 0.82) color = pal.accent;
-        if (kind === "path") color = shade(color, 0.12); // vyšlapaná cesta je světlejší
-      }
+      default: h = FLOOR_Y + (n1 - 0.5) * 0.04; color = pickColor(T.grass, n2);
     }
-    if (infected) color = mix(color, palette.spore.infected, 0.28);
+    // okraj u rokle: zlomená hrana (o kus níž, hnědá hlína)
+    if (kind !== "chasm" && c.ring === R - 1 && open.length < 6) {
+      const e = nearestEdge(c);
+      if (!hasEdge(openings, e) && kind !== "path") { h -= 0.05; color = mix(color, T.cliff, 0.35); }
+    }
     return { ...c, h, color, kind, edge };
   });
 }
 
-// ------------------------------------------------------------------ ozdoby (podzemní divočina)
-/** Obří houba: poloha, výška třeně, poloměr klobouku, barva. */
+// ------------------------------------------------------------------ ozdoby
+/** Houba na louce: poloha, výška třeně, poloměr klobouku, barva. */
 export type GiantMushroom = { x: number; z: number; h: number; r: number; color: string; tilt: number; turn: number };
-/** Chomáč svítícího mechu na vršku sloupku. */
-export type MossTuft = { x: number; y: number; z: number; s: number };
-/** Skalní štít na vršku horského sloupku: low-poly šestiboký jehlan, nahoře světlá špička. */
-export type Peak = { x: number; y: number; z: number; h: number; color: string; snow: boolean };
-export type TileDecor = { mushrooms: GiantMushroom[]; moss: MossTuft[]; water: Column[]; peaks: Peak[] };
+/** Strom v lese: kmen a dvě patra koruny. */
+export type Tree = { x: number; z: number; h: number; r: number; color: string; turn: number };
+/** Balvan na skalách. */
+export type Boulder = { x: number; y: number; z: number; s: number; color: string; turn: number };
+export type TileDecor = { mushrooms: GiantMushroom[]; trees: Tree[]; boulders: Boulder[] };
 
-const MUSHROOM_COLORS = [palette.mushroom.purple, palette.mushroom.turquoise, palette.mushroom.orange, palette.mushroom.red];
-
-/**
- * Co na dlaždici roste: Houbový háj = obří houby (podzemní „stromy“), úzké chodby = menší houby v sutinách,
- * stěny = svítící mech. Deterministické podle pole – stejné pole vypadá vždycky stejně.
- */
+/** Co na dílku roste a leží: houby na louce, stromy v lese, balvany na skalách. Deterministické. */
 export function tileDecor(def: TileDefId, cols: readonly Column[], seed: string): TileDecor {
-  const s = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7);
-  const mushrooms: GiantMushroom[] = [];
-  const add = (c: Column, big: boolean, i: number) => {
-    const n = noise(c.q * 3 + i, c.r * 5, s + 11);
-    mushrooms.push({
-      x: c.x + (noise(c.r, c.q, s + 12) - 0.5) * 0.2, z: c.z + (noise(c.q, c.r, s + 13) - 0.5) * 0.2,
-      h: big ? 0.75 + n * 0.85 : 0.22 + n * 0.22, r: big ? 0.32 + n * 0.3 : 0.12 + n * 0.08,
-      color: MUSHROOM_COLORS[Math.floor(noise(c.q, c.r, s + 14) * MUSHROOM_COLORS.length) % MUSHROOM_COLORS.length],
-      tilt: (noise(c.q + 1, c.r, s + 15) - 0.5) * 0.35, turn: noise(c.q, c.r + 1, s + 16) * Math.PI * 2,
-    });
-  };
-  if (def === "haj") {
-    // obří houby na volné podlaze mimo cestu a střed, aspoň kousek od sebe
-    const spots = cols.filter((c) => c.ring >= 2 && (c.kind === "floor" || c.kind === "rubble"))
-      .sort((a, b) => noise(a.q, a.r, s + 17) - noise(b.q, b.r, s + 17));
-    for (const c of spots) {
-      if (mushrooms.length >= 5) break;
-      if (mushrooms.some((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.85)) continue;
-      add(c, true, mushrooms.length);
-    }
-  } else if (NARROW.has(def) || def === "zamoreny") {
-    const rubble = cols.filter((c) => c.kind === "rubble" && noise(c.q, c.r, s + 18) > 0.62);
-    rubble.slice(0, 3).forEach((c, i) => add(c, false, i));
+  const T = palette.terrain;
+  const s = seedOf(seed);
+  const big = TILES[def].tier === 2;
+  const mushrooms: GiantMushroom[] = [], trees: Tree[] = [], boulders: Boulder[] = [];
+  const spots = (kind: ColumnKind) => cols.filter((c) => c.kind === kind && c.ring >= 1)
+    .sort((a, b) => noise(a.q, a.r, s + 17) - noise(b.q, b.r, s + 17));
+  const far = (x: number, z: number, list: { x: number; z: number }[], d: number) => list.every((o) => Math.hypot(o.x - x, o.z - z) >= d);
+  for (const c of spots("forest")) {
+    if (trees.length >= (big ? 11 : 7)) break;
+    const x = c.x + (noise(c.r, c.q, s + 12) - 0.5) * 0.25, z = c.z + (noise(c.q, c.r, s + 13) - 0.5) * 0.25;
+    if (!far(x, z, trees, 0.55)) continue;
+    const n = noise(c.q * 3, c.r * 5, s + 11);
+    trees.push({ x, z, h: 0.7 + n * 0.55, r: 0.3 + n * 0.12, color: pickColor(T.leaves, noise(c.q, c.r, s + 14)), turn: n * 6.28 });
   }
-  // svítící mech na stěnách (v háji a u potoka víc)
-  const lush = def === "haj" || def === "potok" || def === "koren";
-  const moss = cols.filter((c) => (c.kind === "wall" || c.kind === "pillar" || (c.kind === "rock" && c.h < SIZE.wall + 0.5)) && noise(c.q - 4, c.r + 7, s + 19) > (lush ? 0.45 : 0.78))
-    .map((c) => ({ x: c.x, y: c.h, z: c.z, s: 0.6 + noise(c.q, c.r, s + 20) * 0.6 }));
-  // hory: na vyšších skalních sloupcích štíty (nejvyšší dostanou světlou špičku)
-  const peaks = cols.filter((c) => c.kind === "rock" && c.h > SIZE.wall + 0.3)
-    .map((c) => {
-      const tall = c.h - SIZE.wall;
-      return { x: c.x, y: c.h, z: c.z, h: 0.12 + tall * 0.38 + noise(c.q + 2, c.r, s + 21) * 0.1, color: c.color, snow: tall > 0.6 };
+  for (const c of spots("grass")) {
+    if (mushrooms.length >= (big ? 9 : 5)) break;
+    const x = c.x + (noise(c.r, c.q, s + 22) - 0.5) * 0.3, z = c.z + (noise(c.q, c.r, s + 23) - 0.5) * 0.3;
+    if (!far(x, z, mushrooms, 0.45)) continue;
+    const n = noise(c.q * 3, c.r * 5, s + 21);
+    mushrooms.push({
+      x, z, h: 0.16 + n * (big ? 0.3 : 0.18), r: 0.12 + n * 0.1, color: pickColor(T.cap, noise(c.q, c.r, s + 24)),
+      tilt: (noise(c.q + 1, c.r, s + 25) - 0.5) * 0.3, turn: n * 6.28,
     });
-  return { mushrooms, moss, water: cols.filter((c) => c.kind === "water"), peaks };
+  }
+  for (const c of spots("rock")) {
+    if (boulders.length >= (big ? 9 : 5)) break;
+    if (!far(c.x, c.z, boulders, 0.6)) continue;
+    const n = noise(c.q * 7, c.r * 3, s + 31);
+    boulders.push({ x: c.x, y: c.h, z: c.z, s: 0.22 + n * 0.22, color: pickColor(T.boulder, noise(c.r, c.q, s + 32)), turn: n * 6.28 });
+  }
+  return { mushrooms, trees, boulders };
 }
 
 // ------------------------------------------------------------------ odkrytí dlaždice (krok 4.9)

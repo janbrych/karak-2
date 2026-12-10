@@ -3,7 +3,7 @@ import { maskOf, TILE_IDS, type Edge } from "@game/shared";
 import { cellEdge, edgeDir, FLOOR_Y, REVEAL_TIME, revealDelay, revealPose, STAGGER, tileColumns, tileDecor } from "./tileLayout.ts";
 import { TILE_CELLS, SIZE } from "./style.ts";
 
-describe("procedurální dlaždice (krok 4.8)", () => {
+describe("procedurální dílky", () => {
   it("37 sloupků, na každé hraně přesně 2 okrajové, 6 rohů", () => {
     expect(TILE_CELLS).toHaveLength(37);
     const perEdge = [0, 0, 0, 0, 0, 0];
@@ -27,49 +27,44 @@ describe("procedurální dlaždice (krok 4.8)", () => {
     }
   });
 
-  it("otevřená hrana = průchod v úrovni podlahy, zavřená = zeď", () => {
-    const cols = tileColumns("chodba", maskOf([0, 3]), "1,0");
+  it("otevřená hrana = cesta v úrovni podlahy, zavřená = rokle", () => {
+    const cols = tileColumns("louka", maskOf([0, 3]), "1,0");
     for (const c of cols.filter((c) => c.edge !== null)) {
       const open = c.edge === 0 || c.edge === 3;
-      expect(c.kind).toBe(open ? "path" : "rock"); // chodba je v horách: zavřená hrana = skalní hřeben
+      expect(c.kind).toBe(open ? "path" : "chasm");
       if (open) expect(c.h).toBeLessThan(FLOOR_Y + 0.1);
-      else expect(c.h).toBeGreaterThan(SIZE.wall - 0.01);
+      else expect(c.h).toBeLessThan(FLOOR_Y - 0.1);
     }
   });
 
-  it("chodba má mimo cestu kamenné bloky, síň ne; střed je vždy podlaha", () => {
-    expect(tileColumns("chodba", maskOf([0, 3]), "a").some((c) => c.kind === "rubble")).toBe(true);
-    expect(tileColumns("sin", maskOf([0, 1, 3, 4]), "a").some((c) => c.kind === "rubble")).toBe(false);
+  it("úplně otevřený dílek nemá rokli; střed je vždy v úrovni podlahy", () => {
+    expect(tileColumns("les", maskOf([0, 1, 2, 3, 4, 5]), "a").some((c) => c.kind === "chasm")).toBe(false);
     for (const def of TILE_IDS) {
       const center = tileColumns(def, maskOf([0, 2, 4] as Edge[]), "x").find((c) => c.ring === 0)!;
-      expect(center.h).toBe(FLOOR_Y);
+      expect(Math.abs(center.h - FLOOR_Y)).toBeLessThan(0.02);
     }
   });
 
-  it("stejné pole vypadá vždy stejně, jiné pole jinak; zamoření změní barvu", () => {
-    const a = tileColumns("doupe", maskOf([0, 2]), "3,-1");
-    expect(tileColumns("doupe", maskOf([0, 2]), "3,-1")).toEqual(a);
-    expect(tileColumns("doupe", maskOf([0, 2]), "0,2")).not.toEqual(a);
-    expect(tileColumns("doupe", maskOf([0, 2]), "3,-1", true)[0].color).not.toBe(a[0].color);
+  it("stejné pole vypadá vždy stejně, jiné pole jinak", () => {
+    const a = tileColumns("les_skaly", maskOf([0, 2]), "3,-1");
+    expect(tileColumns("les_skaly", maskOf([0, 2]), "3,-1")).toEqual(a);
+    expect(tileColumns("les_skaly", maskOf([0, 2]), "0,2")).not.toEqual(a);
   });
 });
 
-describe("hory a stezky (pravidla 10.1)", () => {
-  it("průsmyk: stezka ze středu k průchodům, dál od ní vysoké štíty", () => {
-    const cols = tileColumns("prusmyk", maskOf([0, 1]), "2,-1");
-    const rock = cols.filter((c) => c.kind === "rock");
-    expect(rock.length).toBeGreaterThan(12);
-    expect(Math.max(...rock.map((c) => c.h))).toBeGreaterThan(SIZE.wall + 0.5);
-    for (const c of cols.filter((c) => c.edge === 0 || c.edge === 1)) expect(c.kind).toBe("path");
-  });
-  it("postavené místnosti mají rovné zdi, ne skály", () => {
-    expect(tileColumns("svatyne", maskOf([0, 2, 4]), "a").some((c) => c.kind === "rock")).toBe(false);
-    expect(tileColumns("svatyne", maskOf([0, 2, 4]), "a").some((c) => c.kind === "wall")).toBe(true);
+describe("krajina podle surovin", () => {
+  it("les má stromy, skály balvany, louka houby", () => {
+    const all = maskOf([0, 1, 2, 3, 4, 5]);
+    const les = tileColumns("hvozd", all, "2,1");
+    expect(tileDecor("hvozd", les, "2,1").trees.length).toBeGreaterThanOrEqual(4);
+    expect(tileColumns("lom", all, "1,1").some((c) => c.kind === "rock")).toBe(true);
+    const louka = tileColumns("velka_louka", all, "0,1");
+    expect(louka.filter((c) => c.kind === "grass").length).toBeGreaterThan(10);
   });
 });
 
 describe("odkrytí dlaždice (krok 4.9)", () => {
-  const cols = tileColumns("chodba", maskOf([0, 3]), "0,-1");
+  const cols = tileColumns("louka", maskOf([0, 3]), "0,-1");
   it("začíná pod zemí a končí přesně v cílové poloze", () => {
     for (const c of cols) {
       const d = revealDelay(c, 3, 1);
@@ -89,14 +84,3 @@ describe("odkrytí dlaždice (krok 4.9)", () => {
   });
 });
 
-describe("podzemní divočina", () => {
-  it("háj má obří houby, potok vodu mimo cestu, střed zůstane suchý pro figurky", () => {
-    const haj = tileColumns("haj", maskOf([0, 3]), "2,1");
-    expect(tileDecor("haj", haj, "2,1").mushrooms.length).toBeGreaterThanOrEqual(2);
-    const potok = tileColumns("potok", maskOf([0, 3]), "1,1");
-    const d = tileDecor("potok", potok, "1,1");
-    expect(d.water.length).toBeGreaterThan(4);
-    expect(potok.find((c) => c.ring === 0)!.kind).toBe("floor");
-    expect(tileDecor("chodba", tileColumns("chodba", maskOf([0, 3]), "0,1"), "0,1").water).toHaveLength(0);
-  });
-});

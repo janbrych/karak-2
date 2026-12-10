@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { RESULT_DELAY, soundsFor } from "./cues.ts";
 
 describe("zvuky k událostem", () => {
-  it("souboj: kostky hned, výsledek a zranění až po dopadu kostek", () => {
+  it("bitva: kostky hned, výsledek a zranění až po dopadu kostek", () => {
     const s = new Map(soundsFor([
-      { type: "combat", player: "p1", target: "0,-1", monster: "had", dice: [1, 2], attack: 3, strength: 7, result: "loss" },
-      { type: "damage", player: "p1", amount: 1, reason: "had" },
+      { type: "combat", player: "p1", target: "0,-1", boss: false, dice: [{ unit: "hero", face: 0, s: 0, k: 2 }], attack: 0, strength: 3, result: "loss", wounds: 2, lost: [] },
+      { type: "damage", player: "p1", amount: 2 },
     ], "p1"));
     expect(s.get("dice")).toBe(0);
     expect(s.get("loss")).toBe(RESULT_DELAY);
@@ -22,8 +22,7 @@ describe("zvuky k událostem", () => {
     expect(soundsFor(batch, "p2").map(([s]) => s)).toEqual(["step", "turn"]);
   });
 
-  it("konec hry: fanfára při výhře, smutek při prohře", () => {
-    expect(soundsFor([{ type: "gameOver", result: { kind: "loss" } }], "p1")[0][0]).toBe("defeat");
+  it("konec hry: fanfára", () => {
     expect(soundsFor([{ type: "gameOver", result: { kind: "win", winners: ["p2"], lastHit: "p2" } }], "p1")[0][0]).toBe("victory");
   });
 });

@@ -10,6 +10,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { HeroId, MonsterId } from "@game/shared";
 import { Model, type Clip } from "../Model.tsx";
+import { MONSTER_MODEL } from "../modelMap.ts";
 import { SporeBurst } from "../effects/Spores.tsx";
 import { Html } from "@react-three/drei";
 import { EmoteBubble, type EmoteShow } from "../../ui/Emotes.tsx";
@@ -284,7 +285,7 @@ export function MonsterFigure({ id, rotation, cue, strike }: { id: MonsterId | "
   }, [cue?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group ref={wrap}>
-      <Model id={id} animation={clip} rotation={[0, rotation, 0]} onFinished={() => setClip("idle")} />
+      <Model id={MONSTER_MODEL[id]} animation={clip} rotation={[0, rotation, 0]} onFinished={() => setClip("idle")} />
     </group>
   );
 }
@@ -303,7 +304,7 @@ export function DyingMonster({ id, rotation, delay, strike, onGone }: {
   }, [delay]);
   return (
     <group ref={wrap}>
-      <Model id={id} animation={clip} rotation={[0, rotation, 0]} dissolve={dissolve} onDissolved={onGone} />
+      <Model id={MONSTER_MODEL[id]} animation={clip} rotation={[0, rotation, 0]} dissolve={dissolve} onDissolved={onGone} />
     </group>
   );
 }

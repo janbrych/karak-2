@@ -46,11 +46,11 @@ async function fullGame(players: number, seed: number) {
 
   let actions = 0;
   while (server.game.phase === "playing" && actions < 6000) {
-    const actor = server.game.turn?.trade ? server.game.turn.trade.to : server.game.turn!.player;
+    const actor = server.game.turn!.player;
     const acts = legal.get(actor) ?? [];
     expect(acts.length).toBeGreaterThan(0);
-    const playful = acts.filter((a) => a.type !== "endTurn" && a.type !== "rest" && a.type !== "drop");
-    const pool = playful.length && rand(10) < 8 ? playful : acts;
+    const playful = acts.filter((a) => a.type !== "endTurn" && a.type !== "heal" && a.type !== "dismiss");
+    const pool = playful.length && rand(10) < 5 ? playful : acts;
     pending = rooms.length;
     const done = new Promise<void>((resolve) => { waiter = resolve; });
     byId.get(actor)!.send("action", pool[rand(pool.length)]);

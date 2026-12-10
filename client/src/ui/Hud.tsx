@@ -1,23 +1,22 @@
 /**
- * HUD rozehrané hry (krok 5.7): Sporoměr, hráči (portrét, životy, sláva, jed, kletba, akční body),
- * čí je tah a log událostí. Karta hrdiny a inventář jsou v `HeroCard.tsx` (krok 5.8).
+ * HUD rozehrané hry: kolo, dílky, královna, hráči (portrét, životy, sláva, body, suroviny, oddíly),
+ * čí je tah a log událostí. Karta hrdiny je v `HeroCard.tsx`.
  */
 import { useEffect, useRef, useState } from "react";
-import { BUILDINGS, CURSES, HEROES, RESOURCES, RES_IDS, RULES, UNITS, type Action, type GameEvent, type PlayerState, type PublicGame } from "@game/shared";
+import { HEROES, RESOURCES, RES_IDS, RULES, UNITS, BUILDINGS, fame, type Action, type GameEvent, type PlayerState, type PublicGame } from "@game/shared";
 import { eventText } from "./text.ts";
 import { tipFor } from "./tips.ts";
 import type { LobbyView } from "../net.ts";
 
 export const portrait = (id: string) => `${import.meta.env.BASE_URL}portraits/${id}.jpg`;
-export const fameOf = (p: PlayerState) => Object.values(p.fame).reduce((a, b) => a + b, 0);
 
 /** Značka události v logu: znak + barva (třída). */
 const EVENT_MARK: Record<GameEvent["type"], [string, string]> = {
-  turnStart: ["▸", "turn"], move: ["·", "move"], explore: ["⬡", "explore"], monsterAppears: ["!", "danger"],
-  combat: ["⚔", "combat"], damage: ["−", "danger"], heal: ["+", "heal"], poison: ["☠", "poison"], curse: ["✶", "poison"],
-  fall: ["✝", "danger"], item: ["◆", "item"], chest: ["▣", "item"], burn: ["♨", "fire"], infect: ["❋", "poison"],
-  sporeRoll: ["⚄", "spore"], queenHit: ["♛", "combat"], gameOver: ["★", "turn"],
-  mine: ["⛏", "item"], loot: ["◆", "item"], build: ["⌂", "item"], train: ["⚑", "heal"], unitLost: ["✕", "danger"],
+  turnStart: ["▸", "turn"], move: ["·", "move"], explore: ["⬡", "explore"], armies: ["!", "danger"],
+  combat: ["⚔", "combat"], loot: ["◆", "item"], guardDown: ["♛", "combat"], damage: ["−", "danger"], heal: ["+", "heal"],
+  out: ["✝", "danger"], wake: ["+", "heal"], gather: ["⛏", "item"], city: ["⌂", "item"], build: ["⌂", "item"],
+  train: ["⚑", "heal"], dismiss: ["✕", "move"], item: ["◆", "item"], steal: ["🖐", "poison"], plague: ["☠", "poison"],
+  cure: ["✚", "heal"], gameOver: ["★", "turn"],
 };
 
 export function Hud(props: {
@@ -33,14 +32,15 @@ export function Hud(props: {
   return (
     <div className="panel game-hud">
       <div className="stats">
-        <span>Kolo <b>{game.round}</b></span>
-        <span title="Dlaždice na desce (+ zbývá v balíčku)">⬡ <b>{Object.keys(game.board).length}</b> <span className="muted">+{game.deckLeft}</span></span>
-        {game.queen.pos && <span title="Životy Houbové královny">♛ <b>{game.queen.hp}</b></span>}
+        <span>Kolo <b>{game.round}</b><span className="muted">/{RULES.maxRounds}</span></span>
+        <span title="Dílky na desce (+ zbývá úroveň I / II)">⬡ <b>{Object.keys(game.board).length}</b> <span className="muted">+{game.deck1}/{game.deck2}</span></span>
+        <span title={game.queen.pos ? "Síla Houbové královny (10 + stráže)" : "Královna je zatím schovaná v balíčku II"}>
+          ♛ <b>{game.queen.pos ? RULES.queen.base + game.queen.guards : "?"}</b>
+        </span>
       </div>
-      <SporeMeter value={game.spore} />
 
       <ul className="players hud-players">
-        {game.order.map((id) => <PlayerRow key={id} p={game.players[id]} bot={!!view.players.find((v) => v.id === id)?.bot} me={id === view.me} turn={turn?.player === id ? turn.ab : null} />)}
+        {game.order.map((id) => <PlayerRow key={id} p={game.players[id]} plague={game.plague === id} bot={!!view.players.find((v) => v.id === id)?.bot} me={id === view.me} turn={turn?.player === id ? turn.actions : null} />)}
       </ul>
 
       {game.phase !== "ended" && (
@@ -67,7 +67,7 @@ export function Hud(props: {
       )}
       <div className="row">
         {!props.follow && <button className="secondary small grow" title="Mezerník" onClick={props.onFollow}>📷 Sledovat tah</button>}
-        <button className="secondary small grow" title="Kamera ukáže všechny dlaždice (H)" onClick={props.onOverview}>🗺 Celá deska</button>
+        <button className="secondary small grow" title="Kamera ukáže všechny dílky (H)" onClick={props.onOverview}>🗺 Celá deska</button>
         <button className="secondary small grow" onClick={props.onLeave}>Odejít</button>
       </div>
       <TurnToast show={mine && game.phase === "playing"} round={game.round} />
@@ -75,23 +75,7 @@ export function Hud(props: {
   );
 }
 
-/** 12 šestiúhelníků – při 12 houba pohltí chrám. */
-function SporeMeter({ value }: { value: number }) {
-  const max = RULES.sporeMax;
-  return (
-    <div className="spore-meter" title={`Sporoměr ${value}/${max} – při ${max} hra končí prohrou všech`}>
-      <span className="label">Sporoměr</span>
-      <div className="spore-cells">
-        {Array.from({ length: max }, (_, i) => (
-          <span key={i} className={`spore-cell${i < value ? " on" : ""}${i >= max - 3 ? " late" : ""}`} />
-        ))}
-      </div>
-      <b>{value}/{max}</b>
-    </div>
-  );
-}
-
-function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boolean; turn: number | null }) {
+function PlayerRow({ p, me, bot, turn, plague }: { p: PlayerState; me: boolean; bot: boolean; turn: number | null; plague: boolean }) {
   const hero = p.hero ? HEROES[p.hero] : null;
   return (
     <li className={`${me ? "me" : ""}${turn !== null ? " on-turn" : ""}`}>
@@ -100,19 +84,19 @@ function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boo
         <div className="pl-top">
           <span className="pl-name">{bot && <span title="Počítačový hráč">🤖 </span>}{p.name}</span>
           <span className="muted">{hero?.name}</span>
-          <span className="fame" title="Sláva">★ {fameOf(p)}</span>
+          <span className="fame" title="Sláva (limit oddílů)">★ {fame(p)}</span>
+          <span className="vp" title="Vítězné body">🔶 {String(p.vp).replace(".", ",")}</span>
         </div>
         <div className="pl-bottom">
-          <span className="hp" title={`Životy ${p.hp}/${p.maxHp}`}>
-            {"❤".repeat(Math.max(0, p.hp))}<span className="lost">{"❤".repeat(Math.max(0, p.maxHp - p.hp))}</span>
+          <span className="hp" title={`Životy ${p.hp}/${RULES.hp}`}>
+            {"❤".repeat(Math.max(0, p.hp))}<span className="lost">{"❤".repeat(Math.max(0, RULES.hp - p.hp))}</span>
           </span>
-          {p.poison > 0 && <span className="tag poison" title={`Jed ${p.poison} – na konci tahu −1 ❤`}>☠{p.poison}</span>}
-          {p.curse && <span className="tag curse" title={`${CURSES[p.curse].name}: ${CURSES[p.curse].text}`}>✶ {CURSES[p.curse].name}</span>}
-          {p.stunned && <span className="tag">omráčen</span>}
+          {p.out && <span className="tag">v bezvědomí</span>}
+          {plague && <span className="tag poison" title="Město má mor – nejde najímat">☠ mor</span>}
           <CampTags p={p} />
           {!p.connected && <span className="tag">odpojen</span>}
           {turn !== null && (
-            <span className="ab" title={`Akční body: ${turn}`}>
+            <span className="ab" title={`Zbývá akcí: ${turn}`}>
               {Array.from({ length: Math.max(turn, 0) }, (_, i) => <i key={i} />)}
             </span>
           )}
@@ -122,20 +106,20 @@ function PlayerRow({ p, me, bot, turn }: { p: PlayerState; me: boolean; bot: boo
   );
 }
 
-/** Suroviny, družina a budovy hráče – malé značky v řádku hráče. */
+/** Suroviny, oddíly a město hráče – malé značky v řádku hráče. */
 export function CampTags({ p }: { p: PlayerState }) {
-  const res = RES_IDS.filter((r) => (p.res?.[r] ?? 0) > 0);
+  const res = RES_IDS.filter((r) => p.res[r] > 0);
   return (
     <>
       {res.map((r) => <span key={r} className="tag res" title={RESOURCES[r].name}>{RESOURCES[r].icon}{p.res[r]}</span>)}
-      {(p.units ?? []).length > 0 && (
-        <span className="tag army" title={`Družina: ${p.units.map((u) => UNITS[u].name).join(", ")}`}>
+      {p.units.length > 0 && (
+        <span className="tag army" title={`Oddíly: ${p.units.map((u) => UNITS[u].name).join(", ")}`}>
           ⚑ {p.units.map((u) => UNITS[u].icon).join("")}
         </span>
       )}
-      {(p.built ?? []).length > 0 && (
-        <span className="tag built" title={`Budovy: ${p.built.map((b) => BUILDINGS[b].name).join(", ")}`}>
-          {p.built.map((b) => BUILDINGS[b].icon).join("")}
+      {p.city && (
+        <span className="tag built" title={`Město${p.built.length ? ": " + p.built.map((b) => BUILDINGS[b].name).join(", ") : ""}`}>
+          🏰{p.built.map((b) => BUILDINGS[b].icon).join("")}
         </span>
       )}
     </>
@@ -175,6 +159,4 @@ function TurnToast({ show, round }: { show: boolean; round: number }) {
 }
 
 /** Akce, které se dělají jinde než v panelu (klikem na desku, v náhledu dlaždice). */
-export const BOARD_ACTION = (a: Action) =>
-  a.type === "move" || a.type === "explore" || a.type === "shoot" || a.type === "rotateTile" || a.type === "chooseTile" ||
-  (a.type === "castSpell" && !!a.target) || (a.type === "burn" && !!a.target);
+export const BOARD_ACTION = (a: Action) => a.type === "move" || a.type === "explore" || a.type === "rotateTile";

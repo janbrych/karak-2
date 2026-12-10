@@ -1,212 +1,247 @@
 /**
- * Souboj (krok 2.6, pravidla 6 a 8).
+ * Bitva (pravidla 4.0, kap. 6).
  *
- * Souboj začne vstupem na dlaždici s příšerou (pohyb, průzkum) nebo střelbou Vesny.
- *  1. `combatRoll({ jiskra })` – volitelně Ohnivá jiskra (+3), server hodí 2k6.
- *  2. Když hráč neprohrál/neremízoval, nebo nemá Přehoz osudu, souboj se hned vyhodnotí.
- *     Jinak čeká `combatReroll(use)`.
- *  útok = 2k6 + síla hrdiny + zbraně + družina a Kovárna + jiskra − jed; útok ≥ síla = výhra.
- *  Dvě 6 = výhra, dvě 1 = prohra.
- * Po souboji tah končí.
+ * Hráč vybere oddíly a hodí kostkou hrdiny + jejich kostkami. Útok = meče + zbraně + jiskry
+ * (+ schopnost). Útok ≥ síla skupin(y) = výhra a kořist z rubu žetonů, jinak ústup zpátky.
+ * Lebky na kostce hrdiny = zranění, lebka na kostce oddílu = oddíl padl.
+ * Dvojitá lebka = bída a mor pro soupeře. Po bitvě tah vždy končí.
  */
 import { RULES } from "../config.ts";
-import { HEROES } from "../content/heroes.ts";
-import { MONSTERS } from "../content/monsters.ts";
-import { SPELL_JISKRA_BONUS } from "../content/items.ts";
-import { edgeBetween, parseKey, type HexKey } from "../hex.ts";
-import { d6 } from "../rng.ts";
-import { lootDraws } from "../content/loot.ts";
-import { takeLoot } from "./loot.ts";
-import type { CombatPending, GameEvent, GameState, PlayerId, PlayerState } from "../types.ts";
-import { adjacentConnected } from "./board.ts";
-import { checkActor, combatPending, fail, ok, pushLog, type ActionResult } from "./common.ts";
-import { winGame } from "./endgame.ts";
-import { addPoison, damage } from "./health.ts";
-import { consumeSpell, drawTreasure, gainTreasure, hasSpell, weaponBonus } from "./items.ts";
-import { addSpore, burnSpores, infect } from "./spores.ts";
-import { armyBonus, armyTakesLoss } from "./camp.ts";
+import { HERO_FACES, RES_IDS, UNITS, resTotal, emptyRes, type UnitId } from "../content/city.ts";
+import { ITEMS, isAmulet, isSpell, isWeapon, type ItemId, type WeaponId } from "../content/items.ts";
+import { ARCH_JANTAR, type ArmyToken, type LootId } from "../content/monsters.ts";
+import type { HexKey } from "../hex.ts";
+import { int } from "../rng.ts";
+import type { CombatPending, DieRoll, GameEvent, GameState, PlayerId, PlayerState } from "../types.ts";
+import { armyStrength } from "./board.ts";
+import { fail, ok, pushLog, spendAction, type ActionResult } from "./common.ts";
+import { endGame } from "./score.ts";
 
-export type CombatOutcome = "win" | "draw" | "loss";
-
-/** Síla protivníka na dlaždici (královna slábne po zásazích). */
+/** Síla protivníka na dílku. */
 export function enemyStrength(state: GameState, target: HexKey): number {
-  const m = state.board[target]?.monster;
-  if (!m) throw new Error(`Na ${target} není příšera`);
-  if (m === "queen") return RULES.queen.strength - RULES.queen.weakenPerHit * (RULES.queen.hp - state.queen.hp);
-  return MONSTERS[m].strength;
+  if (state.queen.pos === target) return RULES.queen.base + state.queen.guards;
+  return armyStrength(state.board[target]?.armies ?? []);
 }
 
-/** Bonus hrdiny k hodu (bez kostek a bez jiskry). */
-export function attackBonus(p: PlayerState, vsQueen: boolean): number {
-  const str = p.hero ? HEROES[p.hero].strength : 0;
-  return str + weaponBonus(p.weapons, vsQueen) + armyBonus(p) - p.poison;
+export const weaponBonus = (p: PlayerState): number => p.weapons.reduce((s, w) => s + ITEMS[w].bonus, 0);
+export const jiskraBonus = (p: PlayerState): number => (p.hero === "zar" ? 2 : 1);
+
+/** Vstup na dílek s příšerami: spotřebuje akci a čeká na hod. */
+export function startCombat(state: GameState, _id: PlayerId, target: HexKey): void {
+  const turn = state.turn!;
+  spendAction(turn);
+  turn.pending = {
+    kind: "combat", target, boss: state.queen.pos === target, stage: "before",
+    use: [], dice: [], jiskry: 0, rerolled: false,
+  };
 }
 
-export function outcome(dice: [number, number], attack: number, strength: number): CombatOutcome {
-  if (dice[0] === 6 && dice[1] === 6) return "win";
-  if (dice[0] === 1 && dice[1] === 1) return "loss";
-  // jako v Karaku II: útok aspoň tak velký jako síla = výhra (remíza už není)
-  return attack >= strength ? "win" : "loss";
+const roll = (state: GameState) => int(state.rng, 0, 5);
+const faceOf = (d: { unit: UnitId | "hero"; face: number }) => (d.unit === "hero" ? HERO_FACES : UNITS[d.unit].faces)[d.face];
+
+/** Meče na kostkách + bonusy. */
+export function attackOf(p: PlayerState, c: CombatPending): number {
+  const swords = c.dice.reduce((s, d) => s + faceOf(d).s, 0);
+  return swords + weaponBonus(p) + c.jiskry * jiskraBonus(p);
 }
 
-/** Pravděpodobnost výhry pro daný bonus a sílu (pro UI nápovědu). */
-export function winChance(bonus: number, strength: number): number {
-  let w = 0;
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (outcome([a, b], a + b + bonus, strength) === "win") w++;
-  return w / 36;
+function pend(state: GameState, id: PlayerId): CombatPending | null {
+  const t = state.turn;
+  return t && t.player === id && t.pending?.kind === "combat" ? t.pending : null;
 }
 
-// ---------------------------------------------------------------- Vesna
-/** Dlaždice, na které může Vesna teď vystřelit. */
-export function shootTargets(state: GameState, playerId: PlayerId): HexKey[] {
-  if (checkActor(state, playerId)) return [];
-  const p = state.players[playerId];
-  if (p.hero !== "vesna" || state.turn!.ab < RULES.cost.vesnaShot) return [];
-  return adjacentConnected(state.board, p.pos).filter((k) => state.board[k].monster);
+/** Možnosti po hodu (jiskra, přehoz). Když žádné nejsou, bitva se hned vyhodnotí. */
+export function afterOptions(p: PlayerState, c: CombatPending): { spell: boolean; reroll: boolean } {
+  return {
+    spell: p.spells.includes("jiskra"),
+    reroll: p.hero === "vesna" && !c.rerolled && c.use.length > 0,
+  };
 }
 
-/** Akce (Vesna – Foukačka): souboj s příšerou na sousední propojené dlaždici. */
-export function shoot(state: GameState, playerId: PlayerId, target: HexKey): ActionResult {
-  const err = checkActor(state, playerId);
-  if (err) return fail(err);
-  if (state.players[playerId].hero !== "vesna") return fail("Střílet umí jen Vesna.");
-  if (state.turn!.ab < RULES.cost.vesnaShot) return fail("Nemáš dost akčních bodů.");
-  if (!shootTargets(state, playerId).includes(target)) return fail("Na tuhle dlaždici nedostřelíš.");
-  state.turn!.ab -= RULES.cost.vesnaShot;
-  state.turn!.pending = combatPending(target, true);
+export function combatRoll(state: GameState, id: PlayerId, use: number[]): ActionResult {
+  const c = pend(state, id);
+  if (!c || c.stage !== "before") return fail("Teď se nehází.");
+  const p = state.players[id];
+  const uniq = [...new Set(use)];
+  if (uniq.length !== use.length || use.some((i) => !Number.isInteger(i) || i < 0 || i >= p.units.length)) {
+    return fail("Neplatný výběr oddílů.");
+  }
+  c.use = [...uniq].sort((a, b) => a - b);
+  c.dice = [{ unit: "hero", face: roll(state) }, ...c.use.map((i) => ({ unit: p.units[i], face: roll(state) }))];
+  c.stage = "after";
+  const o = afterOptions(p, c);
+  if (!o.spell && !o.reroll) return resolve(state, id);
   return ok();
 }
 
-// ---------------------------------------------------------------- hod
-function pendingCombat(state: GameState, playerId: PlayerId): CombatPending | string {
-  const turn = state.turn;
-  if (state.phase !== "playing" || !turn || turn.player !== playerId) return "Teď nejsi na tahu.";
-  if (turn.pending?.kind !== "combat") return "Teď neprobíhá souboj.";
-  return turn.pending;
+/** Po hodu: seslat Ohnivou jiskru (+1, Žár +2). */
+export function combatSpell(state: GameState, id: PlayerId): ActionResult {
+  const c = pend(state, id);
+  if (!c || c.stage !== "after") return fail("Jiskru jde použít jen po hodu.");
+  const p = state.players[id];
+  const i = p.spells.indexOf("jiskra");
+  if (i < 0) return fail("Nemáš Ohnivou jiskru.");
+  p.spells.splice(i, 1);
+  c.jiskry++;
+  const events: GameEvent[] = [{ type: "item", player: id, item: "jiskra", action: "use" }];
+  pushLog(state, events);
+  return ok(events);
 }
 
-/** Akce: hodit kostkami (volitelně s Ohnivou jiskrou). */
-export function combatRoll(state: GameState, playerId: PlayerId, opts: { jiskra?: boolean } = {}): ActionResult {
-  const c = pendingCombat(state, playerId);
-  if (typeof c === "string") return fail(c);
-  if (c.stage !== "before") return fail("Už jsi hodil.");
-  const p = state.players[playerId];
-  const events: GameEvent[] = [];
-  if (opts.jiskra) {
-    if (!hasSpell(p, "jiskra")) return fail("Nemáš Ohnivou jiskru (nebo máš Plesnivé ruce).");
-    consumeSpell(p, "jiskra", events);
-    c.jiskra = true;
-  }
-  c.dice = [d6(state.rng), d6(state.rng)];
-  const { attack, strength } = numbers(state, p, c);
-  if (outcome(c.dice, attack, strength) !== "win" && hasSpell(p, "prehoz")) {
-    c.stage = "after";
-    pushLog(state, events);
-    return ok(events);
-  }
-  return resolve(state, p, c, events);
+/** Vesna: jednou za bitvu přehodí kostky oddílů. */
+export function combatReroll(state: GameState, id: PlayerId): ActionResult {
+  const c = pend(state, id);
+  const p = state.players[id];
+  if (!c || c.stage !== "after" || !afterOptions(p, c).reroll) return fail("Přehodit teď nejde.");
+  c.rerolled = true;
+  c.dice = c.dice.map((d) => (d.unit === "hero" ? d : { unit: d.unit, face: roll(state) }));
+  return ok();
 }
 
-/** Akce: po nepovedeném hodu použít Přehoz osudu (nebo ne). */
-export function combatReroll(state: GameState, playerId: PlayerId, use: boolean): ActionResult {
-  const c = pendingCombat(state, playerId);
-  if (typeof c === "string") return fail(c);
-  if (c.stage !== "after") return fail("Teď se nedá přehazovat.");
-  const p = state.players[playerId];
-  const events: GameEvent[] = [];
-  if (use) {
-    consumeSpell(p, "prehoz", events);
-    c.dice = [d6(state.rng), d6(state.rng)];
-  }
-  return resolve(state, p, c, events);
+export function combatFinish(state: GameState, id: PlayerId): ActionResult {
+  const c = pend(state, id);
+  if (!c || c.stage !== "after") return fail("Nejdřív hoď kostkami.");
+  return resolve(state, id);
 }
 
-function numbers(state: GameState, p: PlayerState, c: CombatPending) {
-  const vsQueen = state.board[c.target].monster === "queen";
-  const attack = c.dice![0] + c.dice![1] + attackBonus(p, vsQueen) + (c.jiskra ? SPELL_JISKRA_BONUS : 0);
-  return { attack, strength: enemyStrength(state, c.target), vsQueen };
-}
-
-// ---------------------------------------------------------------- vyhodnocení
-function resolve(state: GameState, p: PlayerState, c: CombatPending, events: GameEvent[]): ActionResult {
+function resolve(state: GameState, id: PlayerId): ActionResult {
   const turn = state.turn!;
-  const tile = state.board[c.target];
-  const monster = tile.monster!;
-  const { attack, strength } = numbers(state, p, c);
-  const result = outcome(c.dice!, attack, strength);
-  events.push({ type: "combat", player: p.id, target: c.target, monster, dice: c.dice!, attack, strength, result });
+  const c = turn.pending as CombatPending;
+  const p = state.players[id];
+  const events: GameEvent[] = [];
+  const strength = enemyStrength(state, c.target);
+  const attack = attackOf(p, c);
+  const rolls: DieRoll[] = c.dice.map((d) => ({ ...d, ...faceOf(d) }));
 
-  const retreat = () => {
-    if (!c.ranged && turn.cameFrom) {
-      events.push({ type: "move", player: p.id, from: p.pos, to: turn.cameFrom });
-      p.pos = turn.cameFrom;
-    }
-  };
+  // lebky: hrdina (Borek −1), Amulet štítu ignoruje 2 (nejdřív u hrdiny, pak u oddílů)
+  let heroSkulls = rolls[0].k;
+  const doubleSkull = rolls[0].k >= 2;
+  if (p.hero === "borek") heroSkulls = Math.max(0, heroSkulls - 1);
+  let shield = p.amulet === "stit" ? 2 : 0;
+  const ign = Math.min(shield, heroSkulls);
+  heroSkulls -= ign;
+  shield -= ign;
+  const lostIdx: number[] = [];
+  rolls.slice(1).forEach((r, j) => {
+    if (r.k <= 0) return;
+    if (shield > 0) { shield--; return; }
+    lostIdx.push(c.use[j]);
+  });
+  const wounds = heroSkulls + (c.boss ? RULES.queen.extraDamage : 0);
+  const lost = lostIdx.map((i) => p.units[i]);
+  p.units = p.units.filter((_, i) => !lostIdx.includes(i));
+  for (const u of lost) state.stock[u]++;
 
+  const win = attack >= strength;
+  events.push({ type: "combat", player: id, target: c.target, boss: c.boss, dice: rolls, attack, strength, result: win ? "win" : "loss", wounds, lost });
   turn.pending = null;
   turn.over = true;
-  turn.ab = 0;
 
-  if (monster === "queen") {
-    if (result === "win") {
-      state.queen.hp--;
-      p.stats.kills++;
-      events.push({ type: "queenHit", player: p.id, hpLeft: state.queen.hp });
-      if (state.queen.hp <= 0) {
-        p.fame.queen += RULES.queen.lastFame;
-        tile.monster = null;
-        winGame(state, p.id, events);
-      } else {
-        p.fame.queen += RULES.queen.hitFame;
-        for (const n of adjacentConnected(state.board, c.target)) infect(state, n, events);
-        retreat();
-      }
-    } else if (result === "draw") {
-      retreat();
+  if (doubleSkull) plague(state, id, events);
+
+  if (win) {
+    p.stats.wins++;
+    if (c.boss) {
+      p.vp += ARCH_JANTAR.vp;
+      p.fameBase = RULES.fameMax;
     } else {
-      retreat();
-      if (!armyTakesLoss(p, events)) damage(state, p, RULES.queen.lossDamage, "Houbová královna", events);
-      addSpore(state, RULES.queen.lossSpore, events);
+      const tile = state.board[c.target];
+      const tokens = tile.armies;
+      tile.armies = [];
+      p.fameBase = Math.max(p.fameBase, Math.min(RULES.fameMax, armyStrength(tokens)));
+      p.stats.kills += tokens.length;
+      for (const t of tokens) giveLoot(state, p, t, events);
     }
-    pushLog(state, events);
-    return ok(events);
+  } else {
+    p.stats.losses++;
+    if (c.boss && attack > RULES.queen.base && state.queen.guards > 0) {
+      state.queen.guards--;
+      events.push({ type: "guardDown", player: id, left: state.queen.guards });
+    }
+    const back = turn.cameFrom ?? p.pos;
+    if (back !== p.pos) {
+      events.push({ type: "move", player: id, from: p.pos, to: back });
+      p.pos = back;
+    }
   }
 
-  const def = MONSTERS[monster];
-  if (result === "win") {
-    tile.monster = null;
-    p.trophies.push(def.id);
-    p.fame.trophies += def.fame;
-    p.stats.kills++;
-    if (def.onDefeat === "infectTile") infect(state, c.target, events);
-    if (def.onDefeat === "dropKey") tile.items.push("key");
-    if (def.onDefeat === "giveTreasure") {
-      const t = drawTreasure(state);
-      if (t) gainTreasure(state, p, t, events);
-    }
-    if (!c.ranged && p.weapons.includes("sekera") && tile.infected) burnSpores(state, p, c.target, events);
-    // kořist: losuje se ze sáčku, silné příšery dají 2 žetony (pravidla 6.3)
-    for (let i = 0; i < lootDraws(def.strength); i++) takeLoot(state, p, def.id, events);
-  } else if (result === "draw") {
-    retreat();
-  } else {
-    retreat();
-    if (c.ranged && p.hero === "vesna") {
-      // Foukačka: prohra bez zranění
-    } else if (armyTakesLoss(p, events)) {
-      // golem schytal zásah
-    } else if (def.onLoss === "poison") addPoison(state, p, events);
-    else if (def.onLoss === "damage2") damage(state, p, 2, def.name, events);
-    else {
-      damage(state, p, 1, def.name, events);
-      if (def.onLoss === "damage1Stun" && p.hp > 0) p.stunned = true;
-    }
+  if (wounds > 0) {
+    p.hp = Math.max(0, p.hp - wounds);
+    events.push({ type: "damage", player: id, amount: wounds });
+    if (p.hp === 0) { p.out = true; p.stats.outs++; events.push({ type: "out", player: id }); }
+  }
+  if (win && c.boss) {
+    events.push({ type: "loot", player: id, loot: "jantar2", monster: "queen" });
+    endGame(state, id, events);
   }
   pushLog(state, events);
   return ok(events);
 }
 
-/** Pro UI: z jaké strany hrdina na příšeru útočí (pro natočení animace). */
-export function attackEdge(from: HexKey, target: HexKey) {
-  return edgeBetween(parseKey(from), parseKey(target));
+/** Kořist z rubu žetonu. Co se nevejde do inventáře, zůstane ležet na dílku. */
+export function giveLoot(state: GameState, p: PlayerState, t: ArmyToken, events: GameEvent[]): void {
+  const loot: LootId = t.loot;
+  let dropped = false;
+  if (loot === "vozik") for (const r of RES_IDS) p.res[r]++;
+  else if (loot === "jantar") p.vp += 1;
+  else if (loot === "jantar2") { p.vp += 2; p.bigStones++; }
+  else dropped = !store(state, p, loot);
+  events.push({ type: "loot", player: p.id, loot, monster: t.m, ...(dropped ? { dropped } : {}) });
 }
+
+/** Uloží předmět do inventáře (slabší zbraň vyhodí). Vrací false, když zůstal ležet. */
+export function store(state: GameState, p: PlayerState, item: ItemId): boolean {
+  const tile = state.board[p.pos];
+  if (isWeapon(item)) {
+    if (p.weapons.length < RULES.inventory.weapons) { p.weapons.push(item); return true; }
+    const weakest = [...p.weapons].sort((a, b) => ITEMS[a].bonus - ITEMS[b].bonus)[0] as WeaponId;
+    if (ITEMS[item].bonus > ITEMS[weakest].bonus) {
+      p.weapons.splice(p.weapons.indexOf(weakest), 1, item);
+      tile.items.push(weakest);
+      return true;
+    }
+  } else if (isSpell(item)) {
+    if (p.spells.length < RULES.inventory.spells) { p.spells.push(item); return true; }
+  } else if (isAmulet(item) && !p.amulet) {
+    equipAmulet(state, p, item);
+    return true;
+  }
+  tile.items.push(item);
+  return false;
+}
+
+export function equipAmulet(state: GameState, p: PlayerState, a: import("../content/items.ts").AmuletId | null): void {
+  if (p.amulet === "obr") {
+    const i = p.units.indexOf("obr");
+    if (i >= 0) { p.units.splice(i, 1); state.stock.obr++; }
+  }
+  p.amulet = a;
+  if (a === "obr" && state.stock.obr > 0) { p.units.push("obr"); state.stock.obr--; }
+}
+
+/** Bída a mor: nejbohatší soupeř přijde o 1 surovinu od každého druhu, mor padne na jeho město. */
+function plague(state: GameState, roller: PlayerId, events: GameEvent[]): void {
+  const others = state.order.filter((id) => id !== roller).map((id) => state.players[id]);
+  if (!others.length) return;
+  const target = [...others].sort((a, b) => resTotal(b.res) - resTotal(a.res) || Number(!!b.city) - Number(!!a.city))[0];
+  const lost = emptyRes();
+  for (const r of RES_IDS) if (target.res[r] > 0) { target.res[r]--; lost[r] = 1; }
+  const city = !!target.city;
+  if (city) state.plague = target.id;
+  events.push({ type: "plague", player: roller, target: target.id, lost, city });
+}
+
+/** Šance na výhru při daném výběru oddílů (pro UI a boty), přesně přes všechny hody. */
+export function winChance(p: PlayerState, units: UnitId[], strength: number, jiskry = 0): number {
+  const base = weaponBonus(p) + jiskry * jiskraBonus(p);
+  let dist = new Map<number, number>([[0, 1]]);
+  for (const faces of [HERO_FACES, ...units.map((u) => UNITS[u].faces)]) {
+    const next = new Map<number, number>();
+    for (const [s, pr] of dist) for (const f of faces) next.set(s + f.s, (next.get(s + f.s) ?? 0) + pr / 6);
+    dist = next;
+  }
+  let win = 0;
+  for (const [s, pr] of dist) if (s + base >= strength) win += pr;
+  return win;
+}
+

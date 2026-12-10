@@ -1,116 +1,29 @@
 /**
- * Veřejný pohled na stav hry (krok 3.4).
+ * Veřejný pohled na stav hry a přenos po síti.
  *
- * Server drží úplný `GameState`, ale klientům posílá jen to, co smí vidět všichni:
- * bez pořadí balíčku dlaždic, sáčku příšer, sáčku pokladů a stavu generátoru náhody
- * (jinak by šlo předpovědět, co padne). Z balíčků se posílá jen počet zbývajících karet.
+ * Server drží úplný `GameState`, klientům posílá jen to, co smí vidět všichni: bez pořadí
+ * balíčku, sáčku příšer a stavu generátoru náhody. Z balíčku jen počty dílků I. a II. stupně.
+ * Po síti jde celý veřejný stav jako jeden JSON text (malá hra, jednoduché a spolehlivé).
  */
-import type { HexKey } from "./hex.ts";
-import type { GameEvent, GameResult, GameState, PendingChoice, PlayerState, TileState, TradeOffer, TurnState } from "./types.ts";
+import { TILES } from "./content/tiles.ts";
+import type { GameState } from "./types.ts";
 
-export type PublicGame = Omit<GameState, "deck" | "monsterBag" | "treasureBag" | "lootBag" | "rng"> & {
-  /** Kolik dlaždic zbývá v balíčku (pořadí je tajné). */
-  deckLeft: number;
-  monstersLeft: number;
-  treasuresLeft: number;
+export type PublicGame = Omit<GameState, "deck" | "bag" | "rng"> & {
+  deck1: number;
+  deck2: number;
+  bagLeft: number;
 };
 
-/** Úplný stav → veřejný pohled (hluboká kopie, bez tajných částí). */
 export function publicView(g: GameState): PublicGame {
-  const { deck, monsterBag, treasureBag, lootBag: _loot, rng: _rng, ...rest } = g;
+  const { deck, bag, rng: _rng, ...rest } = g;
   return structuredClone({
     ...rest,
-    deckLeft: deck.length,
-    monstersLeft: monsterBag.length,
-    treasuresLeft: treasureBag.length,
+    deck1: deck.filter((c) => TILES[c.def].tier === 1).length,
+    deck2: deck.filter((c) => TILES[c.def].tier === 2).length,
+    bagLeft: bag.length,
   });
 }
 
-// ------------------------------------------------------------------ přenos
-/*
- * Na síti je stav uložen v Colyseus Schema (server/src/sync.ts). Schema nezná `null`
- * ani sjednocené typy, proto:
- *   - chybějící text = "" (hero, curse, monster, pozice královny, cameFrom, budova jako "druh|hráč"),
- *   - složitější a méně častá data jako JSON text (pending, trade, result, log).
- * `fromWire` z toho poskládá zpět přesně `PublicGame`.
- */
-
-export type WirePlayer = Omit<PlayerState, "hero" | "curse"> & { hero: string; curse: string };
-export type WireTile = Omit<TileState, "monster" | "building"> & { monster: string; building: string };
-export type WireTurn = Omit<TurnState, "cameFrom" | "pending" | "trade"> & { cameFrom: string; pending: string; trade: string };
-export type WireGame = Omit<PublicGame, "players" | "board" | "turn" | "queen" | "result" | "log"> & {
-  players: Record<string, WirePlayer>;
-  board: Record<string, WireTile>;
-  turn?: WireTurn;
-  queen: { hp: number; pos: string };
-  result: string;
-  log: string[];
-};
-
-/** Budova na síti: "druh|hráč" nebo "". */
-export const buildingToWire = (b: TileState["building"]): string => (b ? `${b.kind}|${b.owner}` : "");
-function buildingFromWire(s: string | undefined): TileState["building"] {
-  if (!s) return null;
-  const i = s.indexOf("|");
-  return { kind: s.slice(0, i) as NonNullable<TileState["building"]>["kind"], owner: s.slice(i + 1) };
-}
-
-const orNull = <T>(s: string | undefined): T | null => (s ? (s as T) : null);
-const json = <T>(s: string | undefined): T | null => (s ? (JSON.parse(s) as T) : null);
-
-export function toWireTurn(t: TurnState): WireTurn {
-  return {
-    ...t,
-    cameFrom: t.cameFrom ?? "",
-    pending: t.pending ? JSON.stringify(t.pending) : "",
-    trade: t.trade ? JSON.stringify(t.trade) : "",
-  };
-}
-
-/** JSON ze Schema (`state.game.toJSON()`) → veřejný pohled. */
-export function fromWire(w: WireGame): PublicGame {
-  const players: PublicGame["players"] = {};
-  for (const [id, p] of Object.entries(w.players ?? {})) {
-    players[id] = {
-      ...p,
-      hero: orNull(p.hero),
-      curse: orNull(p.curse),
-      weapons: [...(p.weapons ?? [])],
-      spells: [...(p.spells ?? [])],
-      relics: [...(p.relics ?? [])],
-      trophies: [...(p.trophies ?? [])],
-      res: { houby: p.res?.houby ?? 0, krystaly: p.res?.krystaly ?? 0 },
-      units: [...(p.units ?? [])],
-      built: [...(p.built ?? [])],
-      fame: { ...p.fame },
-      stats: { ...p.stats },
-    };
-  }
-  const board: PublicGame["board"] = {};
-  for (const [key, t] of Object.entries(w.board ?? {})) {
-    board[key as HexKey] = { ...t, monster: orNull(t.monster), items: [...(t.items ?? [])], building: buildingFromWire(t.building) };
-  }
-  const turn: TurnState | null = w.turn?.player
-    ? {
-        ...w.turn,
-        cameFrom: orNull(w.turn.cameFrom),
-        pending: json<PendingChoice>(w.turn.pending),
-        trade: json<TradeOffer>(w.turn.trade),
-      }
-    : null;
-  return {
-    phase: w.phase,
-    round: w.round,
-    order: [...(w.order ?? [])],
-    players,
-    board,
-    turn,
-    queen: { hp: w.queen.hp, pos: orNull(w.queen.pos) },
-    spore: w.spore,
-    result: json<GameResult>(w.result),
-    log: (w.log ?? []).map((e) => JSON.parse(e) as GameEvent),
-    deckLeft: w.deckLeft,
-    monstersLeft: w.monstersLeft,
-    treasuresLeft: w.treasuresLeft,
-  };
-}
+export type WireGame = { json: string };
+export const toWire = (g: GameState): WireGame => ({ json: JSON.stringify(publicView(g)) });
+export const fromWire = (w: WireGame): PublicGame => JSON.parse(w.json) as PublicGame;

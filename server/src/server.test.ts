@@ -32,6 +32,9 @@ const nextError = (room: { onMessage: (t: string, cb: (m: { message: string }) =
 const heroOf = (room: { state: { players: Map<string, { hero: string }> } }, id: string) => room.state.players.get(id)?.hero;
 const names = (room: { state: { players: Map<string, { name: string }> } }) => [...room.state.players.values()].map((p) => p.name);
 
+/** Veřejný stav hry, jak ho vidí klient. */
+const gameOf = (r: { state: unknown }) => fromWire((r.state as { game: { toJSON(): WireGame } }).game.toJSON());
+
 describe("server", () => {
   it("GET /health odpoví, že server žije", async () => {
     const res = await colyseus.http.get("/health");
@@ -178,7 +181,7 @@ describe("výběr hrdinů a start", () => {
     host.send("start");
     await tick();
     expect(guest.state.phase).toBe("playing");
-    expect([host.sessionId, guest.sessionId]).toContain(guest.state.game?.turn?.player);
+    expect([host.sessionId, guest.sessionId]).toContain(gameOf(guest).turn?.player);
     await expect(joinCode(host.roomId, "Pozdě")).rejects.toThrow();
 
     const err = nextError(guest);
@@ -194,7 +197,7 @@ describe("výběr hrdinů a start", () => {
     host.send("start");
     await tick();
     const room = colyseus.getRoomById(host.roomId) as unknown as { game: { players: Record<string, { hero: string; hp: number }>; deck: unknown[] } };
-    expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 7 });
+    expect(room.game.players[host.sessionId]).toMatchObject({ hero: "kamenec", hp: 5 });
     expect(room.game.players[guest.sessionId]).toMatchObject({ hero: "sedka", hp: 5 });
     expect(room.game.deck.length).toBeGreaterThan(20);
     // kostky a míchání: bezpečná náhoda, ve stavu není seed k předpovědi
@@ -264,7 +267,7 @@ describe("akce hráčů přes zprávy", () => {
     expect(server.game.turn!.player).toBe(next);
     expect(got).toHaveLength(3);
     expect(got[0]).toContainEqual(expect.objectContaining({ type: "turnStart", player: next }));
-    for (const r of byId.values()) expect((r.state as unknown as { game: { turn: { player: string } } }).game.turn.player).toBe(next);
+    for (const r of byId.values()) expect(gameOf(r).turn?.player).toBe(next);
   });
 
   it("hráč mimo tah nic neudělá, neplatná zpráva je odmítnuta", async () => {
@@ -289,7 +292,7 @@ describe("akce hráčů přes zprávy", () => {
     let seed = 7;
     const rand = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n; };
     for (let i = 0; i < 40 && server.game.phase === "playing"; i++) {
-      const actor = server.game.turn?.player ?? server.game.order.find((id) => server.game.turn?.trade?.to === id)!;
+      const actor = server.game.turn!.player;
       const acts = legal.get(actor)!;
       byId.get(actor)!.send("action", acts[rand(acts.length)]);
       await new Promise((r) => setTimeout(r, 40));
@@ -305,7 +308,7 @@ describe("akce hráčů přes zprávy", () => {
 describe("odpojení a návrat", () => {
   type SDKRoom = Awaited<ReturnType<typeof create>>;
   const reconnect = (r: SDKRoom) => colyseus.sdk.reconnect(r.reconnectionToken);
-  const gamePlayers = (r: SDKRoom) => (r.state as unknown as { game: { players: Map<string, { connected: boolean }> } }).game.players;
+  const gamePlayers = (r: SDKRoom) => new Map(Object.entries(gameOf(r).players));
 
   async function started() {
     const a = await create("Ana");
@@ -383,8 +386,8 @@ describe("odpojení a návrat", () => {
 
   it("autopilot vybírá rychlé a bezpečné akce", () => {
     expect(autopilotChoice([{ type: "move", to: "0,-1" }, { type: "endTurn" }])).toEqual({ type: "endTurn" });
-    expect(autopilotChoice([{ type: "combatRoll", jiskra: true }, { type: "combatRoll" }])).toEqual({ type: "combatRoll" });
-    expect(autopilotChoice([{ type: "combatReroll", use: true }, { type: "combatReroll", use: false }])).toEqual({ type: "combatReroll", use: false });
+    expect(autopilotChoice([{ type: "combatSpell" }, { type: "combatFinish" }])).toEqual({ type: "combatFinish" });
+    expect(autopilotChoice([{ type: "combatRoll", use: [0] }, { type: "combatRoll", use: [] }])).toEqual({ type: "combatRoll", use: [0] });
     expect(autopilotChoice([])).toBeNull();
   });
 });

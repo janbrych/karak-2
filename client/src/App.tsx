@@ -167,7 +167,7 @@ export function App() {
       e.preventDefault(); // mezerník by jinak „klikl“ na tlačítko s fokusem
       if (cmd.kind === "follow") setFollow(true);
       else if (cmd.kind === "overview") showAll();
-      else if (roomRef.current) send.action(roomRef.current, cmd.action);
+      else if (roomRef.current && !e.repeat) send.action(roomRef.current, cmd.action); // držená klávesa nehází dál
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);

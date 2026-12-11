@@ -352,7 +352,25 @@ button.add-bot { margin: -4px 0 10px; width: 100%; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .good { color: #9be36b; } .bad { color: #ff8a6b; }
 .unit-pick { margin: 6px 0; }
-@media (prefers-reduced-motion: reduce) { .die.rolling, .reveal { animation: none; } }
+/* házení po jedné kostce */
+button.die.slot { cursor: default; padding: 0; font: inherit; background: rgba(244,234,216,.25); border-style: dashed; box-shadow: none; color: #f4ead8; }
+button.die.slot .die-face { font-size: 20px; opacity: .6; }
+button.die.slot.next:not(:disabled) { cursor: pointer; background: #f4ead8; color: #2a2016; border-style: solid; box-shadow: 0 3px 0 #8b7652;
+  animation: die-wiggle 1.4s ease-in-out infinite; }
+button.die.slot.next:not(:disabled) .die-face { opacity: 1; }
+button.die.slot.next:not(:disabled):hover { transform: translateY(-2px) rotate(-4deg); }
+@keyframes die-wiggle { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-8deg); } 86% { transform: rotate(7deg); } 94% { transform: rotate(-3deg); } }
+.die.spinning { filter: blur(.4px); }
+.die.spinning .die-face { opacity: .7; }
+.die.landed { animation: die-land .35s ease-out; }
+@keyframes die-land { 0% { transform: scale(1.35); } 60% { transform: scale(.94); } 100% { transform: none; } }
+.die.landed.skull { box-shadow: 0 3px 0 #8b7652, 0 0 12px #ff6a4b; }
+.throw-meter { margin: 6px 0 2px; }
+.throw-meter .bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,.3); overflow: hidden; }
+.throw-meter .bar span { display: block; height: 100%; background: linear-gradient(90deg, #d9a53a, #ffcf5a); transition: width .4s ease-out; }
+.throw-meter .bar span.full { background: linear-gradient(90deg, #6fbf4a, #9be36b); }
+.throw-meter p { margin: 4px 0 0; }
+@media (prefers-reduced-motion: reduce) { .die.rolling, .die.landed, button.die.slot.next, .reveal { animation: none; } }
 
 /* ---- město na kartě hrdiny ---- */
 .city-row { margin-top: 6px; display: flex; }

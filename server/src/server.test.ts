@@ -388,6 +388,7 @@ describe("odpojení a návrat", () => {
     expect(autopilotChoice([{ type: "move", to: "0,-1" }, { type: "endTurn" }])).toEqual({ type: "endTurn" });
     expect(autopilotChoice([{ type: "combatSpell" }, { type: "combatFinish" }])).toEqual({ type: "combatFinish" });
     expect(autopilotChoice([{ type: "combatRoll", use: [0] }, { type: "combatRoll", use: [] }])).toEqual({ type: "combatRoll", use: [0] });
+    expect(autopilotChoice([{ type: "combatThrow" }, { type: "combatThrow", all: true }])).toEqual({ type: "combatThrow", all: true });
     expect(autopilotChoice([])).toBeNull();
   });
 });

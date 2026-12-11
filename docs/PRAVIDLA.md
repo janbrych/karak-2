@@ -48,7 +48,7 @@ Přes **rokli** (zavřenou hranu) se nejde; mezi dílky musí být volné obě h
 
 ## 5. Bitva
 1. **Výběr:** hrdina hází vždy svou kostkou, k tomu si vybereš, které oddíly hodí s ním (každý oddíl = jeho kostka).
-2. **Hod:** sečti **meče ⚔** na všech kostkách + **zbraně** (+ kouzla po hodu). **Útok ≥ síla příšer = výhra.**
+2. **Hod:** kostky se hází **jedna po druhé** (hrdina první, pak oddíly; kdo nechce čekat, hodí zbytek naráz). Hra průběžně ukazuje, kolik mečů ještě chybí a jaká je šance. Sečti **meče ⚔** na všech kostkách + **zbraně** (+ kouzla po hodu). **Útok ≥ síla příšer = výhra.**
 3. **Lebky 💀:** lebka na kostce hrdiny = **−1 ❤**; lebka na kostce oddílu = **oddíl padne** (vrací se do zásoby).
    Borek ignoruje 1 lebku hrdiny, Amulet štítu 2 lebky (nejdřív u hrdiny, pak u oddílů). Královna zraní o 1 víc.
 4. **Dvojitá lebka** na kostce hrdiny = **bída a mor:** nejbohatší soupeř přijde o 1 surovinu od každého druhu
@@ -149,6 +149,7 @@ Pravidla hlídá **server** – klient jen ukazuje, co smí hráč udělat. Kost
 | Otáčet / přibližovat kameru | táhnout / kolečko (dva prsty) | – |
 | Sledovat tah / celá deska | 📷 / 🗺 | Mezerník / H |
 | Ukončit tah / léčit | tlačítka na kartě hrdiny | E / R |
+| Hodit další kostkou (v bitvě) | 🎲 v panelu bitvy | Enter |
 | Nápověda | ❔ | ? |
 
 - **Rychlé reakce** 👍 😱 😂 🔥 💀 🍄 – bublina nad hrdinou. **⚙ Nastavení:** hlasitost a _Méně animací_.

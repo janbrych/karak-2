@@ -1,7 +1,7 @@
 /**
  * Bitva (pravidla 4.0, kap. 6).
  *
- * Hráč vybere oddíly a hodí kostkou hrdiny + jejich kostkami. Útok = meče + zbraně + jiskry
+ * Hráč vybere oddíly a pak hází kostkou hrdiny a kostkami oddílů jednou po druhé (nebo zbytek naráz). Útok = meče + zbraně + jiskry
  * (+ schopnost). Útok ≥ síla skupin(y) = výhra a kořist z rubu žetonů, jinak ústup zpátky.
  * Lebky na kostce hrdiny = zranění, lebka na kostce oddílu = oddíl padl.
  * Dvojitá lebka = bída a mor pro soupeře. Po bitvě tah vždy končí.
@@ -67,7 +67,23 @@ export function combatRoll(state: GameState, id: PlayerId, use: number[]): Actio
     return fail("Neplatný výběr oddílů.");
   }
   c.use = [...uniq].sort((a, b) => a - b);
-  c.dice = [{ unit: "hero", face: roll(state) }, ...c.use.map((i) => ({ unit: p.units[i], face: roll(state) }))];
+  c.dice = [];
+  c.stage = "rolling";
+  return ok();
+}
+
+/** Kostky, které se v bitvě hází: hrdina, pak vybrané oddíly. */
+export const diceToThrow = (p: PlayerState, c: CombatPending): (UnitId | "hero")[] => ["hero", ...c.use.map((i) => p.units[i])];
+
+/** Hodí další kostkou (hrdina první, pak oddíly), nebo všemi zbývajícími. Po poslední kostce jde bitva dál. */
+export function combatThrow(state: GameState, id: PlayerId, all = false): ActionResult {
+  const c = pend(state, id);
+  if (!c || c.stage !== "rolling") return fail("Teď se nehází.");
+  const p = state.players[id];
+  const todo = diceToThrow(p, c);
+  do c.dice.push({ unit: todo[c.dice.length], face: roll(state) });
+  while (all && c.dice.length < todo.length);
+  if (c.dice.length < todo.length) return ok();
   c.stage = "after";
   const o = afterOptions(p, c);
   if (!o.spell && !o.reroll) return resolve(state, id);
@@ -234,14 +250,25 @@ function plague(state: GameState, roller: PlayerId, events: GameEvent[]): void {
 /** Šance na výhru při daném výběru oddílů (pro UI a boty), přesně přes všechny hody. */
 export function winChance(p: PlayerState, units: UnitId[], strength: number, jiskry = 0): number {
   const base = weaponBonus(p) + jiskry * jiskraBonus(p);
+  return reachChance(["hero", ...units], strength - base);
+}
+
+/** Šance uprostřed házení: co už padlo + co ještě můžou dát zbývající kostky. */
+export function liveWinChance(p: PlayerState, c: CombatPending, strength: number): number {
+  return reachChance(diceToThrow(p, c).slice(c.dice.length), strength - attackOf(p, c));
+}
+
+/** Pravděpodobnost, že kostky dají dohromady aspoň `need` mečů. */
+function reachChance(dice: (UnitId | "hero")[], need: number): number {
   let dist = new Map<number, number>([[0, 1]]);
-  for (const faces of [HERO_FACES, ...units.map((u) => UNITS[u].faces)]) {
+  for (const d of dice) {
+    const faces = d === "hero" ? HERO_FACES : UNITS[d].faces;
     const next = new Map<number, number>();
     for (const [s, pr] of dist) for (const f of faces) next.set(s + f.s, (next.get(s + f.s) ?? 0) + pr / 6);
     dist = next;
   }
   let win = 0;
-  for (const [s, pr] of dist) if (s + base >= strength) win += pr;
+  for (const [s, pr] of dist) if (s >= need) win += pr;
   return win;
 }
 

@@ -6,7 +6,7 @@ import type { Edge, HexKey } from "../hex.ts";
 import type { BuildingId, UnitId } from "../content/city.ts";
 import type { ItemId } from "../content/items.ts";
 import type { GameState, PlayerId } from "../types.ts";
-import { afterOptions, combatFinish, combatReroll, combatRoll, combatSpell } from "./combat.ts";
+import { afterOptions, combatFinish, combatReroll, combatRoll, combatSpell, combatThrow } from "./combat.ts";
 import { checkActor, fail, type ActionResult } from "./common.ts";
 import { explore, legalExploreEdges, legalMoves, move, rotateTile } from "./move.ts";
 import {
@@ -20,6 +20,7 @@ export type Action =
   | { type: "explore"; edge: Edge }
   | { type: "rotateTile"; rotation: number }
   | { type: "combatRoll"; use: number[] }
+  | { type: "combatThrow"; all?: boolean }
   | { type: "combatSpell" }
   | { type: "combatReroll" }
   | { type: "combatFinish" }
@@ -40,6 +41,7 @@ export function applyAction(state: GameState, id: PlayerId, a: Action): ActionRe
     case "explore": return explore(state, id, a.edge);
     case "rotateTile": return rotateTile(state, id, a.rotation);
     case "combatRoll": return combatRoll(state, id, a.use);
+    case "combatThrow": return combatThrow(state, id, !!a.all);
     case "combatSpell": return combatSpell(state, id);
     case "combatReroll": return combatReroll(state, id);
     case "combatFinish": return combatFinish(state, id);
@@ -71,6 +73,9 @@ export function legalActions(state: GameState, id: PlayerId): Action[] {
     if (pend.stage === "before") {
       out.push({ type: "combatRoll", use: p.units.map((_, i) => i) });
       if (p.units.length) out.push({ type: "combatRoll", use: [] });
+    } else if (pend.stage === "rolling") {
+      out.push({ type: "combatThrow" });
+      if (pend.dice.length < pend.use.length) out.push({ type: "combatThrow", all: true });
     } else {
       const o = afterOptions(p, pend);
       if (o.spell) out.push({ type: "combatSpell" });

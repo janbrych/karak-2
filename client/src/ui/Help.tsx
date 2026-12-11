@@ -19,7 +19,7 @@ export function Help({ onClose }: { onClose: () => void }) {
           <li>❤ <b>Léčení</b> +{RULES.heal}. V Bráně se zotavíš úplně a zbavíš moru.</li>
         </ul>
         <h2>Bitva</h2>
-        <p>Hodíš kostkou hrdiny + kostkami vybraných oddílů. Sečti <b>meče ⚔</b> (+ zbraně): aspoň tolik jako síla příšer = výhra a jejich <b>kořist</b>
+        <p>Házíš kostkou hrdiny a pak kostkami vybraných oddílů – <b>jednou po druhé</b> (🎲 nebo Enter), nebo zbytek naráz. Sečti <b>meče ⚔</b> (+ zbraně): aspoň tolik jako síla příšer = výhra a jejich <b>kořist</b>
           (zbraň, kouzlo, amulet, vozík surovin nebo jantar – vidíš ji nad příšerami). <b>Lebka</b> na kostce hrdiny = −1 ❤, na oddílu = oddíl padne.
           Dvojitá lebka = bída: nejbohatší soupeř přijde o suroviny a jeho město dostane mor. Prohra = ústup. Bitva ukončí tah.</p>
         <p><b>Sláva ★</b> = nejsilnější skupina, kterou jsi porazil(a) (max {RULES.fameMax}). Tolik oddílů smíš mít.</p>

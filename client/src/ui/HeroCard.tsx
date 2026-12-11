@@ -11,7 +11,7 @@ import {
 import { actionLabel } from "./text.ts";
 import { BOARD_ACTION, portrait } from "./Hud.tsx";
 
-const COMBAT = new Set<Action["type"]>(["combatRoll", "combatSpell", "combatReroll", "combatFinish"]);
+const COMBAT = new Set<Action["type"]>(["combatRoll", "combatThrow", "combatSpell", "combatReroll", "combatFinish"]);
 
 export function HeroCard({ game, me, legal, onAction }: {
   game: PublicGame; me: string; legal: Action[]; onAction: (a: Action) => void;

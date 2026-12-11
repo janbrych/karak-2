@@ -43,6 +43,7 @@ export function botChoice(state: GameState, id: PlayerId, rnd: () => number = Ma
   if (turn.pending?.kind === "combat") {
     const c = turn.pending as CombatPending;
     if (c.stage === "before") return find("combatRoll", (a) => a.use.length === p.units.length) ?? acts[0];
+    if (c.stage === "rolling") return { type: "combatThrow" }; // po jedné – ať ostatní vidí napětí
     const need = enemyStrength(state, c.target) - attackOf(p, c);
     const jiskry = p.spells.filter((s) => s === "jiskra").length;
     if (need > 0 && jiskry * jiskraBonus(p) >= need && find("combatSpell")) return { type: "combatSpell" };

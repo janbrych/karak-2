@@ -15,5 +15,5 @@ describe("bot", () => {
       }
       expect(state.phase).toBe("ended");
     }
-  });
+  }, 30_000); // 3 celé hry – při souběhu testů trvá déle než výchozích 5 s
 });

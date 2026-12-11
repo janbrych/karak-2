@@ -30,5 +30,8 @@ describe("kontrola zpráv od klienta", () => {
     expect(parseAction({ type: "move", to: "0,-1", ab: 99 })).toEqual({ type: "move", to: "0,-1" });
     // klient nemůže poslat vlastní hod kostkou – hází jen server
     expect(parseAction({ type: "combatRoll", use: [0], dice: [6, 6] })).toEqual({ type: "combatRoll", use: [0] });
+    expect(parseAction({ type: "combatThrow", face: 5 })).toEqual({ type: "combatThrow" });
+    expect(parseAction({ type: "combatThrow", all: "yes" })).toEqual({ type: "combatThrow" });
+    expect(parseAction({ type: "combatThrow", all: true })).toEqual({ type: "combatThrow", all: true });
   });
 });

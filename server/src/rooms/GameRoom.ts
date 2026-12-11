@@ -68,6 +68,8 @@ export function autopilotChoice(acts: Action[]): Action | null {
     (a) => a.type === "endTurn",
     (a) => a.type === "combatFinish",
     (a) => a.type === "combatRoll",
+    (a) => a.type === "combatThrow" && !!a.all,
+    (a) => a.type === "combatThrow",
     (a) => a.type === "rotateTile",
   ];
   for (const test of prefer) {

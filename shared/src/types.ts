@@ -66,11 +66,11 @@ export type CombatPending = {
   kind: "combat";
   target: HexKey;
   boss: boolean;
-  /** before = vybíráš oddíly a házíš; after = po hodu (jiskry, přehoz, potvrzení). */
-  stage: "before" | "after";
+  /** before = vybíráš oddíly; rolling = házíš kostkami jednou po druhé; after = po hodu (jiskry, přehoz, potvrzení). */
+  stage: "before" | "rolling" | "after";
   /** Oddíly, které jdou do bitvy (indexy do `units`). */
   use: number[];
-  /** Hozené kostky: index 0 = hrdina, dál oddíly v pořadí `use`. */
+  /** Hozené kostky: index 0 = hrdina, dál oddíly v pořadí `use` (při `rolling` jen ty už hozené). */
   dice: { unit: UnitId | "hero"; face: number }[];
   jiskry: number;
   rerolled: boolean;

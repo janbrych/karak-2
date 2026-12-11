@@ -21,7 +21,8 @@ export function actionLabel(a: Action, g: PublicGame): string {
     }
     case "explore": return `Prozkoumat ${ARROWS[a.edge]}`;
     case "rotateTile": return `Natočit dílek ${"↻".repeat(a.rotation) || "0"}`;
-    case "combatRoll": return a.use.length ? `Hodit (hrdina + ${a.use.length} ${a.use.length === 1 ? "oddíl" : a.use.length < 5 ? "oddíly" : "oddílů"})` : "Hodit (jen hrdina)";
+    case "combatRoll": return a.use.length ? `Do boje (hrdina + ${a.use.length} ${a.use.length === 1 ? "oddíl" : a.use.length < 5 ? "oddíly" : "oddílů"})` : "Do boje (jen hrdina)";
+    case "combatThrow": return a.all ? "Hodit zbytek naráz" : "🎲 Hodit další kostkou";
     case "combatSpell": return "🔥 Seslat Ohnivou jiskru";
     case "combatReroll": return "↻ Přehodit kostky oddílů";
     case "combatFinish": return "Vyhodnotit bitvu";

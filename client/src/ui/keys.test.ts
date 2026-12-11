@@ -17,6 +17,12 @@ describe("klávesové zkratky", () => {
     expect(keyCommand("x", legal)).toBeNull();
   });
 
+  it("Enter v bitvě hodí další kostkou (ne zbytek naráz)", () => {
+    const throwing: Action[] = [{ type: "combatThrow", all: true }, { type: "combatThrow" }];
+    expect(keyCommand("Enter", throwing)).toEqual({ kind: "action", action: { type: "combatThrow" } });
+    expect(keyCommand("Enter", legal)).toBeNull();
+  });
+
   it("při psaní a se Ctrl/Cmd se zkratky ignorují", () => {
     const input = { tagName: "INPUT" } as unknown as EventTarget;
     expect(ignoreKey({ ctrlKey: false, metaKey: false, altKey: false, target: input })).toBe(true);

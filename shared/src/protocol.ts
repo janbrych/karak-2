@@ -31,6 +31,7 @@ export function parseAction(raw: unknown): Action | null {
     case "combatRoll":
       return Array.isArray(a.use) && a.use.length <= 12 && a.use.every((i) => Number.isInteger(i) && i >= 0 && i < 12)
         ? { type: "combatRoll", use: [...(a.use as number[])] } : null;
+    case "combatThrow": return a.all === true ? { type: "combatThrow", all: true } : { type: "combatThrow" };
     case "combatSpell": case "combatReroll": case "combatFinish": case "heal": case "cure": case "gather": case "city": case "endTurn":
       return { type: a.type };
     case "build": return isBuilding(a.building) ? { type: "build", building: a.building } : null;

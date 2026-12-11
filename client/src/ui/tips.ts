@@ -9,6 +9,7 @@ export function tipFor(g: PublicGame, me: string, legal: readonly Action[]): str
   if (g.turn.player !== me) return null;
   if (pend?.kind === "rotateTile") return "Otoč nový dílek ⟲ ⟳ (musí mít volnou hranu k tobě) a polož ho – hned vylezou příšery a bojuje se.";
   if (pend?.kind === "combat" && pend.stage === "before") return "Bitva! Vyber oddíly, které hodí s tebou. Meče ⚔ se sčítají – aspoň tolik jako síla = výhra. Lebka na oddílu = oddíl padne.";
+  if (pend?.kind === "combat" && pend.stage === "rolling") return "Házej kostkami jednou po druhé (klik na 🎲 nebo Enter). Nahoře vidíš, kolik mečů ještě chybí.";
   if (pend?.kind === "combat") return "Kostky padly. Můžeš přidat jiskru nebo vyhodnotit bitvu.";
   if (p.hp <= 2 && legal.some((a) => a.type === "cure")) return "Jsi v Bráně – zotav se, vrátí ti všechny životy.";
   if (p.hp <= 2 && legal.some((a) => a.type === "heal")) return "Máš málo životů – léčení stojí akci.";

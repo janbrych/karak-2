@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyAction, armyStrength, buildDeck, buildBag, createRng, exploreRotations, fame, legalActions, maskOf,
-  publicView, RULES, TILES, winChance, type GameState,
+  publicView, RULES, TILES, winChance, type CombatPending, type GameState,
 } from "../index.ts";
 import { ALL, K, army, forceFaces, playing, put } from "../test/fixtures.ts";
 
@@ -98,12 +98,35 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [5, 5, 5]); // hrdina 3, mágové 3+3 = 9 ≥ 4
     act(s, "p1", { type: "combatRoll", use: [0, 1] });
+    act(s, "p1", { type: "combatThrow", all: true });
     const p = s.players.p1;
     expect(s.board[K(0, -1)].armies).toHaveLength(0);
     expect(p.vp).toBe(1);
     expect(p.weapons).toEqual(["mec"]);
     expect(fame(p)).toBe(4);
     expect(s.turn!.over).toBe(true);
+  });
+
+  it("kostky se hází jedna po druhé: hrdina, pak oddíly; po poslední se bitva vyhodnotí", () => {
+    const s = playing(["mirra", "borek"]);
+    put(s, K(0, -1), "louka", ALL, { armies: [army("kostlivci", "mec")] });
+    s.players.p1.units = ["skret", "mag"];
+    act(s, "p1", { type: "move", to: K(0, -1) });
+    forceFaces(s, [2, 5, 5]);
+    act(s, "p1", { type: "combatRoll", use: [0, 1] });
+    const c = () => s.turn!.pending as CombatPending;
+    expect(c().stage).toBe("rolling");
+    expect(c().dice).toEqual([]);
+    expect(legalActions(s, "p1")).toEqual([{ type: "combatThrow" }, { type: "combatThrow", all: true }]);
+    act(s, "p1", { type: "combatThrow" });
+    expect(c().dice).toEqual([{ unit: "hero", face: 2 }]);
+    act(s, "p1", { type: "combatThrow" });
+    expect(c().dice.map((d) => d.unit)).toEqual(["hero", "skret"]);
+    expect(legalActions(s, "p1")).toEqual([{ type: "combatThrow" }]); // zbývá jedna kostka
+    act(s, "p1", { type: "combatThrow" });
+    expect(s.turn!.pending).toBeNull();
+    expect(s.board[K(0, -1)].armies).toHaveLength(0);
+    expect(applyAction(s, "p1", { type: "combatThrow" }).ok).toBe(false);
   });
 
   it("prohra: ústup zpátky, příšery zůstanou, lebky zraní a zabijí oddíly", () => {
@@ -113,6 +136,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [1, 0]); // hrdina lebka, skřet lebka
     act(s, "p1", { type: "combatRoll", use: [0] });
+    act(s, "p1", { type: "combatThrow", all: true });
     const p = s.players.p1;
     expect(p.pos).toBe(K(0, 0));
     expect(p.hp).toBe(4);
@@ -128,6 +152,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [0]);
     act(s, "p1", { type: "combatRoll", use: [] });
+    act(s, "p1", { type: "combatThrow", all: true });
     expect(s.players.p1.hp).toBe(3);
     expect(s.players.p2.res).toEqual({ houby: 1, drevo: 0, kamen: 0 });
     expect(s.plague).toBe("p2");
@@ -139,6 +164,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [2]); // 1 meč
     act(s, "p1", { type: "combatRoll", use: [] });
+    act(s, "p1", { type: "combatThrow", all: true });
     act(s, "p1", { type: "combatSpell" });
     act(s, "p1", { type: "combatFinish" });
     expect(s.board[K(0, -1)].armies).toHaveLength(0);
@@ -151,6 +177,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [1]);
     act(s, "p1", { type: "combatRoll", use: [] });
+    act(s, "p1", { type: "combatThrow", all: true });
     expect(s.players.p1.out).toBe(true);
     act(s, "p1", { type: "endTurn" });
     act(s, "p2", { type: "endTurn" });
@@ -168,6 +195,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [5, 5, 5, 3]); // 3 + 3+3+2 + 2 = 13 < 15
     act(s, "p1", { type: "combatRoll", use: [0, 1, 2] });
+    act(s, "p1", { type: "combatThrow", all: true });
     expect(s.queen.guards).toBe(4);
     expect(s.players.p1.hp).toBe(4); // +1 zranění navíc
     expect(s.players.p1.pos).toBe(K(0, 0));
@@ -176,6 +204,7 @@ describe("průzkum a bitva", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [5, 5, 5, 5, 5]);
     act(s, "p1", { type: "combatRoll", use: [0, 1, 2, 3] });
+    act(s, "p1", { type: "combatThrow", all: true });
     expect(s.phase).toBe("ended");
     expect(s.players.p1.vp).toBe(4.5);
     expect(s.result?.winners).toEqual(["p1"]);
@@ -238,6 +267,7 @@ describe("předměty", () => {
     act(s, "p1", { type: "move", to: K(0, -1) });
     forceFaces(s, [5, 5, 5]);
     act(s, "p1", { type: "combatRoll", use: [0, 1] });
+    act(s, "p1", { type: "combatThrow", all: true });
     expect(s.board[K(0, -1)].items).toEqual(["stit"]);
     act(s, "p1", { type: "endTurn" });
     act(s, "p2", { type: "endTurn" });
